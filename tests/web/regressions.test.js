@@ -75,6 +75,12 @@ const { showDoneSets } = require('./helpers');
   await logSet(page, 1, n1 + 1, 20, 12);
   ok(await dropOn(n1 + 1) && await dropOn(n1), `the added set (${n1 + 1}) offers it after its tick, and set ${n1} still does`);
 
+  // Nothing on the card vanishes when the last set is ticked: the warm-up row and the goal stay (they used to go)
+  const kept = await page.evaluate(() => { const c = document.getElementById('ex-card-1'); return { wu: !!c.querySelector('.wu-line, .wu-panel'), goal: !!c.querySelector('.goal-panel, .goal-empty') }; });
+  ok(kept.wu && kept.goal, `all sets ticked: warm-up row ${kept.wu ? 'kept' : 'GONE'}, goal ${kept.goal ? 'kept' : 'GONE'}`);
+  await page.evaluate(() => { const b = document.querySelector('#ex-card-1 .wu-line'); window.__wu = b && b.className; if (b) b.click(); }); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => /wu-add-line/.test(window.__wu) ? document.getElementById('warmup-sheet').classList.contains('open') : !!document.querySelector('#ex-card-1 .wu-panel .wu-head-btn')), 'and the warm-up still opens to edit');
+
   ok(page.errors.length === 0, 'no errors or native pop-ups ' + page.errors.join(' | '));
   await browser.close();
   server.stop();

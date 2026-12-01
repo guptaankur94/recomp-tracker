@@ -624,7 +624,8 @@ function renderWorkout() {
     const restDiff = restDelta(rest, restRef);
     const showInfo = infoOpen.has(exStateKey(exIdx));
     const suggestion1 = suggestSet(ex, lastSetFor(last, 1));
-    const warmups = allDone ? [] : warmupSets(ex, exIdx, suggestion1);
+    // Warm-ups and the goal stay on the card whatever the state (they once vanished when the last set was ticked)
+    const warmups = warmupSets(ex, exIdx, suggestion1);
     let firstOpenSet = 0;
     for (let s = 1; s <= totalSets && !firstOpenSet; s++) {
       if (localStorage.getItem(setKey(currentDayIdx, exIdx, s, 'done')) !== 'true') firstOpenSet = s;
@@ -642,12 +643,12 @@ function renderWorkout() {
         </div>
         <div class="ex-meta">${warmups.length ? `${warmups.length} warm-up + ` : ''}${totalSets} × ${escapeHtml(ex.repTarget)} · ${escapeHtml(ex.weightTarget)}</div>
         ${note ? `<button class="ex-note" onclick="editNote(${exIdx})" aria-label="Note: ${escapeHtml(note)}. Edit">${icon('pencil', 2)}<span>${escapeHtml(note)}</span></button>` : ''}
-        ${allDone ? '' : goalPanelHtml(ex, last, exIdx)}
+        ${goalPanelHtml(ex, last, exIdx)}
         <div class="ex-chips">
           <button class="chip ${restDiff.startsWith('−') ? 'faster' : ''}" onclick="pickRest(${exIdx})" aria-label="Rest ${fmtClock(rest)}, change">${icon('clock', 2)}Rest ${fmtClock(rest)}${restDiff ? `<span class="chip-delta">· ${restDiff}</span>` : ''}</button>
           ${tip ? `<span class="chip tip">${icon('arrowUp', 2.4)}${tip}</span>` : ''}
         </div>
-        ${allDone ? '' : warmupPanelHtml(ex, exIdx, warmups, suggestion1, localStorage.getItem(setKey(currentDayIdx, exIdx, 1, 'done')) === 'true')}
+        ${warmupPanelHtml(ex, exIdx, warmups, suggestion1, localStorage.getItem(setKey(currentDayIdx, exIdx, 1, 'done')) === 'true')}
         ${showInfo ? `
           <div class="ex-info">
             ${ex.cue ? `<div class="ex-info-row"><span class="ex-info-label">Cue</span><span>${escapeHtml(ex.cue)}</span></div>` : ''}
