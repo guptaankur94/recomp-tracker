@@ -1,4 +1,4 @@
-// Drop sets as a trainer runs them: only straight after the set, lighter each time, part of the set, rest after all
+// Drop sets as a trainer runs them: under every ticked set, lighter each time, part of the set, rest after all
 const { serve, counter, openApp, seedHistory, logSet, launch } = require('./helpers');
 
 (async () => {
@@ -37,22 +37,26 @@ const { serve, counter, openApp, seedHistory, logSet, launch } = require('./help
   await page.evaluate(() => addDrop(0, 1)); await page.waitForTimeout(300);
   await page.click('#drop-sheet .finish-btn'); await page.waitForTimeout(300);
   ok((await drops(1)).length === 3 && await dropBtns() === '', '4 three drops, then no more');
-  // 5. After the next set, the moment has passed
+  // 5. After the next set: still offered on every ticked set with room (the 2026.12.01 bug: it vanished once the rest ended)
   await logSet(page, 0, 2, 50, 8);
-  ok(await dropBtns() === '2:Drop set', '5 after set 2: offered on set 2, gone from set 1');
-  await page.evaluate(() => addDrop(0, 1)); await page.waitForTimeout(200);
-  ok(!(await page.isVisible('#drop-sheet .sheet')) && /rest is over/.test(await page.textContent('#toast')), '5 a late drop on set 1 is refused with the reason');
+  ok(await dropBtns() === '2:Drop set', '5 after set 2: offered on set 2; set 1 has its 3 already');
   await page.evaluate(() => { openSetMenu(0, 1); }); await page.waitForTimeout(300);
   const menu = await page.textContent('#dialog-sheet');
-  ok(!/Drop set now|Another drop/.test(menu) && /Remove drop 3/.test(menu), '5 set 1\'s menu: no drop, but "Remove drop 3"');
+  ok(!/Add a drop set|Another drop/.test(menu) && /Remove drop 3/.test(menu), '5 set 1\'s menu: no room for a drop, "Remove drop 3"');
   await page.click('#dialog-sheet >> text=Remove drop 3'); await page.waitForTimeout(300);
   ok((await drops(1)).length === 2, '5 removing the last drop');
+  ok(await dropBtns() === '1:Another drop 2:Drop set', '5 set 1 has room again: offered on both ticked sets, rest over or not: ' + await dropBtns());
+  const rest1 = await page.evaluate(() => getSetRest(0, 0, 1, getAllExercisesForDay(0)[0]));
+  await page.click('#ex-card-0 .set-link >> nth=0 >> .link-drop'); await page.waitForTimeout(400);
+  ok(/stays as recorded/.test(await page.textContent('#drop-coach')) && await page.inputValue('#drop-w') === '30', '5 a drop logged after set 1\'s rest: the sheet says its rest stays, suggests 30 kg');
+  await page.fill('#drop-r', '4'); await page.click('#drop-sheet .finish-btn'); await page.waitForTimeout(400);
+  ok((await drops(1)).length === 3 && await page.evaluate(r => getSetRest(0, 0, 1, getAllExercisesForDay(0)[0]) === r && restTimer && restTimer.owner && restTimer.owner.s === 2, rest1), '5 logged; set 1\'s rest taken unchanged, set 2\'s rest keeps running');
   // 6. Saved with the set, counted in volume, never a PR
   await page.evaluate(() => { stopRestTimer(); openFinishSheet(); }); await page.waitForTimeout(300);
   await page.evaluate(() => confirmFinish()); await page.waitForTimeout(500);
   const s1 = await page.evaluate(() => getHistory()[0].exercises[0].sets[0]);
-  ok(JSON.stringify(s1.drops) === JSON.stringify([{ weight: 40, reps: 6 }, { weight: 35, reps: 5 }]), '6 saved with set 1: ' + JSON.stringify(s1.drops));
-  ok(await page.evaluate(s => setVolume(s) === 50 * 8 + 40 * 6 + 35 * 5, s1), '6 counted in the set\'s volume');
+  ok(JSON.stringify(s1.drops) === JSON.stringify([{ weight: 40, reps: 6 }, { weight: 35, reps: 5 }, { weight: 30, reps: 4 }]), '6 saved with set 1: ' + JSON.stringify(s1.drops));
+  ok(await page.evaluate(s => setVolume(s) === 50 * 8 + 40 * 6 + 35 * 5 + 30 * 4, s1), '6 counted in the set\'s volume');
 
   ok(page.errors.length === 0, 'no errors or native pop-ups ' + page.errors.join(' | '));
   await browser.close();

@@ -700,7 +700,7 @@ function renderWorkout() {
       const showLink = true;
       const setLink = !showLink ? '' : `
         <div class="set-link">
-          ${isDone && canDrop(exIdx, s) ? `<button class="link-drop now" onclick="addDrop(${exIdx}, ${s})" aria-label="${drops.some(d => Number(d.r) > 0) ? 'Another drop set' : 'Drop set'} on set ${s}, now">${icon('plus', 2.6)}${drops.some(d => Number(d.r) > 0) ? 'Another drop' : 'Drop set'}</button>` : '<span class="link-drop-slot" aria-hidden="true"></span>'}
+          ${isDone && canDrop(exIdx, s) ? `<button class="link-drop now" onclick="addDrop(${exIdx}, ${s})" aria-label="${drops.some(d => Number(d.r) > 0) ? 'Another drop set' : 'Drop set'} on set ${s}">${icon('plus', 2.6)}${drops.some(d => Number(d.r) > 0) ? 'Another drop' : 'Drop set'}</button>` : '<span class="link-drop-slot" aria-hidden="true"></span>'}
           <span class="set-link-line"></span>
           ${restControlHtml(ex, exIdx, s, setRest, restPr)}
         </div>`;
@@ -1309,7 +1309,7 @@ async function openSetMenu(exIdx, setNum) {
   // Drop set and rest are also on the line under every set; the menu has them too, with the warm-up and delete
   const dropsNow = getDrops(currentDayIdx, exIdx, setNum).filter(d => Number(d.r) > 0);
   const choices = [
-    ...(canDrop(exIdx, setNum) ? [{ label: dropsNow.length ? 'Another drop set' : 'Drop set now', value: 'drop' }] : []),
+    ...(canDrop(exIdx, setNum) ? [{ label: dropsNow.length ? 'Another drop set' : 'Add a drop set', value: 'drop' }] : []),
     ...(dropsNow.length ? [{ label: `Remove drop ${dropsNow.length}`, value: 'undrop', destructive: true }] : []),
     { label: `Rest after this set (${fmtClock(getSetRest(currentDayIdx, exIdx, setNum, ex))})`, value: 'rest' },
     { label: 'Edit warm-up', value: 'warmup' }

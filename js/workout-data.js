@@ -115,9 +115,12 @@ function saveDrops(exIdx, setNum, drops) {
 }
 
 /* Drop sets, the way a trainer runs them: part of the set they follow, done straight after it, before resting.
-   "+ Drop set" is offered only on the set you just ticked while its rest hasn't ended; a drop is lighter than the
-   set (about 20% off, then 15% for the next), logged in a focused sheet, and then the set's rest starts again,
-   because the rest comes after the whole set. Up to 3 drops. */
+   "+ Drop set" is under every ticked set, always the same (one way everywhere): you do the drop in the gym and log it
+   when you can, so it can be logged later too. A drop is lighter than the set (about 20% off, then 15% for the
+   next), logged in a focused sheet. While the set's rest is still to come or running, it starts again after the
+   drop (the rest comes after the whole set); once that rest is over, the rest you took stays as recorded. Up to 3.
+   On an exercise marked done, it asks to reopen it first. (Until 2026.12.01 it showed only while the set's rest
+   ran, so it vanished as soon as the rest ended and read as removed.) */
 const MAX_DROPS = 3;
 let dropFor = null; // { exIdx, setNum }
 
@@ -125,12 +128,14 @@ function setWeight(exIdx, setNum) {
   return parseFloat(localStorage.getItem(setKey(currentDayIdx, exIdx, setNum, 'w'))) || 0;
 }
 
-// Can this set take a drop now? Ticked, rest not over, the exercise not called done, fewer than 3 drops
+// Can this set take a drop? Ticked and fewer than 3 drops (a done exercise asks to reopen first)
 function canDrop(exIdx, setNum) {
   return localStorage.getItem(setKey(currentDayIdx, exIdx, setNum, 'done')) === 'true'
-    && !isClosed(currentDayIdx, exIdx)
-    && localStorage.getItem(setKey(currentDayIdx, exIdx, setNum, 'restOver')) !== 'true'
     && getDrops(currentDayIdx, exIdx, setNum).filter(d => Number(d.r) > 0).length < MAX_DROPS;
+}
+
+function dropRestOver(exIdx, setNum) {
+  return localStorage.getItem(setKey(currentDayIdx, exIdx, setNum, 'restOver')) === 'true';
 }
 
 // The suggested drop: about 20% off the set (15% off the drop before), to 2.5 kg, same reps
@@ -142,13 +147,19 @@ function dropSuggestion(exIdx, setNum) {
   return { w: w < from ? w : Math.max(0, from - 2.5), r: Number(prev.r) || 8, n: drops.length + 1 };
 }
 
-function addDrop(exIdx, setNum) {
+async function addDrop(exIdx, setNum) {
   if (!canDrop(exIdx, setNum)) {
     haptic('error');
-    showToast(isClosed(currentDayIdx, exIdx) ? 'This exercise is marked done. Add a set to keep going.' : 'A drop set goes straight after its set, before you rest. This one\'s rest is over.', { type: 'error', duration: 3500 });
+    showToast(localStorage.getItem(setKey(currentDayIdx, exIdx, setNum, 'done')) === 'true' ? `Set ${setNum} has ${MAX_DROPS} drops already, the most.` : `Tick set ${setNum} first: a drop set comes straight after it.`, { type: 'error', duration: 3000 });
     return;
   }
   const ex = getAllExercisesForDay(currentDayIdx)[exIdx];
+  // Marked done: your call to reopen it
+  if (isClosed(currentDayIdx, exIdx)) {
+    if (!await confirmSheet('Add a drop set?', `${ex.name} is marked done. Adding a drop to set ${setNum} reopens it.`, 'Reopen and add drop')) return;
+    localStorage.removeItem(closedKey(currentDayIdx, exIdx));
+    focusExercise(exIdx);
+  }
   const sug = dropSuggestion(exIdx, setNum);
   dropFor = { exIdx, setNum };
   document.getElementById('drop-title').textContent = `Drop ${sug.n} · Set ${setNum}`;
@@ -156,6 +167,9 @@ function addDrop(exIdx, setNum) {
   document.getElementById('drop-w').value = sug.w > 0 ? String(sug.w) : '';
   document.getElementById('drop-r').value = '';
   document.getElementById('drop-r').placeholder = String(sug.r);
+  document.getElementById('drop-coach').textContent = dropRestOver(exIdx, setNum)
+    ? `Logging the drop you did straight after set ${setNum}. The rest you took after it stays as recorded.`
+    : 'Straight on, no rest. Strip the weight and go close to failure; the rest timer starts again after.';
   haptic('light');
   openSheet('drop-sheet');
 }
@@ -179,13 +193,16 @@ function logDrop() {
   closeSheet('drop-sheet');
   dropFor = null;
   haptic('success');
-  // The rest is after the whole set: it starts again now
+  // The rest is after the whole set: it starts again now, unless it's already been taken (then it stays as recorded)
   const ex = getAllExercisesForDay(currentDayIdx)[exIdx];
-  if (restIsLive(currentDayIdx, exIdx, setNum)) restTimer.owner = null;
-  if (pref('autoRest')) startRestTimer(getSetRest(currentDayIdx, exIdx, setNum, ex), nextSetLabel(exIdx, setNum), { d: currentDayIdx, e: exIdx, s: setNum });
+  const restAgain = !dropRestOver(exIdx, setNum);
+  if (restAgain) {
+    if (restIsLive(currentDayIdx, exIdx, setNum)) restTimer.owner = null;
+    if (pref('autoRest')) startRestTimer(getSetRest(currentDayIdx, exIdx, setNum, ex), nextSetLabel(exIdx, setNum), { d: currentDayIdx, e: exIdx, s: setNum });
+  }
   anchorOn(`block_d${currentDayIdx}_e${exIdx}_s${setNum}`, `ex-card-${exIdx}`);
   renderWorkout();
-  showToast(`Drop ${drops.length} logged: ${w > 0 ? `${fmtNum(w)} kg` : 'BW'} × ${r}. Rest starts again.`);
+  showToast(`Drop ${drops.length} logged: ${w > 0 ? `${fmtNum(w)} kg` : 'BW'} × ${r}.${restAgain ? ' Rest starts again.' : ''}`);
 }
 
 function removeDrop(exIdx, setNum, dropIdx) {

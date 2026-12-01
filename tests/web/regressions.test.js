@@ -49,23 +49,31 @@ const { showDoneSets } = require('./helpers');
   const a2 = await page.evaluate(() => ({ top: document.querySelector('#ex-card-0 .add-set-btn').getBoundingClientRect().top, open: !document.getElementById('ex-card-0').classList.contains('preview') && !document.getElementById('ex-card-0').classList.contains('collapsed') }));
   ok(a2.open && Math.abs(a2.top - b2) < 2, `second time: open, button stays put (${Math.round(b2)} → ${Math.round(a2.top)})`);
 
-  // Drop sets: only straight after a set. A finished exercise opened again can't take one…
+  // Drop sets: a finished exercise shown again offers them too, and asks to reopen first…
   await logSet(page, 0, n + 2, 50, 8);
   await completeExercise(page, 0);
   await page.waitForTimeout(1200);
   await page.tap('#ex-card-2'); await page.waitForTimeout(400);
   await showDoneSets(page, 0);
-  ok(await page.evaluate(() => !document.querySelector('#ex-card-0 .link-drop')) && await page.evaluate(() => { addDrop(0, 2); return !document.getElementById('drop-sheet').classList.contains('open'); }), 'reopened finished exercise: no drop set offered, and a late one is refused');
+  ok(await page.evaluate(() => !!document.querySelector('#ex-card-0 .link-drop')), 'finished exercise shown: "Drop set" still under its sets');
+  await page.evaluate(() => { addDrop(0, 2); }); await page.waitForTimeout(400);
+  ok(/reopens it/.test(await page.textContent('#dialog-sheet')) && !(await page.evaluate(() => document.getElementById('drop-sheet').classList.contains('open'))), 'tapping it asks to reopen the exercise first');
+  await page.click('#dialog-cancel-btn'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => isClosed(0, 0)), 'cancel: it stays done');
+  await page.evaluate(() => { addDrop(0, 2); }); await page.waitForTimeout(400);
+  await page.click('#dialog-confirm-btn'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => !isClosed(0, 0) && document.getElementById('drop-sheet').classList.contains('open') && /Set 2/.test(document.getElementById('drop-title').textContent)), '"Reopen and add drop": reopened, drop sheet for set 2');
+  await page.evaluate(() => closeSheet('drop-sheet')); await page.waitForTimeout(300);
   await page.evaluate(() => collapseExercise(0)); await page.waitForTimeout(300);
   // …but the last set and an added set each take one straight after they're ticked (the old "never offered" bug)
   await page.evaluate(() => { focusExercise(1); }); await page.waitForTimeout(400);
   const n1 = await page.evaluate(() => getSetCount(0, 1, getAllExercisesForDay(0)[1].sets));
   for (let s = 1; s <= n1; s++) await logSet(page, 1, s, 20, 12);
   const dropOn = s => page.evaluate(s => { const row = document.getElementById(`block_d0_e1_s${s}`); const link = row && row.closest('.set-swipe').nextElementSibling; return !!link && !!link.querySelector('.link-drop'); }, s);
-  ok(await dropOn(n1), `the last set (${n1}) offers "Drop set" straight after it's ticked`);
+  ok(await dropOn(n1), `the last set (${n1}) offers "Drop set" once it's ticked`);
   await page.tap('#add-set-1'); await page.waitForTimeout(400);
   await logSet(page, 1, n1 + 1, 20, 12);
-  ok(await dropOn(n1 + 1) && !(await dropOn(n1)), `the added set (${n1 + 1}) offers it after its tick; set ${n1} no longer does`);
+  ok(await dropOn(n1 + 1) && await dropOn(n1), `the added set (${n1 + 1}) offers it after its tick, and set ${n1} still does`);
 
   ok(page.errors.length === 0, 'no errors or native pop-ups ' + page.errors.join(' | '));
   await browser.close();
