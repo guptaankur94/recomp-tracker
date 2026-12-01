@@ -75,7 +75,8 @@ async function seedHistory(page, sessions) {
   await page.waitForTimeout(600);
 }
 
-// Type into a set (bypassing the pad) and tick it
+// Type into a set (bypassing the pad) and tick it. Ticking on another exercise than the one being logged asks
+// first; this helper answers "log here" (the question itself is checked in now.test.js)
 async function logSet(page, exIdx, setNum, w, r) {
   await page.evaluate(({ exIdx, setNum, w, r }) => {
     if (!document.getElementById(setKey(currentDayIdx, exIdx, setNum, 'r'))) focusExercise(exIdx);
@@ -83,7 +84,7 @@ async function logSet(page, exIdx, setNum, w, r) {
     const ri = document.getElementById(setKey(currentDayIdx, exIdx, setNum, 'r'));
     if (w !== null) { wi.value = String(w); saveVal(wi.id, wi.value); }
     ri.value = String(r); saveVal(ri.id, ri.value);
-    completeSet(exIdx, setNum);
+    completeSet(exIdx, setNum, false, true);
   }, { exIdx, setNum, w, r });
   await page.waitForTimeout(150);
 }

@@ -554,6 +554,8 @@ function renderWorkout() {
   let tipShown = false;
   const focusIdx = focusedExercise(allExercises);
   const openNow = openTogether(focusIdx);
+  // The exercise you're logging now (accent, "Now"); with one, the others are greyed
+  const nowSet = loggingNowSet();
   exerciseOrder(currentDayIdx, allExercises.length).forEach(exIdx => {
     const ex = allExercises[exIdx];
     const pair = supersetPartner(currentDayIdx, exIdx);
@@ -577,7 +579,8 @@ function renderWorkout() {
     // State colour: untouched (grey), started (yellow, in progress), done (green, the Done row)
     let warmDone = 0;
     for (let i = 0; i < 5; i++) if (localStorage.getItem(warmupKey(currentDayIdx, exIdx, i)) === 'true') warmDone++;
-    const stateCls = doneSets || warmDone ? 'st-progress' : 'st-new';
+    const isNow = nowSet.has(exIdx);
+    const stateCls = isNow ? 'st-now' : doneSets || warmDone ? 'st-progress' : 'st-new';
     // Called done but a set was added or unticked since: it's open again (and will ask again)
     if (!allDone && isClosed(currentDayIdx, exIdx)) localStorage.removeItem(closedKey(currentDayIdx, exIdx));
     const closed = allDone && isClosed(currentDayIdx, exIdx);
@@ -604,11 +607,11 @@ function renderWorkout() {
       const goal = exerciseGoal(ex);
       const lastTop = last ? last.sets.reduce((a, b) => (b.weight > a.weight || (b.weight === a.weight && b.reps > a.reps)) ? b : a) : null;
       html += `
-        <div class="card ex-card preview ${stateCls}" id="ex-card-${exIdx}" onclick="focusExercise(${exIdx})" role="button" aria-label="${escapeHtml(ex.name)}, ${doneSets ? `in progress, ${doneSets} of ${totalSets} sets done` : 'not started'}. Open">
+        <div class="card ex-card preview ${stateCls}" id="ex-card-${exIdx}" onclick="focusExercise(${exIdx})" role="button" aria-label="${escapeHtml(ex.name)}, ${isNow ? `logging now, ${doneSets} of ${totalSets} sets done` : doneSets ? `in progress, ${doneSets} of ${totalSets} sets done` : 'not started'}. Open"${isNow ? ' aria-current="step"' : ''}>
           <span class="preview-num ${doneSets ? 'started' : ''}">${doneSets ? `${doneSets}/${totalSets}` : exIdx + 1}</span>
           <div class="collapsed-text">
             <div class="ex-name">${ssTag}${escapeHtml(ex.name)}${ex.swapped ? '<span class="ex-tag">Alt</span>' : ''}</div>
-            <div class="ex-meta">${pair ? `Superset with ${escapeHtml(allExercises[pair.partner].name)} · ` : ''}${totalSets} × ${escapeHtml(ex.repTarget)}${goal ? ` · <span class="preview-goal">goal ${goalLabel(goal)}</span>` : lastTop ? ` · last ${lastTop.weight > 0 ? fmtSetLine(lastTop) : `BW × ${lastTop.reps}`}` : ''}</div>
+            <div class="ex-meta">${isNow ? '<span class="now-tag">Logging now</span> · ' : ''}${pair ? `Superset with ${escapeHtml(allExercises[pair.partner].name)} · ` : ''}${totalSets} × ${escapeHtml(ex.repTarget)}${goal ? ` · <span class="preview-goal">goal ${goalLabel(goal)}</span>` : lastTop ? ` · last ${lastTop.weight > 0 ? fmtSetLine(lastTop) : `BW × ${lastTop.reps}`}` : ''}</div>
           </div>
           <span class="chevron">${icon('chevron')}</span>
         </div>`;
@@ -632,7 +635,7 @@ function renderWorkout() {
     }
 
     html += `
-      <div class="card ex-card ${stateCls} ${allDone ? 'done' : ''} ${finishingEx.has(exStateKey(exIdx)) ? 'finishing' : ''} ${pair ? `ss ss-${pair.role}` : ''}" id="ex-card-${exIdx}">
+      <div ${isNow ? 'aria-current="step" ' : ''}class="card ex-card ${stateCls} ${allDone ? 'done' : ''} ${finishingEx.has(exStateKey(exIdx)) ? 'finishing' : ''} ${pair ? `ss ss-${pair.role}` : ''}" id="ex-card-${exIdx}">
         ${pair && pair.role === 1 ? `<div class="ss-banner">${icon('swap', 2.2)}Superset ${supersetLetter(currentDayIdx, exIdx)}: one set of each, then rest</div>` : ''}
         <div class="ex-header">
           <div class="ex-name">${ssTag}${escapeHtml(ex.name)}${ex.isCustom ? `<span class="ex-tag">${ex.fromDay && ex.fromDay !== data.day ? `From ${escapeHtml(ex.fromDay.replace('Day ', 'D'))}` : 'Extra'}</span>` : ''}${ex.swapped ? '<span class="ex-tag">Alt</span>' : ''}</div>
@@ -799,6 +802,7 @@ function renderWorkout() {
     ${finishSectionHtml(clockRunning)}
   `;
   main.innerHTML = html;
+  main.classList.toggle('has-now', nowSet.size > 0);
   restoreAnchor(anchor);
   roomTrim();
   syncPad();
@@ -1177,7 +1181,7 @@ async function confirmUnusualWeight(exIdx, setNum, w, check) {
 }
 
 // Commit a set: fill from the suggestion if left empty, lock the row, and start the rest timer the first time.
-function completeSet(exIdx, setNum, confirmed = false) {
+function completeSet(exIdx, setNum, confirmed = false, switchOk = false) {
   const key = f => setKey(currentDayIdx, exIdx, setNum, f);
   const ex = getAllExercisesForDay(currentDayIdx)[exIdx];
   const suggestion = suggestSet(ex, lastSetFor(getLastPerformance(ex.name, getHistory()), setNum));
@@ -1199,6 +1203,9 @@ function completeSet(exIdx, setNum, confirmed = false) {
     return;
   }
 
+  // Another exercise is the one you're on: a slip, or a switch? Your call
+  if (!switchOk && needsSwitchAsk(exIdx)) return askSwitch(exIdx, () => completeSet(exIdx, setNum, true, true));
+
   const count = getSetCount(currentDayIdx, exIdx, ex.sets);
   let started = false;
   for (let s = 1; s <= count && !started; s++) started = localStorage.getItem(setKey(currentDayIdx, exIdx, s, 'done')) === 'true';
@@ -1207,6 +1214,7 @@ function completeSet(exIdx, setNum, confirmed = false) {
   localStorage.setItem(key('w'), w);
   localStorage.setItem(key('r'), r);
   localStorage.setItem(key('done'), 'true');
+  noteTick(exIdx);
   // The rest before this set is over now (e.g. with the timer off): it stays as it was, locked
   if (setNum > 1 && localStorage.getItem(setKey(currentDayIdx, exIdx, setNum - 1, 'done')) === 'true' && !restIsLive(currentDayIdx, exIdx, setNum - 1)) {
     localStorage.setItem(setKey(currentDayIdx, exIdx, setNum - 1, 'restOver'), 'true');

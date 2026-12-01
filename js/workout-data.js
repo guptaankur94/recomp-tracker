@@ -316,13 +316,15 @@ function keepTypedWarmup(exIdx, i) {
 }
 
 // Tick a warm-up set; the next one (or set 1) is suggested after a short rest.
-function toggleWarmup(exIdx, i) {
+function toggleWarmup(exIdx, i, switchOk = false) {
   const key = warmupKey(currentDayIdx, exIdx, i);
   const done = localStorage.getItem(key) === 'true';
+  if (!done && !switchOk && needsSwitchAsk(exIdx)) return askSwitch(exIdx, () => toggleWarmup(exIdx, i, true));
   if (done) localStorage.removeItem(key);
   else {
     localStorage.setItem(key, 'true');
     keepTypedWarmup(exIdx, i);
+    noteTick(exIdx);
   }
   touchDraft();
   haptic(done ? 'light' : 'success');
@@ -334,6 +336,79 @@ function toggleWarmup(exIdx, i) {
   const ramp = warmupSets(ex, exIdx, suggestion);
   const nextIdx = ramp.findIndex((_, j) => j > i && localStorage.getItem(warmupKey(currentDayIdx, exIdx, j)) !== 'true');
   if (pref('autoRest')) startRestTimer(60, nextIdx !== -1 ? `Next: warm-up ${nextIdx + 1} · ${ramp[nextIdx].label}` : nextSetLabel(exIdx, 0));
+}
+
+/* The exercise you're logging now: the one you ticked last (a set or a warm-up), while it isn't called done or
+   skipped; its superset partner counts as the same. Shown in the accent colour ("Now"), the others greyed. Ticking
+   on a different one asks first: a slip, or a real switch? The time of the last tick is kept per exercise
+   (active_d{n}_e{i}_tickAt), so it moves and clears with the exercise's other keys. */
+const tickAtKey = (d, i) => `active_d${d}_e${i}_tickAt`;
+
+function noteTick(exIdx) {
+  localStorage.setItem(tickAtKey(currentDayIdx, exIdx), String(Date.now()));
+}
+
+function exerciseTicks(dayIdx, exIdx, ex) {
+  const count = getSetCount(dayIdx, exIdx, ex.sets);
+  let sets = 0;
+  for (let s = 1; s <= count; s++) if (localStorage.getItem(setKey(dayIdx, exIdx, s, 'done')) === 'true') sets++;
+  let warm = 0;
+  for (let i = 0; i < 5; i++) if (localStorage.getItem(warmupKey(dayIdx, exIdx, i)) === 'true') warm++;
+  return { sets, warm, count };
+}
+
+function loggingNow(dayIdx = currentDayIdx) {
+  const exs = getAllExercisesForDay(dayIdx);
+  let cur = null;
+  let at = 0;
+  exs.forEach((ex, i) => {
+    const t = Number(localStorage.getItem(tickAtKey(dayIdx, i))) || 0;
+    if (t > at) { cur = i; at = t; }
+  });
+  if (cur === null || isSkipped(dayIdx, cur)) return null;
+  const t = exerciseTicks(dayIdx, cur, exs[cur]);
+  if (!t.sets && !t.warm) return null;
+  if (t.sets === t.count && isClosed(dayIdx, cur)) return null;
+  return cur;
+}
+
+// The exercise you're on and its superset partner
+function loggingNowSet(dayIdx = currentDayIdx) {
+  const cur = loggingNow(dayIdx);
+  if (cur === null) return new Set();
+  const pair = supersetPartner(dayIdx, cur);
+  return new Set(pair ? [cur, pair.partner] : [cur]);
+}
+
+// Ticking on exIdx while another exercise is the one you're on: true if it needs asking
+function needsSwitchAsk(exIdx) {
+  const now = loggingNowSet();
+  return now.size > 0 && !now.has(exIdx);
+}
+
+// "Switch from Bench Press?": log here (and, if every set there is ticked, optionally call it done), or go back
+async function askSwitch(exIdx, logHere) {
+  const exs = getAllExercisesForDay(currentDayIdx);
+  const cur = loggingNow();
+  const from = exs[cur];
+  const to = exs[exIdx];
+  const t = exerciseTicks(currentDayIdx, cur, from);
+  const allTicked = t.sets === t.count;
+  haptic('light');
+  const choice = await actionSheet(allTicked ? `Finished ${from.name}?` : `Switch from ${from.name}?`,
+    allTicked
+      ? `Every set of ${from.name} is ticked, but it isn't marked done. Log this on ${to.name}?`
+      : `You're logging ${from.name} (${t.sets} of ${t.count} sets). Log this on ${to.name} instead?`, [
+      ...(allTicked ? [{ label: `Mark ${from.name} done, log here`, value: 'done' }] : []),
+      { label: allTicked ? `Log here, keep ${from.name} open` : `Yes, log on ${to.name}`, value: 'log' },
+      { label: `Back to ${from.name}`, value: 'back' }
+    ]);
+  if (choice === 'done') {
+    localStorage.setItem(closedKey(currentDayIdx, cur), 'true');
+    showToast(`${from.name} marked done. Tap its Done row to rate how hard it was.`);
+  }
+  if (choice === 'done' || choice === 'log') return logHere();
+  if (choice === 'back') focusExercise(cur);
 }
 
 // The swap choice is remembered (equipment rarely changes); entered values stay in place.

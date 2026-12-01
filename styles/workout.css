@@ -560,3 +560,12 @@ body.in-workout .app-header { display: none; }
 body.drag-active #workout-content .ex-card:not(.dragging) { transition: transform 0.18s var(--ease-out); }
 body.drag-active { -webkit-user-select: none; user-select: none; }
 @media (prefers-reduced-motion: reduce) { body.drag-active #workout-content .ex-card:not(.dragging) { transition: none; } }
+
+/* Logging now: the exercise you ticked last, in the accent colour with "Logging now"; the others greyed */
+.ex-card.st-now { border-left-color: var(--accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+.ex-card.st-now .ex-progress:not(.all-done) { color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.ex-card.preview.st-now .preview-num { color: var(--on-fill); background: var(--accent); }
+.now-tag { color: var(--accent); font-weight: 700; }
+#workout-content.has-now .ex-card.preview:not(.st-now) .ex-name,
+#workout-content.has-now .ex-card.preview:not(.st-now) .ex-meta { color: var(--text-3); }
+#workout-content.has-now .ex-card.preview.st-progress:not(.st-now) .preview-num { opacity: .75; }

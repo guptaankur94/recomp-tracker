@@ -9,7 +9,7 @@ const { serve, counter, openApp, seedHistory, logSet, launch, completeExercise }
   await seedHistory(page, [{ daysAgo: 7, day: 0, sets: { 0: [[50, 8], [50, 8], [50, 8]] } }]);
   await page.evaluate(() => { selectDay(0); startWorkout(); });
   await page.waitForTimeout(300);
-  const st = i => page.evaluate(i => { const c = document.getElementById(`ex-card-${i}`); return c.classList.contains('collapsed') ? 'done' : c.classList.contains('st-progress') ? 'progress' : c.classList.contains('st-new') ? 'new' : '?'; }, i);
+  const st = i => page.evaluate(i => { const c = document.getElementById(`ex-card-${i}`); return c.classList.contains('collapsed') ? 'done' : c.classList.contains('st-now') ? 'now' : c.classList.contains('st-progress') ? 'progress' : c.classList.contains('st-new') ? 'new' : '?'; }, i);
   const edge = i => page.evaluate(i => getComputedStyle(document.getElementById(`ex-card-${i}`)).borderLeftColor, i);
   const order = () => page.evaluate(() => [...document.querySelectorAll('#workout-content .ex-card')].map(c => +c.id.replace('ex-card-', '')));
 
@@ -17,11 +17,19 @@ const { serve, counter, openApp, seedHistory, logSet, launch, completeExercise }
   ok(await st(0) === 'new' && await st(1) === 'new', '1 untouched: grey');
   const grey = await edge(1);
   await page.evaluate(() => toggleWarmup(0, 0)); await page.waitForTimeout(300);
-  ok(await st(0) === 'progress', '1 a warm-up ticked: in progress (yellow)');
+  const rgb = v => page.evaluate(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim().replace(/^#(..)(..)(..)$/, (m, r, g, b) => `rgb(${parseInt(r, 16)}, ${parseInt(g, 16)}, ${parseInt(b, 16)})`), v);
+  ok(await st(0) === 'now', '1 a warm-up ticked: logging now (accent)');
+  const accent = await edge(0);
+  ok(accent !== grey && accent === await rgb('--accent'), `1 the edge is the theme's accent (${accent}), untouched is grey (${grey})`);
+  // Started, then left for another exercise: in progress (yellow)
+  await logSet(page, 0, 1, 50, 8);
+  await logSet(page, 1, 1, 30, 10);
+  ok(await st(0) === 'progress' && await st(1) === 'now', '1 left for another exercise: in progress (yellow); the new one is now');
   const yellow = await edge(0);
-  ok(yellow !== grey && yellow === await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--progress').trim().replace(/^#(..)(..)(..)$/, (m, r, g, b) => `rgb(${parseInt(r, 16)}, ${parseInt(g, 16)}, ${parseInt(b, 16)})`)), `1 the edge is the theme's yellow (${yellow}), untouched is grey (${grey})`);
-  for (let s = 1; s <= 3; s++) await logSet(page, 0, s, 50, 8);
-  ok(await st(0) === 'progress', '1 all sets ticked but not called done: still in progress');
+  ok(yellow === await rgb('--progress'), `1 in progress is the theme's yellow (${yellow})`);
+  await page.evaluate(() => { localStorage.removeItem(setKey(currentDayIdx, 1, 1, 'done')); localStorage.removeItem('active_d0_e1_tickAt'); focusExercise(0); });
+  for (let s = 2; s <= 3; s++) await logSet(page, 0, s, 50, 8);
+  ok(await st(0) === 'now', '1 all sets ticked but not called done: still the one being logged');
   await completeExercise(page, 0); await page.waitForTimeout(1300);
   ok(await st(0) === 'done', '1 called done: the green Done row');
   ok(await st(1) === 'new' && await page.evaluate(() => getComputedStyle(document.querySelector('#ex-card-2 .ex-name')).color) !== await page.evaluate(() => getComputedStyle(document.querySelector('#ex-card-0 .ex-name')).color), '1 untouched previews are greyed');

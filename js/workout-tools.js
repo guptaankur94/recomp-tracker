@@ -207,8 +207,9 @@ function renderReorderSheet() {
     const count = getSetCount(currentDayIdx, i, exs[i].sets);
     let done = 0;
     for (let s = 1; s <= count; s++) if (localStorage.getItem(setKey(currentDayIdx, i, s, 'done')) === 'true') done++;
-    return isClosed(currentDayIdx, i) && done === count ? 'done' : done ? 'progress' : 'new';
+    return isClosed(currentDayIdx, i) && done === count ? 'done' : now.has(i) ? 'now' : done ? 'progress' : 'new';
   };
+  const now = loggingNowSet();
   document.getElementById('reorder-list').innerHTML = blocks.map((b, k) => `
     <div class="ro-row ro-${state(b[0])}">
       <span class="ro-num">${k + 1}</span>

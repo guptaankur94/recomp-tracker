@@ -304,3 +304,4 @@
 /* Profile: strength now */
 .pf-strength-head { margin-top: 18px; }
 .pf-strength { margin-top: 4px; }
+.ro-row.ro-now { border-left-color: var(--accent); }
