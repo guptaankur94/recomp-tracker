@@ -12,11 +12,10 @@ function updateStats() {
 
 
   const weekStart = startOfWeek(new Date()).getTime();
-  // Plan workouts only: a cardio-only day doesn't count toward the week's lifting
-  const thisWeek = history.filter(s => s.id >= weekStart && s.exercises.length).length;
-  const schedule = getSchedule();
-  const target = schedule ? schedule.filter((_, w) => scheduledDay(w, schedule) !== null).length : programData.length;
-  const streak = calcWeekStreak(history);
+  // Plan workouts only: a cardio-only day doesn't count toward the week's lifting; quick ones count twice a week
+  const thisWeek = weekCount(weekStart, history).n;
+  const { target, min } = weekRule();
+  const week = weekMessage(history);
   const C = 207.35; // circumference of r=33
 
   const bw = getBodyweight();
@@ -53,13 +52,14 @@ function updateStats() {
         </svg>
         <div class="hero-ring-text">
           <div class="hero-ring-num">${thisWeek}<span>/${target}</span></div>
-          <div class="hero-ring-lbl">This week</div>
+          <div class="hero-ring-lbl">${thisWeek >= min && thisWeek < target ? 'Kept' : 'This week'}</div>
         </div>
       </div>
       <div class="hero-body">
-        <div class="hero-heading">${thisWeek >= target ? 'Week complete. Nice work.' : `${target - thisWeek} workout${target - thisWeek === 1 ? '' : 's'} to go this week`}</div>
+        <div class="hero-heading">${week.title}</div>
+        ${week.sub ? `<div class="hero-sub">${week.sub}</div>` : ''}
         <div class="hero-stats">
-          <div class="hero-stat"><div class="hero-val">${streak}<small>wk</small></div><div class="hero-lbl">Streak</div></div>
+          <div class="hero-stat"><div class="hero-val">${weeksKept(history)}</div><div class="hero-lbl">Weeks kept</div></div>
           <div class="hero-stat"><div class="hero-val">${history.length}</div><div class="hero-lbl">Workouts</div></div>
           <div class="hero-stat tappable" onclick="switchView('progress')"><div class="hero-val">${latest ? `${fmtNum(latest.kg)}<small>kg</small>` : '—'}</div><div class="hero-lbl ${trendClass}">${weightLbl}</div></div>
         </div>
@@ -67,7 +67,10 @@ function updateStats() {
       </div>
     </div>
     <button class="hero-start" onclick="startWorkout()">${icon('arrowUp', 2.6)}Start workout</button>
-    <div class="hero-hint">Then log any day of your plan, and switch between days as you go. <button class="hero-cardio" onclick="openCardioSheet()">Log cardio</button></div>
+    <div class="hero-alt">
+      <button onclick="openQuickSheet()">Low energy? 30 min</button>
+      <button onclick="openCardioSheet()">Log cardio</button>
+    </div>
     ${backupBannerHtml()}`;
 }
 
@@ -519,6 +522,7 @@ function renderWorkout() {
       </div>
     </div>
     ${dayRecoveryHtml(currentDayIdx)}
+    ${quickBannerHtml()}
   `;
 
   // Unsaved sets left over from an earlier date (e.g. forgot to tap Finish)
@@ -556,7 +560,11 @@ function renderWorkout() {
   const openNow = openTogether(focusIdx);
   // The exercise you're logging now (accent, "Now"); with one, the others are greyed
   const nowSet = loggingNowSet();
+  let place = 0; // where it comes today (after moves, and on quick days)
   exerciseOrder(currentDayIdx, allExercises.length).forEach(exIdx => {
+    // Left out of today's quick workout: listed together under the exercises, one tap to add
+    if (quickHides(currentDayIdx, exIdx)) return;
+    place++;
     const ex = allExercises[exIdx];
     const pair = supersetPartner(currentDayIdx, exIdx);
     const ssTag = pair ? `<span class="ss-tag" title="Superset">${supersetLetter(currentDayIdx, exIdx)}${pair.role}</span>` : '';
@@ -608,7 +616,7 @@ function renderWorkout() {
       const lastTop = last ? last.sets.reduce((a, b) => (b.weight > a.weight || (b.weight === a.weight && b.reps > a.reps)) ? b : a) : null;
       html += `
         <div class="card ex-card preview ${stateCls}" id="ex-card-${exIdx}" onclick="focusExercise(${exIdx})" role="button" aria-label="${escapeHtml(ex.name)}, ${isNow ? `logging now, ${doneSets} of ${totalSets} sets done` : doneSets ? `in progress, ${doneSets} of ${totalSets} sets done` : 'not started'}. Open"${isNow ? ' aria-current="step"' : ''}>
-          <span class="preview-num ${doneSets ? 'started' : ''}">${doneSets ? `${doneSets}/${totalSets}` : exIdx + 1}</span>
+          <span class="preview-num ${doneSets ? 'started' : ''}">${doneSets ? `${doneSets}/${totalSets}` : place}</span>
           <div class="collapsed-text">
             <div class="ex-name">${ssTag}${escapeHtml(ex.name)}${ex.swapped ? '<span class="ex-tag">Alt</span>' : ''}</div>
             <div class="ex-meta">${isNow ? '<span class="now-tag">Logging now</span> · ' : ''}${pair ? `Superset with ${escapeHtml(allExercises[pair.partner].name)} · ` : ''}${totalSets} × ${escapeHtml(ex.repTarget)}${goal ? ` · <span class="preview-goal">goal ${goalLabel(goal)}</span>` : lastTop ? ` · last ${lastTop.weight > 0 ? fmtSetLine(lastTop) : `BW × ${lastTop.reps}`}` : ''}</div>
@@ -645,11 +653,13 @@ function renderWorkout() {
           <button class="icon-btn plain" onclick="openExerciseMenu(${exIdx})" aria-label="${escapeHtml(ex.name)} options: note, superset, later, skip">${icon('more', 2)}</button>
         </div>
         <div class="ex-meta">${warmups.length ? `${warmups.length} warm-up + ` : ''}${totalSets} × ${escapeHtml(ex.repTarget)} · ${escapeHtml(ex.weightTarget)}</div>
+        ${gearLine(ex) ? `<div class="ex-gear">${gearLine(ex)}</div>` : ''}
         ${note ? `<button class="ex-note" onclick="editNote(${exIdx})" aria-label="Note: ${escapeHtml(note)}. Edit">${icon('pencil', 2)}<span>${escapeHtml(note)}</span></button>` : ''}
         ${goalPanelHtml(ex, last, exIdx)}
         <div class="ex-chips">
           <button class="chip ${restDiff.startsWith('−') ? 'faster' : ''}" onclick="pickRest(${exIdx})" aria-label="Rest ${fmtClock(rest)}, change">${icon('clock', 2)}Rest ${fmtClock(rest)}${restDiff ? `<span class="chip-delta">· ${restDiff}</span>` : ''}</button>
           ${tip ? `<span class="chip tip">${icon('arrowUp', 2.4)}${tip}</span>` : ''}
+          ${gearUnset(ex) ? `<button class="chip" onclick="openGearSheet(${exIdx})" aria-label="Save the seat, pulley and weight steps for ${escapeHtml(ex.name)}">${icon('plus', 2.4)}Seat &amp; steps</button>` : ''}
         </div>
         ${warmupPanelHtml(ex, exIdx, warmups, suggestion1, localStorage.getItem(setKey(currentDayIdx, exIdx, 1, 'done')) === 'true')}
         ${showInfo ? `
@@ -794,6 +804,7 @@ function renderWorkout() {
   });
 
   html += `
+    ${quickMoreHtml(allExercises)}
     ${cardioCardsHtml('after')}
     <div class="add-row">
       <button class="btn btn-secondary add-custom-ex-btn" onclick="addCustomExercise()">+ Add Exercise</button>
@@ -1191,7 +1202,8 @@ function completeSet(exIdx, setNum, confirmed = false, switchOk = false) {
   let w = wInput.value.trim().replace(',', '.');
   let r = rInput.value.trim();
   if (!r && suggestion && suggestion.r) r = String(suggestion.r);
-  if (!w && suggestion && suggestion.w) w = String(suggestion.w);
+  // (0 is a real suggestion where the machine itself is the load: the empty sled)
+  if (!w && suggestion && (suggestion.w || gearFor(ex).tare)) w = String(suggestion.w || 0);
 
   if (!(parseInt(r, 10) > 0)) return flagSetField(exIdx, setNum, 'r');
   // A weighted exercise with no weight would be saved as bodyweight: ask for it (type 0 for none)

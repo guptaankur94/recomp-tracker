@@ -155,6 +155,9 @@ function normalizePlan(data) {
     };
     if (text(raw.cue)) ex.cue = text(raw.cue);
     if (raw.superset === true) ex.superset = true;
+    // One of the day's key exercises (a quick workout keeps these), and what the machine is like (js/gear.js)
+    if (raw.key === true) ex.key = true;
+    Object.assign(ex, cleanGear(raw));
     const warmup = raw.warmup ?? raw.warmupSets ?? raw.warmups;
     if (warmup !== undefined && warmup !== null && !Number.isNaN(parseInt(warmup, 10))) ex.warmup = int(warmup, 0, 3, 0);
     // The goal for the end of the program: { weight, reps } or text like "60 kg × 8" / "15 reps"
@@ -190,6 +193,9 @@ function normalizePlan(data) {
   if (Array.isArray(data.schedule) && data.schedule.length === 7) {
     plan.schedule = data.schedule.map(v => (Number.isInteger(v) && v >= 0 && v < days.length ? v : null));
   }
+  // The fewest days that still keep the week (the aim stays every day of the plan)
+  const min = data.week && parseInt(data.week.min, 10);
+  if (min >= 1 && min <= days.length) plan.week = { min };
   // A program already under way (kept through backups)
   const program = data.program;
   if (program && Number.isInteger(program.weeks) && program.weeks >= 1 && program.weeks <= 52 && /^\d{4}-\d{2}-\d{2}$/.test(program.startDate || '')) {

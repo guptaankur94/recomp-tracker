@@ -10,7 +10,7 @@
    - e1rm:   a better estimated 1-rep max (Epley), counted only for sets of up to 12 reps, where the estimate holds
    - rest:   the same work or more (weight and reps) after a shorter rest than ever before it. The rest that counts
              is the one taken BEFORE the set (after the previous one), so a session's first set never qualifies. */
-const PR_LABELS = { weight: 'Heaviest weight', reps: 'Most reps at this weight', e1rm: 'Best est. 1RM', rest: 'Same work, less rest' };
+const PR_LABELS = { weight: 'Heaviest weight', reps: 'Most reps at this weight', e1rm: 'Best est. 1RM', rest: 'Same work, less rest', help: 'Least help ever' };
 const E1RM_MAX_REPS = 12;
 
 function estOneRepMax(w, r) {
@@ -28,9 +28,11 @@ function savedSetsFor(name, history) {
 }
 
 // The kind of record set { w, r, restBefore } is against the sets before it, or null
-function judgeSet(set, before) {
+function judgeSet(set, before, assist = false) {
   const { w, r, restBefore } = set;
   if (!(r > 0) || !before.length) return null;
+  // Assisted machines: less help is the record, or more reps with the same help
+  if (assist) return w < Math.min(...before.map(x => x.w)) ? 'help' : before.some(x => x.w === w) && r > Math.max(...before.filter(x => x.w <= w).map(x => x.r)) ? 'reps' : null;
   if (w > 0 && w > Math.max(...before.map(x => x.w))) return 'weight';
   // Reps: you've done this weight before, and never this many reps at it or anything heavier
   if (before.some(x => x.w === w) && r > Math.max(...before.filter(x => x.w >= w).map(x => x.r))) return 'reps';
@@ -64,7 +66,7 @@ function refreshPrs(dayIdx, exIdx) {
       r: parseInt(localStorage.getItem(key('r')), 10) || 0,
       restBefore: prevDone ? getSetRest(dayIdx, exIdx, s - 1, ex) : 0
     };
-    const kind = baseline ? null : judgeSet(set, before);
+    const kind = baseline ? null : judgeSet(set, before, gearFor(ex).assist);
     if (kind) {
       localStorage.setItem(key('pr'), kind);
       found[s] = kind;
@@ -117,6 +119,7 @@ function showSummary({ session, previous }) {
         : `<strong class="${pct > 0 ? 'up' : ''}">${pct > 0 ? '+' : ''}${pct}% volume</strong> vs your last ${escapeHtml(session.day)} on ${shortDate(previous.id)}`;
     }
   }
+  document.getElementById('summary-week').innerHTML = weekSummaryHtml(session);
   document.getElementById('summary-compare').innerHTML = compare;
   document.getElementById('summary-calories').innerHTML = effortRowHtml(session) + caloriesRowHtml(session);
 

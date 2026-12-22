@@ -16,6 +16,7 @@ function exerciseFromTemplate(t) {
   };
   if (t.cue) ex.cue = t.cue;
   if (t.warmup !== undefined) ex.warmup = t.warmup;
+  ['key', 'step', 'tare', 'assist'].forEach(k => { if (t[k] !== undefined) ex[k] = t[k]; });
   if (t.alt && typeof t.alt === 'object' && t.alt.name) {
     ex.alt = { name: t.alt.name, repTarget: t.alt.repTarget, weightTarget: t.alt.weightTarget, rest: t.alt.rest, sets: t.alt.sets };
     if (t.alt.warmup !== undefined) ex.alt.warmup = t.alt.warmup;
@@ -28,6 +29,7 @@ function openPlanEditor({ plan = null, dayIdx = null } = {}) {
   const source = plan || getCustomPlan() || { planName: getPlanName(), days: programData };
   const copy = JSON.parse(JSON.stringify({ planName: source.planName, days: source.days }));
   copy.schedule = Array.isArray(source.schedule) && source.schedule.length === 7 ? [...source.schedule] : Array(7).fill(null);
+  if (source.week) copy.week = { ...source.week };
   editor = { plan: copy, view: dayIdx === null ? 'plan' : 'day', dayIdx: dayIdx || 0, exIdx: 0, dirty: !!plan };
   closeSheet('plan-sheet');
   renderEditor();
@@ -98,6 +100,17 @@ function renderEditor() {
           </div>`).join('')}
       </div>
       ${plan.days.length < 7 ? '<button class="btn btn-secondary" onclick="editorAddDay()">+ Add Day</button>' : ''}
+      ${plan.days.length > 1 ? `
+      <div class="ed-label">Your week</div>
+      <div class="ed-list">
+        <label class="ed-row sched-row">
+          <span class="row-main"><span class="ed-row-title">Fewest days that keep the week</span><span class="row-sub">You aim for all ${plan.days.length}. The first ones on the list are the core; a missed one comes back first.</span></span>
+          <select onchange="editor.plan.week = this.value ? { min: +this.value } : undefined; editor.dirty = true" aria-label="Fewest days that keep the week">
+            <option value="">Auto</option>
+            ${plan.days.map((_, i) => `<option value="${i + 1}" ${plan.week && plan.week.min === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}
+          </select>
+        </label>
+      </div>` : ''}
       <div class="ed-label">Weekly schedule</div>
       <div class="ed-list">
         ${WEEKDAY_NAMES.map((name, w) => `
@@ -269,7 +282,7 @@ async function saveEditedPlan() {
   const schedule = plan.schedule.some(v => Number.isInteger(v)) ? plan.schedule : undefined;
   // Editing the plan keeps a program under way
   const program = getProgram();
-  setActivePlan({ planName: plan.planName, days, ...(schedule ? { schedule } : {}), ...(program ? { program } : {}) });
+  setActivePlan({ planName: plan.planName, days, ...(plan.week && plan.week.min <= days.length ? { week: plan.week } : {}), ...(schedule ? { schedule } : {}), ...(program ? { program } : {}) });
   document.getElementById('editor-sheet').dataset.saved = '1';
   closeSheet('editor-sheet');
   editor = null;

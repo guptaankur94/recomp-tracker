@@ -12,7 +12,8 @@ function buildBackupJson() {
     plan: getCustomPlan(),
     warmups: getWarmups(),
     measurements: getMeasurements(),
-    notes: getNotes()
+    notes: getNotes(),
+    gear: getGear()
   }, null, 2);
 }
 
@@ -209,6 +210,16 @@ function restoreBackupText(text) {
     if (addedNotes) {
       localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
       extras.push('exercise notes');
+    }
+  }
+
+  // Machine settings: added for exercises that have none here
+  if (data && data.gear && typeof data.gear === 'object' && !Array.isArray(data.gear)) {
+    const mine = getGear();
+    const add = Object.entries(data.gear).filter(([name]) => !Object.prototype.hasOwnProperty.call(mine, name));
+    if (add.length) {
+      localStorage.setItem(GEAR_KEY, JSON.stringify({ ...mine, ...Object.fromEntries(add.map(([name, g]) => [name, cleanGear(g)])) }));
+      extras.push('machine settings');
     }
   }
 

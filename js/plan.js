@@ -25,13 +25,26 @@ function planExerciseOut(ex) {
   if (ex.goal) out.goal = ex.goal;
   if (ex.superset) out.superset = true;
   if (ex.cue) out.cue = ex.cue;
+  ['key', 'step', 'tare', 'assist'].forEach(k => { if (ex[k] !== undefined) out[k] = ex[k]; });
   return out;
+}
+
+// "3 × 8–10 reps"
+function setsText(ex) {
+  return `${ex.sets} × ${ex.repTarget}`;
+}
+
+// "aim for 5 days, 4 keeps the week"
+function weekText() {
+  const { target, min } = weekRule();
+  return min < target ? `aim for ${target} days, ${min} keeps the week` : `${target} day${target === 1 ? '' : 's'} a week`;
 }
 
 // Plan in the same friendly format the AI prompt asks for
 function planToJson() {
   return JSON.stringify({
     planName: getPlanName(),
+    ...(weekRule().own ? { week: { min: weekRule().min } } : {}),
     days: programData.map(d => ({
       title: d.title,
       exercises: d.exercises.map(ex => ex.alt ? { ...planExerciseOut(ex), alt: planExerciseOut(ex.alt) } : planExerciseOut(ex))
@@ -46,7 +59,7 @@ function anyUnsavedSets() {
 // Unsaved sets, swaps and set counts are tied to exercise positions, so they reset with a new plan.
 function setActivePlan(plan) {
   removeKeysMatching(/^(active_)?d\d+_e\d+_/);
-  removeKeysMatching(/^active_d\d+_meta$/);
+  removeKeysMatching(/^active_d\d+_(meta|quick)$/);
   removeKeysMatching(/^custom_ex_d\d+$/);
   removeKeysMatching(/^swap_d\d+_e\d+$/);
   if (plan) localStorage.setItem(PLAN_KEY, JSON.stringify(plan));
@@ -116,7 +129,8 @@ function renderPlanView() {
   document.getElementById('plan-view').innerHTML = `
     <div class="card plan-hero">
       <div class="plan-hero-name">${escapeHtml(getPlanName())}</div>
-      <div class="plan-hero-meta">${programData.length} day${programData.length === 1 ? '' : 's'} · ${total} exercises · ${schedule ? 'weekly schedule' : 'rotates in order'}</div>
+      <div class="plan-hero-meta">${programData.length} day${programData.length === 1 ? '' : 's'} · ${total} exercises · ${schedule ? 'weekly schedule' : 'in order'}</div>
+      <div class="plan-hero-week">${weekText().replace(/^a/, 'A')}</div>
       ${schedule ? `<div class="week-strip" aria-label="Weekly schedule">${week}</div>` : ''}
       <div class="plan-own">${icon('pencil', 2.2)}<span>This plan is yours. Change any day, exercise, set or rest time. Your history is kept.</span></div>
       <button class="btn btn-primary" onclick="openPlanEditor()">Edit Plan</button>

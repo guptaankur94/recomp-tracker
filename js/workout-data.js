@@ -87,6 +87,7 @@ function clearDayDraft(dayIdx) {
   localStorage.removeItem(draftMetaKey(dayIdx));
   localStorage.removeItem(`custom_ex_d${dayIdx}`);
   localStorage.removeItem(`active_d${dayIdx}_order`);
+  localStorage.removeItem(quickKey(dayIdx));
 }
 
 async function discardDraft() {
@@ -143,8 +144,10 @@ function dropSuggestion(exIdx, setNum) {
   const drops = getDrops(currentDayIdx, exIdx, setNum).filter(d => Number(d.r) > 0);
   const prev = drops.length ? drops[drops.length - 1] : { w: setWeight(exIdx, setNum), r: localStorage.getItem(setKey(currentDayIdx, exIdx, setNum, 'r')) };
   const from = Number(prev.w) || 0;
-  const w = from > 0 ? Math.max(0, Math.round(from * (drops.length ? 0.85 : 0.8) / 2.5) * 2.5) : 0;
-  return { w: w < from ? w : Math.max(0, from - 2.5), r: Number(prev.r) || 8, n: drops.length + 1 };
+  // In steps this machine has; one step down when the round number wouldn't be lighter
+  const step = stepFor(getAllExercisesForDay(currentDayIdx)[exIdx]);
+  const w = from > 0 ? Math.max(0, Math.round(from * (drops.length ? 0.85 : 0.8) / step) * step) : 0;
+  return { w: w < from ? w : Math.max(0, from - step), r: Number(prev.r) || 8, n: drops.length + 1 };
 }
 
 async function addDrop(exIdx, setNum) {
@@ -285,7 +288,7 @@ function warmupSets(ex, exIdx, suggestion) {
     // No number to work from (machines "Moderate", bodyweight): name the effort instead
     if (!work) return { label: `${pct < 0.55 ? 'Light' : pct < 0.7 ? 'Moderate' : 'Heavier'} × ${reps}`, reps };
     let kg = work * pct;
-    kg = dumbbell ? Math.max(1, Math.round(kg)) : Math.max(barbell ? 20 : 2.5, Math.round(kg / 2.5) * 2.5);
+    kg = dumbbell ? Math.max(1, Math.round(kg)) : barbell ? Math.max(20, Math.round(kg / 2.5) * 2.5) : toStep(kg, ex);
     // Too close to the working weight to be a warm-up (e.g. a 20 kg curl): just go light
     if (kg >= work * 0.85) return { label: `Light × ${reps}`, reps };
     if (barbell && kg <= 20) return { label: `Bar × ${reps}`, kg: 20, reps };
@@ -548,7 +551,8 @@ function isDumbbellExercise(ex) {
 
 function lastSetFor(last, setNum) {
   const set = last ? (last.sets.find(x => x.set === setNum) || last.sets[setNum - 1] || null) : null;
-  return set && last.effort ? { ...set, effort: last.effort } : set;
+  // all: the whole exercise that day, so a step up can wait until every set is there
+  return set ? { ...set, ...(last.effort ? { effort: last.effort } : {}), all: last.sets } : set;
 }
 
 // What to aim for in a set, based on the same set last time. Used for the placeholders and
@@ -560,12 +564,23 @@ function suggestSet(ex, lastSet) {
     return rec ? { w: rec.w, r: rec.r, rec } : null;
   }
   const range = repRange(ex);
-  if (range && lastSet.weight > 0 && lastSet.reps >= range[1] && !isDumbbellExercise(ex)) {
-    return { w: lastSet.weight + 2.5, r: range[0] };
+  const gear = gearFor(ex);
+  // The next weight up, in this machine's own steps (help goes down instead)
+  const up = gear.assist ? Math.max(0, lastSet.weight - stepFor(ex)) : lastSet.weight + stepFor(ex);
+  const canStep = gear.step || !isDumbbellExercise(ex) ? lastSet.weight > 0 || gear.tare > 0 : false;
+  if (range && canStep && lastSet.reps >= range[1]) {
+    // Other sets at this weight still short of the top: bring them up first, then the whole exercise moves together
+    const short = (lastSet.all || []).some(s => Number(s.weight) === Number(lastSet.weight) && Number(s.reps) < range[0]);
+    if (!short) {
+      // A big jump for a small weight (5 kg on 15 kg) would drop you far below the rep range: earn it with more reps
+      const after = gear.assist || !(lastSet.weight > 0) || gear.tare ? range[0] : Math.floor((lastSet.weight * (1 + lastSet.reps / 30) / up - 1) * 30 + 1e-6);
+      if (after < range[0] - 3 && lastSet.reps < range[1] + 5) return { w: lastSet.weight, r: lastSet.reps + 1, why: `the next step is ${fmtKg(up)} kg, a big jump: a few more reps first` };
+      return { w: up, r: range[0] };
+    }
   }
   // It felt easy last time (4+ reps left): the weight was too light, so a step up at the same reps
-  if (lastSet.effort && lastSet.effort <= 6 && lastSet.weight > 0 && !isDumbbellExercise(ex)) {
-    return { w: lastSet.weight + 2.5, r: lastSet.reps, why: 'felt easy last time' };
+  if (lastSet.effort && lastSet.effort <= 6 && canStep) {
+    return { w: up, r: lastSet.reps, why: 'felt easy last time' };
   }
   return { w: lastSet.weight, r: lastSet.reps };
 }
@@ -573,9 +588,11 @@ function suggestSet(ex, lastSet) {
 // At the top of the rep range: add load, or keep it and cut 15 s of rest
 function progressionTip(ex, lastSet, lastRest) {
   const range = repRange(ex);
-  if (!range || !lastSet || !lastSet.weight || lastSet.reps < range[1]) return '';
+  if (!range || !lastSet || !(lastSet.weight > 0 || gearFor(ex).tare) || lastSet.reps < range[1]) return '';
   const cut = lastRest - 15 >= 30 ? ` or cut rest to ${fmtClock(roundRest(lastRest) - 15)}` : '';
-  return isDumbbellExercise(ex) ? `Go heavier, slower${cut}` : `Try ${fmtNum(lastSet.weight + 2.5)} kg${cut}`;
+  if (isDumbbellExercise(ex) && !gearFor(ex).step) return `Go heavier, slower${cut}`;
+  const next = suggestSet(ex, lastSet);
+  return next.w !== lastSet.weight ? `Try ${fmtKg(next.w)} kg${cut}` : `Try ${next.r} reps${cut}`;
 }
 
 /* Day tabs: short names, done-this-week ticks and the next day in the rotation */
@@ -666,7 +683,10 @@ function saveDayToLog(dayIdx) {
   }
 
   const history = getHistory();
+  const wasQuick = !!readJSON(quickKey(dayIdx), null);
   let session = history.find(s => sessionDateStr(s) === workoutDate);
+  // Part of a full workout already saved today: a short second part doesn't make it quick
+  const alreadyFull = !!session && session.exercises.length > 0 && !session.quick;
   if (session) {
     loggedExercises.forEach(ex => {
       const target = session.exercises.find(e => e.name === ex.name);
@@ -693,6 +713,7 @@ function saveDayToLog(dayIdx) {
     history.unshift(session);
   }
   applySessionDays(session);
+  markQuick(session, dayIdx, wasQuick && !alreadyFull);
   saveHistory(history);
   clearDayDraft(dayIdx);
   return session;
@@ -842,7 +863,7 @@ function daysDoneThisWeek() {
   }));
   const done = new Set();
   programData.forEach(d => {
-    if (logged[d.day] && logged[d.day].size >= Math.ceil(d.exercises.length / 2)) done.add(d.day);
+    if (logged[d.day] && logged[d.day].size >= Math.min(QUICK_COUNT, Math.ceil(d.exercises.length / 2))) done.add(d.day);
   });
   return done;
 }
@@ -924,6 +945,8 @@ function upNextDayIdx() {
       if (d !== null) return d;
     }
   }
+  // A plan with its own week rule: core days first, a missed one comes back before anything repeats
+  else if (weekRule().own) return nextDayByWeek();
   // Rotation: the day after the one most recently trained (custom workouts don't move it)
   const last = getHistory().find(s => programData.some(d => d.day === mainDayLabel(s)));
   if (!last) return 0;

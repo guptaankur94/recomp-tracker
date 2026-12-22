@@ -182,6 +182,7 @@ function renderCalendarAndHistory() {
         ${g.sessions.map(item => {
           const st = sessionStats(item);
           const meta = [
+            item.quick ? 'Quick' : '',
             new Date(item.id).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
             st.durationSec ? fmtDuration(st.durationSec) : '',
             st.sets ? `${st.sets} set${st.sets === 1 ? '' : 's'}` : '',

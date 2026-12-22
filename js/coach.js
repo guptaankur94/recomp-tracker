@@ -247,7 +247,7 @@ function weightTips(now) {
 
 function coachTips(history = getHistory(), now = Date.now()) {
   const dismissed = coachDismissed();
-  const tips = [...plateauTips(history, now), ...loadTips(history, now), ...forecastTips(history, now), ...weightTips(now), ...bodyTips(now), ...cardioTips(history, now), ...volumeTips(history, now)];
+  const tips = [...quickTips(history), ...plateauTips(history, now), ...loadTips(history, now), ...forecastTips(history, now), ...weightTips(now), ...bodyTips(now), ...cardioTips(history, now), ...volumeTips(history, now)];
   return tips.filter(t => !(dismissed[t.id] > now));
 }
 

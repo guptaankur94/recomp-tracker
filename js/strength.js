@@ -50,7 +50,7 @@ const STRENGTH = {
   'Pendulum Squat': ['S', 0.9], 'Leg Press': ['S', 2], 'Single-Leg Leg Press': ['S', 0.9], 'Goblet Squat': ['S', 0.35],
   'Heel-Elevated Goblet Squat': ['S', 0.33], 'Bulgarian Split Squat': ['S', 0.22, 'hand'], 'Reverse Lunge': ['S', 0.25, 'hand'],
   'Walking Lunge': ['S', 0.25, 'hand'], 'Step-ups': ['S', 0.2, 'hand'], 'Lateral Lunge': ['S', 0.18, 'hand'],
-  'Curtsy Lunge': ['S', 0.18, 'hand'], 'Leg Extension': ['S', 0.55], 'Hip Adduction Machine': ['S', 0.6],
+  'Curtsy Lunge': ['S', 0.18, 'hand'], 'Leg Extension': ['S', 0.55], 'Single-Leg Leg Extension': ['S', 0.27], 'Hip Adduction Machine': ['S', 0.6],
   'Hip Abduction Machine': ['S', 0.6],
   // Calves
   'Standing Calf Raise': ['S', 1], 'Seated Calf Raise': ['S', 0.6], 'Smith Machine Calf Raise': ['S', 0.9],
@@ -58,7 +58,7 @@ const STRENGTH = {
   // Hamstrings and glutes
   'Romanian Deadlift': ['H', 0.72], 'Dumbbell Romanian Deadlift': ['H', 0.3, 'hand'], 'Stiff-Leg Deadlift': ['H', 0.68],
   'Good Morning': ['H', 0.45], 'Trap Bar Deadlift': ['H', 1.05], 'Sumo Deadlift': ['H', 1], 'Lying Leg Curl': ['H', 0.35],
-  'Seated Leg Curl': ['H', 0.38], 'Standing Single-Leg Leg Curl': ['H', 0.17], 'Hip Thrust': ['H', 1.1],
+  'Seated Leg Curl': ['H', 0.38], 'Standing Single-Leg Leg Curl': ['H', 0.17], 'Single-Leg Seated Leg Curl': ['H', 0.18], 'Hip Thrust': ['H', 1.1],
   'B-Stance Hip Thrust': ['H', 0.6], 'Machine Hip Thrust': ['H', 1], 'Cable Pull-Through': ['H', 0.35],
   'Cable Glute Kickback': ['H', 0.12, 'side'], 'Kettlebell Swing': ['H', 0.3],
   // Core and carries
@@ -113,6 +113,7 @@ function strengthName(name) {
 }
 
 function strengthOf(name) {
+  if (gearFor({ name }).assist) return null; // help, not load
   const key = strengthName(name);
   const row = key ? STRENGTH[key] : null;
   return row ? { name: key, ref: row[0], ratio: row[1], per: row[2] || null } : null;
@@ -223,11 +224,17 @@ function recommendSet(ex) {
   if (!ownE1 && !ref) return null;
   const e1 = ownE1 || ref.v * st.ratio;
   // ~2 reps in reserve at the bottom of the range; 10 % lighter on a first try from an estimate
-  const w = roundLoad(e1 / (1 + (reps + 2) / 30) * (ownE1 ? 1 : 0.9), st.name, equipment);
+  const gear = gearFor(ex);
+  const load = e1 / (1 + (reps + 2) / 30) * (ownE1 ? 1 : 0.9);
+  // On an estimate, a machine that weighs something itself needs that much less on it (your own log is plates only)
+  const plates = ownE1 ? load : load - gear.tare;
+  if (gear.tare && plates < stepFor(ex) / 2) return { w: 0, r: reps, per: null, why: `the empty machine is ${fmtKg(gear.tare)} kg already`, own: false, empty: true };
+  const w = gear.step ? toStep(plates, ex) : roundLoad(plates, st.name, equipment);
   if (!w) return null;
   return { w, r: reps, perHand: st.per === 'hand', per: st.per, why: ownE1 ? 'from your last session' : `${ref.derived ? 'est. ' : ''}from ${ref.from}`, own: !!ownE1 };
 }
 
 function recLabel(rec) {
+  if (rec.empty) return `it empty × ${rec.r}`;
   return `${fmtNum(rec.w)} kg${rec.per === 'hand' ? ' each' : rec.per === 'side' ? ' a side' : ''} × ${rec.r}`;
 }

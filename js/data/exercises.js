@@ -143,6 +143,8 @@ const LIBRARY_MORE = [
 
   ['Stiff-Leg Deadlift', 'Hamstrings', 'Barbell', 2, 'Romanian Deadlift', '8–10', 150, 'Legs nearly straight, hinge to the stretch'],
   ['Good Morning', 'Hamstrings', 'Barbell', 1, 'Romanian Deadlift', '8–12', 120, 'Bar on the back, soft knees, hips back'],
+  ['Single-Leg Leg Extension', 'Legs', 'Machine', 1, 'Leg Extension', '12–15 / leg', 60, 'One leg at a time, pause at the top, 3s down'],
+  ['Single-Leg Seated Leg Curl', 'Hamstrings', 'Machine', 0, 'Seated Leg Curl', '10–12 / leg', 60, 'Thigh pad tight, 3s on the way back'],
   ['Standing Single-Leg Leg Curl', 'Hamstrings', 'Machine', 0, 'Lying Leg Curl', '10–12 / leg', 60, 'Hips still, squeeze the heel up'],
   ['Nordic Hamstring Curl', 'Hamstrings', 'Bodyweight', 0, 'Lying Leg Curl', '3–8', 120, 'Feet anchored, lower as slowly as you can'],
   ['Glute-Ham Raise', 'Hamstrings', 'Bodyweight', 0, 'Nordic Hamstring Curl', '6–10', 90, 'Knees on the pad, curl the body up'],

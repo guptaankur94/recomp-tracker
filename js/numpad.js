@@ -4,7 +4,11 @@
    stay real inputs (inputmode="none"), so a hardware keyboard still types into them. */
 let pad = null; // { id, exIdx, setNum, field, fresh }
 
-const PAD_STEP = { w: 2.5, r: 1 };
+// Reps by one; weight by this machine's own step
+function padStep(field, exIdx) {
+  const ex = getAllExercisesForDay(currentDayIdx)[exIdx];
+  return field === 'w' ? (ex ? stepFor(ex) : 2.5) : 1;
+}
 
 function padTarget() {
   return pad ? document.getElementById(pad.id) : null;
@@ -71,7 +75,7 @@ function renderPad() {
   if (!pad || !input) return;
   const ex = getAllExercisesForDay(currentDayIdx)[pad.exIdx];
   const isW = pad.field === 'w';
-  const step = PAD_STEP[pad.field];
+  const step = padStep(pad.field, pad.exIdx);
   const key = (label, action, cls = '', aria = label) => `<button class="pad-key ${cls}" data-act="${action}" aria-label="${aria}">${label}</button>`;
   document.getElementById('numpad').innerHTML = `
     <div class="pad-head">
@@ -81,8 +85,8 @@ function renderPad() {
     </div>
     ${isW && ex && isBarbellExercise(ex) ? '<div class="pad-plates" id="pad-plates" aria-live="polite"></div>' : ''}
     <div class="pad-grid">
-      ${key('1', '1')}${key('2', '2')}${key('3', '3')}${key(`−${fmtNum(step)}`, 'minus', 'pad-fn', `Minus ${fmtNum(step)}`)}
-      ${key('4', '4')}${key('5', '5')}${key('6', '6')}${key(`+${fmtNum(step)}`, 'plus', 'pad-fn', `Plus ${fmtNum(step)}`)}
+      ${key('1', '1')}${key('2', '2')}${key('3', '3')}${key(`−${fmtKg(step)}`, 'minus', 'pad-fn', `Minus ${fmtKg(step)}`)}
+      ${key('4', '4')}${key('5', '5')}${key('6', '6')}${key(`+${fmtKg(step)}`, 'plus', 'pad-fn', `Plus ${fmtKg(step)}`)}
       ${key('7', '7')}${key('8', '8')}${key('9', '9')}${key('⌫', 'back', 'pad-fn', 'Delete')}
       ${isW ? key('.', 'dot', '', 'Decimal point') : key('', 'none', 'pad-blank', '')}${key('0', '0')}
       ${isW ? key('Next', 'next', 'pad-next', 'Next: reps') : pad.wu !== null ? key(`${icon('check', 3)}Log warm-up`, 'log', 'pad-log', `Log warm-up ${pad.wu + 1}`) : key(`${icon('check', 3)}Log set`, 'log', 'pad-log', `Log set ${pad.setNum}`)}
@@ -125,7 +129,7 @@ function padPress(act) {
   } else if (act === 'minus' || act === 'plus') {
     // From what's typed, else the hint shown in the field
     const base = parseFloat(input.value) || parseFloat(input.placeholder) || 0;
-    const n = Math.max(0, Math.round((base + (act === 'plus' ? 1 : -1) * PAD_STEP[pad.field]) * 100) / 100);
+    const n = Math.max(0, Math.round((base + (act === 'plus' ? 1 : -1) * padStep(pad.field, pad.exIdx)) * 100) / 100);
     setPadValue(String(n));
   } else if (act === 'next') {
     const reps = document.getElementById(pad.wu !== null ? `active_d${currentDayIdx}_e${pad.exIdx}_wu${pad.wu}_r` : setKey(currentDayIdx, pad.exIdx, pad.setNum, 'r'));

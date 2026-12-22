@@ -1,0 +1,46 @@
+/* The training week, quick workouts and machine settings. */
+
+/* Home card: the week in words, and two quieter ways to train */
+.hero-heading { margin-bottom: 4px; line-height: 1.3; }
+.hero-sub { font-size: var(--t-footnote); color: var(--text-2); line-height: 1.4; margin-bottom: 12px; }
+.hero-heading:has(+ .hero-stats) { margin-bottom: 12px; }
+.hero-alt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 16px; }
+.hero-alt button { min-height: 46px; padding: 0 10px; border: none; border-radius: var(--r-md); background: var(--surface); color: var(--text); font-size: var(--t-body); font-weight: 600; }
+
+/* Quick workout */
+.quick-lead { margin: 6px 0 14px; font-size: var(--t-headline); line-height: 1.4; color: var(--text); }
+.quick-list { margin: 0; padding: 0; list-style: none; counter-reset: q; background: var(--surface-2); border-radius: var(--r-md); }
+.quick-list li { counter-increment: q; display: grid; grid-template-columns: 28px 1fr; column-gap: 8px; padding: 12px 16px; }
+.quick-list li + li { border-top: 0.5px solid var(--separator); }
+.quick-list li::before { content: counter(q); grid-row: span 2; font-family: var(--font-numbers); font-size: var(--t-headline); font-weight: 700; color: var(--accent); }
+.quick-list b { font-size: var(--t-headline); font-weight: 600; line-height: 1.3; }
+.quick-list span { font-size: var(--t-footnote); color: var(--text-2); margin-top: 2px; }
+.quick-note { margin: 14px 0 0; font-size: var(--t-footnote); line-height: 1.45; color: var(--text-2); }
+.quick-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 12px 12px 12px 16px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.quick-banner b { display: block; font-size: var(--t-body); }
+.quick-banner span { font-size: var(--t-footnote); color: var(--text-2); }
+.quick-banner .btn-sm { min-height: 44px; background: var(--surface-3); white-space: nowrap; }
+.quick-more { margin-bottom: 14px; padding: 16px; border-radius: var(--r-lg); background: var(--surface); }
+.quick-more-title { font-size: var(--t-headline); font-weight: 600; line-height: 1.3; }
+.quick-more-text { margin: 4px 0 12px; font-size: var(--t-footnote); line-height: 1.45; color: var(--text-2); }
+.quick-more .btn { height: auto; padding: 12px 16px; line-height: 1.25; }
+
+/* Summary: what this workout did for the week */
+.week-line { margin: 4px 0 12px; padding: 14px 16px; border-radius: var(--r-md); background: var(--surface); text-align: left; }
+.week-line b { display: block; font-size: var(--t-body); line-height: 1.35; }
+.week-line span { display: block; margin-top: 4px; font-size: var(--t-footnote); line-height: 1.4; color: var(--text-2); }
+
+.plan-hero-week { margin-top: 2px; font-size: var(--t-footnote); color: var(--text-2); }
+
+/* Machine settings */
+.ex-gear { margin-top: 2px; font-size: var(--t-footnote); color: var(--text-2); }
+.gear-field { display: block; margin-top: 14px; font-size: var(--t-footnote); font-weight: 600; color: var(--text-2); }
+.gear-field input { margin-top: 6px; text-align: left; padding: 0 14px; }
+.gear-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+.gear-steps .chip { justify-content: center; height: 46px; border-radius: var(--r-sm); font-size: var(--t-body); }
+.gear-steps .chip.on { background: var(--accent); color: var(--on-fill); }
+.gear-check { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 12px; font-size: var(--t-body); }
+.gear-check input { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--accent); }
+#quick-body .btn-secondary { margin-top: 8px; }
+.gear-check input { color-scheme: dark; }
+.add-row .btn { margin: 0; min-height: 50px; }

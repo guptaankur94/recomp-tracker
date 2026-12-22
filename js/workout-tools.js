@@ -6,11 +6,12 @@
 function supersetPartner(dayIdx, exIdx) {
   if (isCustomDay(dayIdx)) return null;
   const exs = dayAt(dayIdx).exercises;
-  if (exIdx >= exs.length) return null;
+  if (exIdx >= exs.length || quickHides(dayIdx, exIdx)) return null;
   // Pairs only: a first member pairs with the next one, unless it's itself the second of a pair
   const isFirst = i => i >= 0 && i < exs.length - 1 && exs[i].superset && !(i > 0 && isFirst(i - 1));
-  if (isFirst(exIdx)) return { partner: exIdx + 1, role: 1 };
-  if (isFirst(exIdx - 1)) return { partner: exIdx - 1, role: 2 };
+  // (a partner left out of today's quick workout: no pair today)
+  if (isFirst(exIdx)) return quickHides(dayIdx, exIdx + 1) ? null : { partner: exIdx + 1, role: 1 };
+  if (isFirst(exIdx - 1)) return quickHides(dayIdx, exIdx - 1) ? null : { partner: exIdx - 1, role: 2 };
   return null;
 }
 
@@ -110,7 +111,7 @@ function exerciseOrder(dayIdx, count) {
 }
 
 function isSkipped(dayIdx, exIdx) {
-  return localStorage.getItem(skipKey(dayIdx, exIdx)) === localDateStr(new Date());
+  return localStorage.getItem(skipKey(dayIdx, exIdx)) === localDateStr(new Date()) || quickHides(dayIdx, exIdx);
 }
 
 function doLater(exIdx) {
@@ -147,7 +148,7 @@ function todayBlocks() {
   const used = new Set();
   const blocks = [];
   exerciseOrder(currentDayIdx, count).forEach(i => {
-    if (used.has(i)) return;
+    if (used.has(i) || quickHides(currentDayIdx, i)) return;
     const pair = supersetPartner(currentDayIdx, i);
     const block = pair && !used.has(pair.partner) ? [Math.min(i, pair.partner), Math.max(i, pair.partner)] : [i];
     block.forEach(b => used.add(b));
@@ -247,14 +248,16 @@ async function openExerciseMenu(exIdx) {
   const choices = [
     { label: exerciseNote(ex.name) ? 'Edit note' : 'Add a note', value: 'note' },
     ...(pair ? [{ label: 'Remove superset', value: 'superset' }] : canPair ? [{ label: `Superset with ${exs[exIdx + 1].name}`, value: 'superset' }] : []),
+    { label: 'Machine settings (seat, steps)', value: 'gear' },
     { label: 'Move…', value: 'move' },
     { label: 'Do it later today', value: 'later' },
     { label: 'Skip today', value: 'skip' },
     { label: 'Edit warm-up', value: 'warmup' }
   ];
-  const choice = await actionSheet(ex.name, 'Changes here are for today, except notes and supersets, which stay.', choices);
+  const choice = await actionSheet(ex.name, 'Changes here are for today, except notes, machine settings and supersets, which stay.', choices);
   if (choice === 'note') editNote(exIdx);
   if (choice === 'superset') toggleSuperset(exIdx);
+  if (choice === 'gear') openGearSheet(exIdx);
   if (choice === 'move') pickMoveTarget(exIdx);
   if (choice === 'later') doLater(exIdx);
   if (choice === 'skip') skipToday(exIdx);
