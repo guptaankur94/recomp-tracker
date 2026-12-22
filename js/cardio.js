@@ -163,9 +163,9 @@ function renderCardioSheet() {
       <button role="radio" aria-pressed="${x.key === it.intensity}" aria-checked="${x.key === it.intensity}" onclick="setCardioField('intensity', '${x.key}')">${x.label}<i>${x.hint}</i></button>`).join('')}
     </div>
     <div class="fin-label">When</div>
-    <div class="segmented cardio-when" role="radiogroup" aria-label="Before or after lifting">
-      <button class="seg-btn ${it.when === 'before' ? 'active' : ''}" role="radio" aria-checked="${it.when === 'before'}" onclick="setCardioField('when', 'before')">Before lifting</button>
-      <button class="seg-btn ${it.when === 'after' ? 'active' : ''}" role="radio" aria-checked="${it.when === 'after'}" onclick="setCardioField('when', 'after')">After lifting</button>
+    <div class="tabs tabs-box segmented cardio-when" role="radiogroup" aria-label="Before or after lifting">
+      <button class="tab seg-btn ${it.when === 'before' ? 'active' : ''}" role="radio" aria-checked="${it.when === 'before'}" onclick="setCardioField('when', 'before')">Before lifting</button>
+      <button class="tab seg-btn ${it.when === 'after' ? 'active' : ''}" role="radio" aria-checked="${it.when === 'after'}" onclick="setCardioField('when', 'after')">After lifting</button>
     </div>
     <div class="cardio-est" id="cardio-est">${kcal ? `About ${kcal} kcal (estimate). Your watch's number, entered at Finish, wins.` : bodyKg() ? '' : 'Log your weight to see a calorie estimate.'}</div>`;
 }

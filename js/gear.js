@@ -94,7 +94,7 @@ function openGearSheet(exIdx) {
 function renderGearSteps(step) {
   const own = STEP_CHOICES.includes(step) ? '' : String(step);
   document.getElementById('gear-steps').innerHTML = STEP_CHOICES.map(s =>
-    `<button class="chip ${s === step ? 'on' : ''}" aria-pressed="${s === step}" data-step="${s}" onclick="pickGearStep(${s})">${s} kg</button>`).join('');
+    `<button class="btn btn-secondary chip ${s === step ? 'on' : ''}" aria-pressed="${s === step}" data-step="${s}" onclick="pickGearStep(${s})">${s} kg</button>`).join('');
   document.getElementById('gear-step-own').value = own;
 }
 

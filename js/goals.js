@@ -139,7 +139,7 @@ function programCardHtml() {
       <div class="goal-track"><div class="goal-fill" style="width:${Math.round((status.ended ? 1 : (status.week - 1) / status.weeks) * 100)}%"></div></div>
       <div class="program-text">${status.ended ? 'See how close you got on each exercise, then start the next block.' : 'Your goal for the end is on every exercise.'}</div>
       ${status.ended ? '<button class="btn btn-primary" onclick="startProgram()">Start the next program</button>' : ''}
-      <button class="btn btn-plain" onclick="stopProgram()">End program</button>
+      <button class="btn btn-ghost" onclick="stopProgram()">End program</button>
     </div>`;
 }
 

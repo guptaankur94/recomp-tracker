@@ -23,7 +23,7 @@ function switchRow({ iconName, color, title, sub = '', on, onclick }) {
         <span class="row-title">${title}</span>
         ${sub ? `<span class="row-sub">${sub}</span>` : ''}
       </span>
-      <span class="switch ${on ? 'on' : ''}" aria-hidden="true"><span></span></span>
+      <span class="toggle toggle-primary switch ${on ? 'on' : ''}" aria-checked="${on}" aria-hidden="true"></span>
     </button>`;
 }
 
@@ -97,9 +97,6 @@ function renderSettings() {
     <div class="group-label">Appearance</div>
     <div class="group">
       ${settingsRow({ iconName: ROW_ICONS.theme, color: '#9085e9', title: 'Theme', sub: themeName(), onclick: 'openThemeSheet()' })}
-    </div>
-
-    <div class="group">
       ${settingsRow({ iconName: icon('infoCircle', 2.2), color: '#0a84ff', title: 'How Recomp works', sub: 'A quick guide to every feature', onclick: 'openGuide()' })}
     </div>
 

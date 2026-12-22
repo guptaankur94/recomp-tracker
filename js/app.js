@@ -1,8 +1,6 @@
 /* Starts the app, home-screen shortcuts, update checks and offline support. */
 
 // Init App
-requestAnimationFrame(() => moveNavIndicator(false));
-
 migrateExistingUserPlan();
 
 initTips();

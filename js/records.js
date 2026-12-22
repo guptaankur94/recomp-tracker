@@ -234,6 +234,7 @@ function closeSummary(goTo) {
   el.classList.remove('open');
   setTimeout(() => { el.hidden = true; document.getElementById('confetti').innerHTML = ''; }, 300);
   currentDayIdx = upNextDayIdx();
+  updateHeader();
   initNav();
   scrollActiveTab();
   renderWorkout();
@@ -249,7 +250,7 @@ function closeSummary(goTo) {
 
 function launchConfetti(count) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const colors = ['#30D158', '#FFD60A', '#0A84FF', '#FF9F0A', '#FFFFFF', '#BF5AF2'];
+  const colors = ['var(--color-primary)', 'var(--color-success)', 'var(--color-base-content)'];
   document.getElementById('confetti').innerHTML = Array.from({ length: count }, () => {
     const left = Math.random() * 100;
     const dx = (Math.random() - 0.5) * 160;

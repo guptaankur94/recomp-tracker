@@ -35,7 +35,7 @@ function showToast(message, { type = 'success', actionLabel = null, onAction = n
     ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>'
     : icon(type === 'error' ? 'x' : type === 'info' ? 'info' : 'check', 3);
   document.getElementById('toast-msg').textContent = message;
-  toast.className = `toast ${type}`;
+  toast.className = `app-toast alert ${type}`;
   toastAction = onAction;
   actionBtn.hidden = !actionLabel;
   actionBtn.textContent = actionLabel || '';
@@ -145,8 +145,8 @@ function keepFieldInView(el) {
       if (getComputedStyle(bar).position !== 'static' && b.top <= 1) minTop = Math.max(minTop, b.bottom - top + 8);
     });
     if (!keyboardOpen) {
-      // No keyboard (yet): stay above the tab bar and the rest timer
-      document.querySelectorAll('.bottom-tab-bar, .rest-pill').forEach(bar => {
+      // No keyboard (yet): stay above the tab bar and the rest timer (which sits at the top during a workout)
+      document.querySelectorAll('.bottom-tab-bar, body:not(.in-workout) .rest-pill').forEach(bar => {
         const b = bar.getBoundingClientRect();
         if (b.height && getComputedStyle(bar).display !== 'none') maxBottom = Math.min(maxBottom, b.top - top - 8);
       });
@@ -220,7 +220,7 @@ function openDialog({ title, message = '', confirmLabel = 'OK', destructive = fa
   msg.hidden = !message;
   const confirmBtn = document.getElementById('dialog-confirm-btn');
   confirmBtn.textContent = confirmLabel;
-  confirmBtn.className = `btn ${destructive ? 'btn-danger' : 'btn-primary'}`;
+  confirmBtn.className = `btn ${destructive ? 'btn-error btn-soft' : 'btn-primary'}`;
   const field = document.getElementById('dialog-input');
   field.hidden = !input;
   field.value = input && input.value ? input.value : '';

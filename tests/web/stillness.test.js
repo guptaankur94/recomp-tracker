@@ -34,10 +34,10 @@ const { serve, counter, openApp, seedHistory, launch } = require('./helpers');
   const place = (page, id, y) => page.evaluate(([id, y]) => { const el = document.getElementById(id); window.scrollBy(0, el.getBoundingClientRect().top - y); }, [id, y]);
   const fill = (page, e, s, w, r) => page.evaluate(([e, s, w, r]) => { for (const [f, v] of [['w', w], ['r', r]]) { const i = document.getElementById(setKey(0, e, s, f)); i.value = String(v); saveVal(i.id, i.value); } }, [e, s, w, r]);
 
-  for (const theme of ['vitruvian', 'classic']) {
+  for (const theme of ['calm-dark', 'calm-light']) {
     const { page, ctx } = await fresh(theme);
     // 0. Warm-ups: ticking one keeps the screen still; tapping a row edits it (kept for next time)
-    await page.evaluate(() => document.querySelector('#ex-card-0 .wu-chk').scrollIntoView({ block: 'center' }));
+    await page.evaluate(() => document.querySelector('#ex-card-0 .wu-chk').scrollIntoView({ block: 'center' })); await page.evaluate(() => window.scrollBy(0, 40));
     await page.waitForTimeout(300);
     let fr = await watch(page, 'wu_d0_e0_0', () => page.tap('#ex-card-0 .wu-chk'));
     ok(drift(fr) < 2, `${theme} 0 tick warm-up 1: it moves ${drift(fr).toFixed(1)} px`);
@@ -58,7 +58,7 @@ const { serve, counter, openApp, seedHistory, launch } = require('./helpers');
     fr = await watch(page, 'block_d0_e0_s1', () => page.tap('#block_d0_e0_s1 .check-btn'));
     ok(drift(fr) < 2 && scrolled(fr) < 400, `${theme} 1 tick set 1 mid-screen (warm-up folds above): set moves ${drift(fr).toFixed(1)} px`);
     // 2. Tick set 2 sitting low, just above where the rest timer appears
-    await fill(page, 0, 2, 50, 8); await place(page, 'block_d0_e0_s2', 660);
+    await fill(page, 0, 2, 50, 8); await page.evaluate(() => { const b = document.querySelector('#block_d0_e0_s2 .check-btn').getBoundingClientRect(); window.scrollBy(0, b.bottom - 772); });
     fr = await watch(page, 'block_d0_e0_s2', () => page.tap('#block_d0_e0_s2 .check-btn'));
     ok(drift(fr) < 2 && scrolled(fr) < 1, `${theme} 2 tick set 2 low on screen: set moves ${drift(fr).toFixed(1)} px, page scrolls ${scrolled(fr).toFixed(0)} px`);
     if (verbose) console.log(fr.filter((f, i) => i % 6 === 0).map(f => `${Math.round(f.t)}:${Math.round(f.top)}`).join(' '));

@@ -5,7 +5,9 @@
 const { serve, counter, openApp, seedHistory, logSet, launch, completeExercise, showDoneSets } = require('./helpers');
 
 const REPLACED = [/^INPUT\|Set # (weight|reps)/, /^check-btn\|Complete set/, /^set-hint\|/, /^rs-(val|btn)\|/,
-  /^btn\|\+ Add Set/, /^btn\|\+ # more set/, /^ex-complete-btn\|/,
+  /^btn\|\+ Add Set/,
+  // The set you're on has big − / + controls; ticked, they become its row. The next set's line becomes the big controls
+  /^btn\|(Less|More) (weight|reps)/, /^join-item\|Set # (weight|reps)/, /^btn\|Complete set/, /^set-block\|Set #/, /^btn\|\+ # more set/, /^ex-complete-btn\|/,
   // A ticked warm-up folds into its "Warm-up done" line (tap to open it again)
   /^wu-panel\|/, /^wu-head-btn\|/, /^INPUT\|Warm-up #/, /^wu-chk\|/];
 

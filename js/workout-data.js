@@ -90,6 +90,7 @@ function clearDayDraft(dayIdx) {
   localStorage.removeItem(quickKey(dayIdx));
   // Next time the day opens on its first exercise, not the one last tapped
   delete focusChoice[dayIdx];
+  Object.keys(upcomingChoice).forEach(k => { if (k.startsWith(`${dayIdx}:`)) delete upcomingChoice[k]; });
 }
 
 async function discardDraft() {
@@ -854,8 +855,8 @@ function openFinishSheet() {
     <div class="fin-label">Calories burned · optional</div>
     <label class="cal-field fin-cal"><input type="number" id="finish-cal" inputmode="numeric" min="0" max="${MAX_CALORIES}" placeholder="${usualCalories(minutes) ? `usual ~${usualCalories(minutes)}` : '—'}" value="${today && today.calories || ''}" aria-label="Calories burned, kcal"><span class="cal-unit">kcal, active, from your watch</span></label>
     <div class="fin-actions">
-      <button class="finish-btn" onclick="confirmFinish()">${icon('check', 3)}Finish workout</button>
-      <button class="btn btn-plain" onclick="closeSheet('finish-sheet')">Keep training</button>
+      <button class="btn btn-success btn-xl btn-block finish-btn" onclick="confirmFinish()">${icon('check', 3)}Finish workout</button>
+      <button class="btn btn-ghost" onclick="closeSheet('finish-sheet')">Keep training</button>
     </div>`;
   openSheet('finish-sheet');
 }
@@ -1019,6 +1020,7 @@ function scrollActiveTab() {
 
 function selectDay(idx) {
   currentDayIdx = idx;
+  updateHeader();
   haptic('light');
   initNav();
   scrollActiveTab();

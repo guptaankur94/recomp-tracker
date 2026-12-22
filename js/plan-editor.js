@@ -73,8 +73,8 @@ function exerciseSummary(ex) {
 function moveButtons(onUp, onDown, first, last) {
   return `
     <span class="move-btns">
-      <button class="icon-btn" onclick="event.stopPropagation(); ${onUp}" ${first ? 'disabled' : ''} aria-label="Move up">${icon('chevronUp')}</button>
-      <button class="icon-btn" onclick="event.stopPropagation(); ${onDown}" ${last ? 'disabled' : ''} aria-label="Move down">${icon('chevronDown')}</button>
+      <button class="btn btn-ghost btn-square icon-btn" onclick="event.stopPropagation(); ${onUp}" ${first ? 'disabled' : ''} aria-label="Move up">${icon('chevronUp')}</button>
+      <button class="btn btn-ghost btn-square icon-btn" onclick="event.stopPropagation(); ${onDown}" ${last ? 'disabled' : ''} aria-label="Move down">${icon('chevronDown')}</button>
     </span>`;
 }
 
@@ -125,8 +125,8 @@ function renderEditor() {
       </div>
       <div class="ed-hint">The app opens on today's day. Set every day to Rest to rotate through the days in order instead.</div>`;
     foot.innerHTML = `
-      <button class="btn btn-positive" onclick="saveEditedPlan()">Save Plan</button>
-      <button class="btn btn-plain" onclick="editor.saved = true; closeSheet('editor-sheet')">Cancel</button>`;
+      <button class="btn btn-primary" onclick="saveEditedPlan()">Save Plan</button>
+      <button class="btn btn-ghost" onclick="editor.saved = true; closeSheet('editor-sheet')">Cancel</button>`;
   } else if (editor.view === 'day') {
     const d = plan.days[editor.dayIdx];
     title.textContent = `Day ${editor.dayIdx + 1}`;
@@ -143,7 +143,7 @@ function renderEditor() {
           </div>`).join('')}
       </div>` : '<div class="empty-list">No exercises yet. Add the first one.</div>'}
       <button class="btn btn-secondary" onclick="editorPickExercise()">+ Add Exercise</button>
-      ${plan.days.length > 1 ? '<button class="btn btn-plain ed-danger" onclick="editorDeleteDay()">Delete This Day</button>' : ''}`;
+      ${plan.days.length > 1 ? '<button class="btn btn-ghost ed-danger" onclick="editorDeleteDay()">Delete This Day</button>' : ''}`;
     foot.innerHTML = `<button class="btn btn-primary" onclick="editorGo('plan')">Done</button>`;
   } else {
     const d = plan.days[editor.dayIdx];
@@ -180,8 +180,8 @@ function renderEditor() {
             <span class="row-value">Add</span>
           </div>`}
       </div>
-      ${ex.alt ? '<button class="btn btn-plain btn-sm" onclick="editorChange(() => { delete editor.plan.days[editor.dayIdx].exercises[editor.exIdx].alt; })">Remove alternative</button>' : ''}
-      <button class="btn btn-plain ed-danger" onclick="editorDeleteExercise()">Delete Exercise</button>`;
+      ${ex.alt ? '<button class="btn btn-ghost btn-inline" onclick="editorChange(() => { delete editor.plan.days[editor.dayIdx].exercises[editor.exIdx].alt; })">Remove alternative</button>' : ''}
+      <button class="btn btn-ghost ed-danger" onclick="editorDeleteExercise()">Delete Exercise</button>`;
     foot.innerHTML = `<button class="btn btn-primary" onclick="editorGo('day')">Done</button>`;
   }
 }

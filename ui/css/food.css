@@ -3,7 +3,7 @@
 .food-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0; border: none; background: none; color: var(--text); text-align: left; }
 .food-title { font-size: var(--t-headline); font-weight: 600; }
 .food-num { font-size: var(--t-body); color: var(--text-2); white-space: nowrap; }
-.food-num b { font-family: var(--font-numbers); font-size: var(--t-title); font-weight: 700; color: var(--text); }
+.food-num b { font-family: var(--font-numbers); font-size: var(--t-title); font-weight: 600; color: var(--text); }
 .food-bar { position: relative; height: 8px; border-radius: 999px; background: var(--surface-3); }
 .food-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.4s var(--ease-out); }
 .food-bar.good i { background: var(--done); }
@@ -14,7 +14,7 @@
 .food-tile { min-width: 0; height: 92px; padding: 10px 10px 9px; border: none; border-radius: var(--r-md); background: var(--surface-2); color: var(--text); text-align: left; display: flex; flex-direction: column; }
 .food-tile span { font-size: var(--t-footnote); font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .food-tile b { margin-top: auto; padding-top: 4px; font-size: var(--t-footnote); font-weight: 500; color: var(--text-2); white-space: nowrap; }
-.food-tile i { font-style: normal; font-size: var(--t-body); font-weight: 700; color: var(--accent); }
+.food-tile i { font-style: normal; font-size: var(--t-body); font-weight: 600; color: var(--accent); }
 .food-more { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 44px; margin-top: 2px; padding: 0; border: none; background: none; color: var(--text-2); font-size: var(--t-footnote); font-weight: 600; }
 .food-more svg { width: 12px; height: 12px; }
 
@@ -25,7 +25,7 @@
 .food-nav .sheet-title { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .food-close { min-height: 44px; }
 .food-big { font-size: var(--t-headline); color: var(--text-2); margin: 4px 0 10px; }
-.food-big b { font-family: var(--font-numbers); font-size: 36px; line-height: 1.1; color: var(--text); }
+.food-big b { font-family: var(--font-numbers); font-size: var(--t-clock); line-height: 1.1; color: var(--text); }
 .food-sub { margin-top: 8px; font-size: var(--t-footnote); color: var(--text-2); }
 .food-sub + .food-sub { margin-top: 2px; }
 .food-items { margin-top: 16px; border-radius: var(--r-md); background: var(--surface-2); }
@@ -37,7 +37,7 @@
 .food-step { display: flex; align-items: center; flex-shrink: 0; }
 .food-step button { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: none; border-radius: var(--r-sm); background: var(--surface-3); color: var(--text); }
 .food-step svg { width: 16px; height: 16px; }
-.food-step .food-q { width: auto; min-width: 56px; padding: 0 4px; background: none; font-family: var(--font-numbers); font-size: var(--t-headline); font-weight: 700; }
+.food-step .food-q { width: auto; min-width: 56px; padding: 0 4px; background: none; font-family: var(--font-numbers); font-size: var(--t-headline); font-weight: 600; }
 .food-q small { margin-left: 1px; font-size: var(--t-footnote); color: var(--text-2); }
 .food-done { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 4px; font-size: var(--t-body); }
 .food-done-btns { display: flex; gap: 8px; }

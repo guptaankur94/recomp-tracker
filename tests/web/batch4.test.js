@@ -66,15 +66,15 @@ const { sideScroll } = require('./helpers');
   await page.evaluate(() => { localStorage.setItem('recomp_last_backup', String(Date.now() - 30 * 864e5)); setPref('backupWeekly', false); updateStats(); renderBackupBadge(); });
   ok(!(await page.isVisible('.backup-banner')) && await page.evaluate(() => !document.getElementById('tab-nav-settings').classList.contains('badged')), '7 reminder off: no banner, no badge');
 
-  // 8. Settings fits in all themes
-  for (const t of ['vitruvian', 'neon', 'codex', 'classic']) {
+  // 8. Settings fits in both themes
+  for (const t of ['calm-dark', 'calm-light']) {
     await page.evaluate(id => localStorage.setItem('recomp_theme', id), t);
     await page.reload(); await page.waitForTimeout(500);
     await page.evaluate(() => switchView('settings')); await page.waitForTimeout(300);
     const w = await sideScroll(page);
     if (w > 0) ok(false, `8 ${t}: page moves sideways by ${w} px`);
   }
-  ok(true, '8 Settings fits in all themes');
+  ok(true, '8 Settings fits in both themes');
   ok(page.errors.length === 0, 'no errors or native pop-ups ' + page.errors.join(' | '));
   await browser.close();
   server.stop();

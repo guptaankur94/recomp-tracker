@@ -23,9 +23,8 @@ function updateStats() {
   const weekStart = startOfWeek(new Date()).getTime();
   // Plan workouts only: a cardio-only day doesn't count toward the week's lifting; quick ones count twice a week
   const thisWeek = weekCount(weekStart, history).n;
-  const { target, min } = weekRule();
+  const { target } = weekRule();
   const week = weekMessage(history);
-  const C = 207.35; // circumference of r=33
 
   const bw = getBodyweight();
   const latest = bw[bw.length - 1];
@@ -44,35 +43,30 @@ function updateStats() {
     }
   }
 
+  const day = dayAt(currentDayIdx);
+  const n = getAllExercisesForDay(currentDayIdx).length;
   hero.innerHTML = `
-    <div class="hero">
-      <div class="hero-ring">
-        <svg viewBox="0 0 76 76" aria-hidden="true">
-          <circle class="rest-ring-bg" cx="38" cy="38" r="33"/>
-          <circle class="rest-ring-fg" cx="38" cy="38" r="33" stroke-dasharray="${C}" style="stroke-dashoffset: ${C * (1 - Math.min(1, thisWeek / target))}"/>
-        </svg>
-        <div class="hero-ring-text">
-          <div class="hero-ring-num">${thisWeek}<span>/${target}</span></div>
-          <div class="hero-ring-lbl">${thisWeek >= min && thisWeek < target ? 'Kept' : 'This week'}</div>
-        </div>
+    <section class="card home-card" aria-label="Next workout">
+      <div class="home-line"><span>${n ? `${n} exercise${n === 1 ? '' : 's'}, about ${dayMinutes({ exercises: getAllExercisesForDay(currentDayIdx) })} min` : 'Add exercises as you go'}</span><span class="muted">${escapeHtml(day.day)}</span></div>
+      <button class="btn btn-primary btn-xl btn-block hero-start" onclick="startWorkout()">Start workout</button>
+      <div class="hero-alt">
+        <button class="btn btn-secondary" onclick="openQuickSheet()">Quick 30 min</button>
+        <button class="btn btn-secondary" onclick="openCardioSheet()">Log cardio</button>
       </div>
-      <div class="hero-body">
-        <div class="hero-heading">${week.title}</div>
-        ${week.sub ? `<div class="hero-sub">${week.sub}</div>` : ''}
-        <div class="hero-stats">
-          <div class="hero-stat"><div class="hero-val">${weeksKept(history)}</div><div class="hero-lbl">Weeks kept</div></div>
-          <div class="hero-stat"><div class="hero-val">${history.length}</div><div class="hero-lbl">Workouts</div></div>
-          <div class="hero-stat tappable" onclick="switchView('progress')"><div class="hero-val">${latest ? `${fmtNum(latest.kg)}<small>kg</small>` : '—'}</div><div class="hero-lbl ${trendClass}">${weightLbl}</div></div>
-        </div>
-        ${profileLink}
-      </div>
-    </div>
-    <button class="hero-start" onclick="startWorkout()">${icon('arrowUp', 2.6)}Start workout</button>
-    <div class="hero-alt">
-      <button onclick="openQuickSheet()">Low energy? 30 min</button>
-      <button onclick="openCardioSheet()">Log cardio</button>
-    </div>
+    </section>
     ${checkinCardHtml()}
+    <section class="card home-card home-week" aria-label="This week">
+      <div class="home-line"><h2 class="section-title">This week</h2><span class="muted hero-ring-num">${thisWeek}<span> of ${target}</span></span></div>
+      <progress class="progress progress-primary" value="${Math.min(thisWeek, target)}" max="${target}" aria-label="${thisWeek} of ${target} workouts"></progress>
+      <div class="hero-heading">${week.title}</div>
+      ${week.sub ? `<div class="hero-sub">${week.sub}</div>` : ''}
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="hero-val">${weeksKept(history)}</div><div class="hero-lbl">Weeks kept</div></div>
+        <div class="hero-stat"><div class="hero-val">${history.length}</div><div class="hero-lbl">Workouts</div></div>
+        <button class="hero-stat tappable" onclick="switchView('progress')"><span class="hero-val">${latest ? `${fmtNum(latest.kg)} kg` : '–'}</span><span class="hero-lbl ${trendClass}">${weightLbl}</span></button>
+      </div>
+      ${profileLink}
+    </section>
     ${foodCardHtml()}
     ${backupBannerHtml()}`;
 }
@@ -100,8 +94,8 @@ function backupBannerHtml() {
     <div class="backup-banner" role="note">
       <div class="backup-banner-text"><b>Back up your workouts</b><span>${age === null ? 'Never backed up yet' : `Last backup ${age} days ago`}. Everything lives on this phone only.</span></div>
       <div class="backup-banner-actions">
-        <button class="btn btn-primary btn-sm" onclick="exportData()">Back up now</button>
-        <button class="btn btn-plain btn-sm" onclick="snoozeBackup()">Later</button>
+        <button class="btn btn-primary btn-inline" onclick="exportData()">Back up now</button>
+        <button class="btn btn-ghost btn-inline" onclick="snoozeBackup()">Later</button>
       </div>
     </div>`;
 }
@@ -147,7 +141,7 @@ function finishSectionHtml(clockRunning) {
   if (!clockRunning && !byDay.length) return '';
   const days = byDay.map(x => dayShortLabel(x.d)).join(' + ');
   return `
-    <button class="finish-btn" onclick="openFinishSheet()">${icon('check', 3)}Finish workout</button>
+    <button class="btn btn-success btn-xl btn-block finish-btn" onclick="openFinishSheet()">${icon('check', 3)}Finish workout</button>
     <div class="finish-hint">${days ? `Saves today's sets from ${days}` : 'Nothing logged yet'}</div>`;
 }
 
@@ -293,9 +287,9 @@ function askCompleteExercise(exIdx) {
   document.getElementById('complete-body').innerHTML = `
     <div class="complete-q">Still got something left? One more set is often where progress comes from.</div>
     <div class="sheet-actions">
-      <button class="finish-btn" onclick="confirmCompleteExercise()">${icon('check', 3)}Yes, it's done</button>
+      <button class="btn btn-success btn-xl btn-block finish-btn" onclick="confirmCompleteExercise()">${icon('check', 3)}Yes, it's done</button>
       <button class="btn btn-secondary" onclick="closeSheet('complete-sheet'); addSet(${exIdx})">+ Add one more set</button>
-      <button class="btn btn-plain" onclick="closeSheet('complete-sheet')">Not yet</button>
+      <button class="btn btn-ghost" onclick="closeSheet('complete-sheet')">Not yet</button>
     </div>`;
   haptic('light');
   openSheet('complete-sheet');
@@ -355,7 +349,7 @@ function confirmCompleteExercise() {
     <div class="effort ex-effort" role="group" aria-label="Effort">${EX_EFFORT.map(e => `
       <button onclick="rateExercise(${e.value})" aria-label="${e.label}, ${e.hint}"><span class="effort-bars">${[6, 8, 9, 10].map(v => `<span class="${v <= e.value ? 'on' : ''}" style="height:${4 + [6, 8, 9, 10].indexOf(v) * 4}px"></span>`).join('')}</span>${e.label}<i>${e.hint}</i></button>`).join('')}
     </div>
-    <button class="btn btn-plain complete-skip" onclick="rateExercise(null)">Skip</button>`;
+    <button class="btn btn-ghost complete-skip" onclick="rateExercise(null)">Skip</button>`;
 }
 
 function rateExercise(value) {
@@ -423,6 +417,16 @@ function focusExercise(exIdx) {
   requestAnimationFrame(() => reveal(document.querySelector(`#ex-card-${exIdx} .ex-header`)));
 }
 
+// A later set opened ahead of its turn, by exercise
+const upcomingChoice = {};
+
+function openUpcoming(exIdx, s) {
+  upcomingChoice[exStateKey(exIdx)] = s;
+  haptic('light');
+  anchorOn(`block_d${currentDayIdx}_e${exIdx}_s${s}`, `ex-card-${exIdx}`);
+  renderWorkout();
+}
+
 function exStateKey(exIdx) {
   return `${currentDayIdx}:${exIdx}`;
 }
@@ -445,7 +449,7 @@ function collapseExercise(exIdx) {
 // Small confetti burst inside the exercise-complete banner
 function celebrate(el) {
   if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const colors = ['#34c759', '#ffcc00', '#0a84ff', '#ff9f0a', '#ff375f'];
+  const colors = ['var(--color-primary)', 'var(--color-success)', 'var(--color-base-content)'];
   for (let i = 0; i < 18; i++) {
     const bit = document.createElement('span');
     bit.className = 'confetti';
@@ -524,8 +528,8 @@ function renderWorkout() {
         <div class="day-title">${escapeHtml(data.title)}</div>
       </div>
       <div class="day-actions">
-        ${isCustomDay() ? '' : `<button class="icon-btn" onclick="openPlanEditor({ dayIdx: currentDayIdx })" aria-label="Edit this day">${icon('pencil', 2)}</button>`}
-        <button class="icon-btn" onclick="openDayMenu()" aria-label="Workout options">${icon('more', 2)}</button>
+        ${isCustomDay() ? '' : `<button class="btn btn-ghost btn-square icon-btn" onclick="openPlanEditor({ dayIdx: currentDayIdx })" aria-label="Edit this day">${icon('pencil', 2)}</button>`}
+        <button class="btn btn-ghost btn-square icon-btn" onclick="openDayMenu()" aria-label="Workout options">${icon('more', 2)}</button>
       </div>
     </div>
     ${dayRecoveryHtml(currentDayIdx)}
@@ -556,7 +560,7 @@ function renderWorkout() {
       <div class="empty-card">
         <div class="empty-title">Build today's workout</div>
         <div class="empty-text">Add exercises from your plan, the library or your history. It saves to your history like any workout and doesn't change your plan.</div>
-        <button class="btn btn-primary btn-sm" onclick="addCustomExercise()">+ Add Exercise</button>
+        <button class="btn btn-primary btn-inline" onclick="addCustomExercise()">+ Add Exercise</button>
       </div>`;
   }
 
@@ -655,9 +659,9 @@ function renderWorkout() {
         <div class="ex-header">
           <div class="ex-name">${ssTag}${escapeHtml(ex.name)}${ex.isCustom ? `<span class="ex-tag">${ex.fromDay && ex.fromDay !== data.day ? `From ${escapeHtml(ex.fromDay.replace('Day ', 'D'))}` : 'Extra'}</span>` : ''}${ex.swapped ? '<span class="ex-tag">Alt</span>' : ''}</div>
           <span class="ex-progress ${allDone ? 'all-done' : ''}">${doneSets}/${totalSets}</span>
-          ${allDone ? `<button class="icon-btn plain" onclick="collapseExercise(${exIdx})" aria-label="Fold exercise">${icon('chevronUp')}</button>` : ''}
-          <button class="icon-btn plain ${showInfo ? 'on' : ''}" onclick="toggleExInfo(${exIdx})" aria-label="Exercise details" aria-expanded="${showInfo}">${icon('infoCircle', 1.8)}</button>
-          <button class="icon-btn plain" onclick="openExerciseMenu(${exIdx})" aria-label="${escapeHtml(ex.name)} options: note, superset, later, skip">${icon('more', 2)}</button>
+          ${allDone ? `<button class="btn btn-ghost btn-square icon-btn plain" onclick="collapseExercise(${exIdx})" aria-label="Fold exercise">${icon('chevronUp')}</button>` : ''}
+          <button class="btn btn-ghost btn-square icon-btn plain ${showInfo ? 'on' : ''}" onclick="toggleExInfo(${exIdx})" aria-label="Exercise details" aria-expanded="${showInfo}">${icon('infoCircle', 1.8)}</button>
+          <button class="btn btn-ghost btn-square icon-btn plain" onclick="openExerciseMenu(${exIdx})" aria-label="${escapeHtml(ex.name)} options: note, superset, later, skip">${icon('more', 2)}</button>
         </div>
         <div class="ex-meta">${warmups.length ? `${warmups.length} warm-up + ` : ''}${escapeHtml(sidePlan(ex) ? setsText(ex) : `${totalSets} × ${ex.repTarget}`)} · ${escapeHtml(ex.weightTarget)}</div>
         ${gearLine(ex) ? `<div class="ex-gear">${gearLine(ex)}</div>` : ''}
@@ -665,9 +669,9 @@ function renderWorkout() {
         ${sidePanelHtml(ex, history)}
         ${sidePlan(ex) && !exerciseGoal(ex) ? '' : goalPanelHtml(ex, last, exIdx)}
         <div class="ex-chips">
-          <button class="chip ${restDiff.startsWith('−') ? 'faster' : ''}" onclick="pickRest(${exIdx})" aria-label="Rest ${fmtClock(rest)}, change">${icon('clock', 2)}Rest ${fmtClock(rest)}${restDiff ? `<span class="chip-delta">· ${restDiff}</span>` : ''}</button>
-          ${tip ? `<span class="chip tip">${icon('arrowUp', 2.4)}${tip}</span>` : ''}
-          ${gearUnset(ex) ? `<button class="chip" onclick="openGearSheet(${exIdx})" aria-label="Save the seat, pulley and weight steps for ${escapeHtml(ex.name)}">${icon('plus', 2.4)}Seat &amp; steps</button>` : ''}
+          <button class="btn btn-secondary chip ${restDiff.startsWith('−') ? 'faster' : ''}" onclick="pickRest(${exIdx})" aria-label="Rest ${fmtClock(rest)}, change">${icon('clock', 2)}Rest ${fmtClock(rest)}${restDiff ? `<span class="chip-delta">· ${restDiff}</span>` : ''}</button>
+          ${tip ? `<span class="badge badge-soft badge-primary chip-tip chip tip">${icon('arrowUp', 2.4)}${tip}</span>` : ''}
+          ${gearUnset(ex) ? `<button class="btn btn-secondary chip" onclick="openGearSheet(${exIdx})" aria-label="Save the seat, pulley and weight steps for ${escapeHtml(ex.name)}">${icon('plus', 2.4)}Seat &amp; steps</button>` : ''}
         </div>
         ${warmupPanelHtml(ex, exIdx, warmups, suggestion1, localStorage.getItem(setKey(currentDayIdx, exIdx, 1, 'done')) === 'true')}
         ${showInfo ? `
@@ -677,9 +681,9 @@ function renderWorkout() {
             ${ex.otherName && !ex.swapped && !tipSeen('swap') ? coachTip('swap', 'Machine taken?', `Swap to ${escapeHtml(ex.otherName)}. It has its own targets and history, and you can swap back any time.`) : ''}
             ${ex.otherName ? `
               <div class="ex-info-row"><span class="ex-info-label">${ex.swapped ? 'Original' : 'Alternative'}</span><span>${escapeHtml(ex.otherName)}</span></div>
-              <button class="btn btn-secondary btn-sm" onclick="toggleSwap(${exIdx})">${icon('swap')}Swap to ${escapeHtml(ex.otherName)}</button>` : ''}
-            <button class="btn btn-secondary btn-sm" onclick="openWarmupEditor(${exIdx})">${icon('pencil', 2.2)}Edit warm-up</button>
-            ${ex.isCustom ? `<button class="btn btn-danger btn-sm" onclick="removeCustomExercise(${exIdx})">Remove exercise</button>` : ''}
+              <button class="btn btn-secondary btn-inline" onclick="toggleSwap(${exIdx})">${icon('swap')}Swap to ${escapeHtml(ex.otherName)}</button>` : ''}
+            <button class="btn btn-secondary btn-inline" onclick="openWarmupEditor(${exIdx})">${icon('pencil', 2.2)}Edit warm-up</button>
+            ${ex.isCustom ? `<button class="btn btn-error btn-soft btn-inline" onclick="removeCustomExercise(${exIdx})">Remove exercise</button>` : ''}
             ${!ex.cue && !last && !ex.otherName && !ex.isCustom ? '<div class="ex-info-row">No details for this exercise yet.</div>' : ''}
           </div>` : ''}
         <div class="set-container">
@@ -697,6 +701,10 @@ function renderWorkout() {
       tipHtml = coachTip('drop', 'One more push?', '+ Drop set adds a lighter set straight after any set, to squeeze out the last reps.', true);
     }
     if (tipHtml) tipShown = true;
+
+    // The set with the big controls: one you opened, else the first still to do
+    const picked = upcomingChoice[exStateKey(exIdx)];
+    const currentSet = picked && picked <= totalSets && localStorage.getItem(setKey(currentDayIdx, exIdx, picked, 'done')) !== 'true' ? picked : firstOpenSet;
 
     // The set you just ticked (the last done one before the next open set)
     const lastTicked = firstOpenSet ? firstOpenSet - 1 : totalSets;
@@ -756,24 +764,43 @@ function renderWorkout() {
         continue;
       }
 
+      // The set you're on has the big controls; the ones after it are one line each, a tap to open
+      if (s !== currentSet) {
+        const w = valW || (suggestion ? fmtKg(suggestion.w) : '');
+        const r = valR || (suggestion ? suggestion.r : '');
+        html += `
+        <div class="set-swipe" ${swipe}>
+          <button class="swipe-delete" onclick="deleteSetWithUndo(${exIdx}, ${s})">Delete</button>
+          <div class="set-block upcoming" id="${blockId}" onclick="openUpcoming(${exIdx}, ${s})" role="button" aria-label="${label}${r ? `, ${valR ? 'typed' : 'suggested'} ${w ? `${w} kg × ` : ''}${r}` : ''}. Open">
+            <div class="locked-row">
+              <span class="set-num">${setShort(exIdx, s, ex)}</span>
+              <span class="upcoming-val ${valW || valR ? 'typed' : ''}">${r ? `${w && !(isBodyweightExercise(ex) && !Number(w)) ? `${w} kg × ` : ''}${r} reps` : label}</span>
+              ${moreBtn}
+            </div>
+          </div>
+        </div>
+        ${s === tipAfterSet ? tipHtml : ''}`;
+        continue;
+      }
+
+      const stepper = (id, field, text, value, hint, aria) => `
+            <div class="num-row">
+              <label for="${id}">${text}</label>
+              <div class="join num-step">
+                <button class="btn btn-secondary btn-square join-item" onclick="stepSet('${id}', -1)" aria-label="Less ${aria}">${icon('minus', 2.4)}</button>
+                <input class="join-item" type="text" id="${id}" inputmode="none" autocomplete="off" data-pad="${field}" placeholder="${hint}" value="${escapeHtml(value)}" onclick="openPad(this)" onkeydown="padKeydown(event)" oninput="saveVal('${id}', this.value)" onchange="pulse(this)" aria-label="${label} ${field === 'w' ? 'weight in kg' : 'reps'}">
+                <button class="btn btn-secondary btn-square join-item" onclick="stepSet('${id}', 1)" aria-label="More ${aria}">${icon('plus', 2.4)}</button>
+              </div>
+            </div>`;
       html += `
         <div class="set-swipe" ${swipe}>
           <button class="swipe-delete" onclick="deleteSetWithUndo(${exIdx}, ${s})">Delete</button>
-          <div class="set-block" id="${blockId}">
-            <div class="set-row">
-              <span class="set-num">${setShort(exIdx, s, ex)}</span>
-              <label class="input-group">
-                <input type="text" id="${wKey}" inputmode="none" autocomplete="off" data-pad="w" placeholder="${suggestion ? fmtKg(suggestion.w) : '–'}" value="${escapeHtml(valW)}" onclick="openPad(this)" onkeydown="padKeydown(event)" oninput="saveVal('${wKey}', this.value)" onchange="pulse(this)" aria-label="${label} weight in kg">
-                <span class="unit-label">kg</span>
-              </label>
-              <label class="input-group">
-                <input type="text" id="${rKey}" inputmode="none" autocomplete="off" data-pad="r" placeholder="${suggestion ? suggestion.r : '–'}" value="${escapeHtml(valR)}" onclick="openPad(this)" onkeydown="padKeydown(event)" oninput="saveVal('${rKey}', this.value)" onchange="pulse(this)" aria-label="${label} reps">
-                <span class="unit-label">reps</span>
-              </label>
-              ${moreBtn}
-              <button class="check-btn ${s === firstOpenSet ? 'next' : ''}" onclick="completeSet(${exIdx}, ${s})" aria-label="Complete ${label.toLowerCase()}">${icon('check', 2.6)}</button>
-            </div>
-            ${s === firstOpenSet ? setHintHtml(ex, exIdx, last, s, suggestion, valW, valR) : ''}
+          <div class="set-block set-now" id="${blockId}">
+            <div class="set-now-head"><span class="set-now-name">${label}</span>${moreBtn}</div>
+            ${setHintHtml(ex, exIdx, last, s, suggestion, valW, valR)}
+            ${stepper(wKey, 'w', 'Weight, kg', valW, suggestion ? fmtKg(suggestion.w) : '–', 'weight')}
+            ${stepper(rKey, 'r', /\d\s*(s|sec|secs|seconds)\b/i.test(ex.repTarget || '') ? 'Seconds' : 'Reps', valR, suggestion ? suggestion.r : '–', 'reps')}
+            <button class="btn btn-primary btn-xl btn-block check-btn next" onclick="completeSet(${exIdx}, ${s})" aria-label="Complete ${label.toLowerCase()}">${icon('check', 2.6)}Log ${label.toLowerCase()}</button>
             ${drops.map((drop, i) => `
               <div class="drop-row">
                 <span class="drop-label">↳ Drop ${i + 1}</span>
@@ -807,7 +834,7 @@ function renderWorkout() {
             </div>
           </div>`
         : `${closed && exEffort ? `<div class="ex-felt">Felt ${exEffortLabel(exEffort).toLowerCase()} · <button onclick="openEffortPicker(${exIdx})">change</button></div>` : ''}
-          <button class="btn btn-plain add-set-btn" id="add-set-${exIdx}" onclick="addSet(${exIdx})">+ Add Set</button>`}
+          <button class="btn btn-ghost add-set-btn" id="add-set-${exIdx}" onclick="addSet(${exIdx})">+ Add Set</button>`}
       </div>
     `;
   });
@@ -872,7 +899,7 @@ function clearArea() {
   let bottom = window.innerHeight - 8;
   const live = document.querySelector('#hero.is-live');
   if (live && !document.getElementById('view-workout').hidden) top = Math.max(top, live.getBoundingClientRect().bottom + 8);
-  document.querySelectorAll('.bottom-tab-bar, .rest-pill').forEach(bar => {
+  document.querySelectorAll('.bottom-tab-bar, body:not(.in-workout) .rest-pill').forEach(bar => {
     const b = bar.getBoundingClientRect();
     if (b.height && getComputedStyle(bar).display !== 'none' && getComputedStyle(bar).visibility !== 'hidden') bottom = Math.min(bottom, b.top - 8);
   });
@@ -986,7 +1013,7 @@ function restDayCardHtml() {
     <div class="rest-card">
       <div class="rest-card-title">Rest day</div>
       <div class="rest-card-text">Recovery is when muscle is built.${next ? ` Next up: <strong>${WEEKDAY_NAMES[next.w]} · ${escapeHtml(programData[next.dayIdx].title)}</strong>.` : ''} Training anyway? Pick any day above or start a custom workout.</div>
-      <button class="btn btn-secondary btn-sm" onclick="startCustomWorkout()">Start Custom Workout</button>
+      <button class="btn btn-secondary btn-inline" onclick="startCustomWorkout()">Start Custom Workout</button>
     </div>`;
 }
 
@@ -1177,6 +1204,7 @@ function checkSetValues(ex, w, r) {
 
 function flagSetField(exIdx, setNum, field, message) {
   haptic('error');
+  if (!document.getElementById(setKey(currentDayIdx, exIdx, setNum, field))) openUpcoming(exIdx, setNum);
   const block = document.getElementById(`block_d${currentDayIdx}_e${exIdx}_s${setNum}`);
   block.classList.remove('shake');
   void block.offsetWidth;
@@ -1213,8 +1241,9 @@ function completeSet(exIdx, setNum, confirmed = false, switchOk = false) {
 
   const wInput = document.getElementById(key('w'));
   const rInput = document.getElementById(key('r'));
-  let w = wInput.value.trim().replace(',', '.');
-  let r = rInput.value.trim();
+  // (a later set shown as one line has no fields: what was typed in it is in its draft)
+  let w = (wInput ? wInput.value : localStorage.getItem(key('w')) || '').trim().replace(',', '.');
+  let r = (rInput ? rInput.value : localStorage.getItem(key('r')) || '').trim();
   if (!r && suggestion && suggestion.r) r = String(suggestion.r);
   // (0 is a real suggestion where the machine itself is the load: the empty sled)
   if (!w && suggestion && (suggestion.w || gearFor(ex).tare)) w = String(suggestion.w || 0);
@@ -1240,6 +1269,7 @@ function completeSet(exIdx, setNum, confirmed = false, switchOk = false) {
   localStorage.setItem(key('w'), w);
   localStorage.setItem(key('r'), r);
   localStorage.setItem(key('done'), 'true');
+  delete upcomingChoice[exStateKey(exIdx)];
   noteTick(exIdx);
   // The rest before this set is over now (e.g. with the timer off): it stays as it was, locked
   if (setNum > 1 && localStorage.getItem(setKey(currentDayIdx, exIdx, setNum - 1, 'done')) === 'true' && !restIsLive(currentDayIdx, exIdx, setNum - 1)) {
@@ -1331,6 +1361,7 @@ function nextSetLabel(exIdx, setNum) {
 
 function editSet(exIdx, setNum) {
   localStorage.setItem(setKey(currentDayIdx, exIdx, setNum, 'done'), 'false');
+  upcomingChoice[exStateKey(exIdx)] = setNum;
   refreshPrs(currentDayIdx, exIdx);
   haptic('light');
   renderWorkout();
@@ -1420,6 +1451,10 @@ function addSet(exIdx) {
   haptic('light');
   anchorOn(`add-set-${exIdx}`, `ex-card-${exIdx}`);
   renderWorkout();
+  // With every other set ticked the new one opens large: never leave its top hidden behind the pinned panel
+  const added = document.getElementById(`block_d${currentDayIdx}_e${exIdx}_s${currentCount + 1}`);
+  const hidden = added ? clearArea().top - added.getBoundingClientRect().top : 0;
+  if (hidden > 0) window.scrollBy({ top: -hidden, behavior: 'instant' });
 }
 
 function removeSet(exIdx, setNum) {

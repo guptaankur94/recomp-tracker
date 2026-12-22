@@ -109,7 +109,7 @@ function png(w, h, rgb) {
   ok(custom.isCustom && custom.exs.length === 2 && custom.exs[1] === `${names[1]}:2`, '5 mixed workout → one-off with the same exercises and set counts: ' + custom.exs.join(', '));
 
   // 6. Themes
-  for (const t of ['vitruvian', 'neon', 'codex', 'classic']) {
+  for (const t of ['calm-dark', 'calm-light']) {
     await page.evaluate(id => localStorage.setItem('recomp_theme', id), t);
     await page.reload(); await page.waitForTimeout(500);
     for (const v of ['progress', 'history']) {
@@ -118,7 +118,7 @@ function png(w, h, rgb) {
       if (w > 0) ok(false, `6 ${t} ${v}: sideways scroll ${w}`);
     }
   }
-  ok(true, '6 Progress and History fit in all themes');
+  ok(true, '6 Progress and History fit in both themes');
   ok(page.errors.length === 0, 'no errors or native pop-ups ' + page.errors.join(' | '));
   await browser.close();
   server.stop();

@@ -45,7 +45,7 @@ function renderAddExerciseList() {
   };
 
   document.getElementById('add-ex-muscles').innerHTML = MUSCLES.map(m =>
-    `<button class="chip ${m === addExMuscle ? 'on' : ''}" onclick="filterAddMuscle('${m}')" aria-pressed="${m === addExMuscle}">${m}</button>`).join('');
+    `<button class="btn btn-secondary chip ${m === addExMuscle ? 'on' : ''}" onclick="filterAddMuscle('${m}')" aria-pressed="${m === addExMuscle}">${m}</button>`).join('');
 
   let html = `<button class="choice add-new" data-custom="1"><span class="choice-main">+ ${query ? `Create “${escapeHtml(query)}”` : 'Custom exercise'}</span></button>`;
   let found = 0;
