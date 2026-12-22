@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <script>
+    /* Try-out copy: its own storage, so the real app's data can't be read or changed from here */
+    (() => {
+      const real = window.localStorage, P = 'uipreview:';
+      const keys = () => Object.keys(real).filter(k => k.startsWith(P)).map(k => k.slice(P.length));
+      const api = {
+        getItem: k => real.getItem(P + k), setItem: (k, v) => real.setItem(P + k, v), removeItem: k => real.removeItem(P + k),
+        clear: () => keys().forEach(k => real.removeItem(P + k)), key: i => { const k = keys()[i]; return k === undefined ? null : k; }
+      };
+      const store = new Proxy({}, {
+        get: (t, k) => k === 'length' ? keys().length : api[k] || (typeof k === 'string' ? real.getItem(P + k) ?? undefined : undefined),
+        set: (t, k, v) => { real.setItem(P + k, v); return true; },
+        has: (t, k) => typeof k === 'string' && real.getItem(P + k) !== null,
+        deleteProperty: (t, k) => { real.removeItem(P + k); return true; },
+        ownKeys: keys,
+        getOwnPropertyDescriptor: (t, k) => typeof k === 'string' && real.getItem(P + k) !== null ? { value: real.getItem(P + k), enumerable: true, configurable: true, writable: true } : undefined
+      });
+      Object.defineProperty(window, 'localStorage', { value: store });
+      if (window.IDBFactory) {
+        const open = IDBFactory.prototype.open;
+        IDBFactory.prototype.open = function (name, ...rest) { return open.call(this, P + name, ...rest); };
+      }
+      if (navigator.serviceWorker) navigator.serviceWorker.register = () => Promise.reject(new Error('off in the try-out copy'));
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Recomp new">
+  <meta name="theme-color" content="#0E0F11">
+  <link rel="apple-touch-icon" href="images/icons/icon-180.png">
+  <link rel="icon" type="image/png" href="images/icons/icon-192.png">
+  <title>Recomp new look (try-out)</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Log workouts, rest timer, personal records and bodyweight trend. Works offline; data stays on your phone.">
+  <script>
+    // The chosen theme, set before anything draws (js/themes.js has the list); dark unless light was picked
+    try { document.documentElement.dataset.theme = localStorage.getItem('recomp_theme') === 'calm-light' ? 'calm-light' : 'calm-dark'; } catch (e) { document.documentElement.dataset.theme = 'calm-dark'; }
+  </script>
+  <!-- Built from ui/ (daisyUI + Tailwind): npm run build there after changing the look -->
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-text">
+      <div class="header-kicker" id="header-kicker"></div>
+      <h1 class="header-title" id="header-title">Workout</h1>
+    </div>
+    <button class="avatar-btn" id="header-avatar" onclick="switchView('settings')" aria-label="Profile and settings"></button>
+  </header>
+
+  <!-- Main View Container -->
+  <div id="view-workout" class="view">
+    <div id="hero"></div>
+    <div class="nav-tabs" id="day-nav-tabs"></div>
+    <div id="workout-content"></div>
+    <div id="scroll-room" aria-hidden="true"></div>
+  </div>
+
+  <div id="view-plan" class="view" hidden>
+    <div id="plan-view"></div>
+  </div>
+
+  <div id="view-history" class="view" hidden>
+    <div class="calendar-card">
+      <div class="cal-header">
+        <button class="btn btn-ghost btn-square icon-btn" onclick="shiftCalendarMonth(-1)" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <div class="cal-month" id="calendar-month-title">Calendar</div>
+        <button class="btn btn-ghost btn-square icon-btn" onclick="shiftCalendarMonth(1)" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="calendar-grid" id="calendar-grid"></div>
+      <div class="cal-legend" id="cal-legend"></div>
+    </div>
+    <div class="history-search"><input type="search" id="history-search" placeholder="Search exercises or workouts" oninput="searchHistory(this.value)" aria-label="Search history" autocomplete="off"></div>
+    <div id="history-list-container"></div>
+  </div>
+
+  <div id="view-progress" class="view" hidden>
+    <div class="progress-top">
+      <div class="range-bar"><div class="tabs tabs-box segmented" id="range-seg" role="group" aria-label="Time range"></div></div>
+      <nav class="jump-chips" id="progress-jump" aria-label="Jump to a section"></nav>
+    </div>
+
+    <div class="card" id="coach-card">
+      <div class="section-title">Coach</div>
+      <div class="section-meta lead">Worked out on this phone from your workouts and weigh-ins. Each tip shows why.</div>
+      <div id="coach-list"></div>
+    </div>
+
+    <div class="card" id="food-progress-card">
+      <div class="section-title">Food</div>
+      <div id="food-progress"></div>
+    </div>
+
+    <div class="card" id="recovery-card" hidden>
+      <div class="section-title">Muscle recovery</div>
+      <div class="section-meta lead">A rough guide from your last week of workouts: muscles usually need 48–72 hours after hard training. How you feel wins.</div>
+      <div id="recovery-list"></div>
+    </div>
+
+    <div class="card" id="cardio-progress-card" hidden>
+      <div class="section-title">Cardio</div>
+      <div class="section-meta lead">Moderate-equivalent minutes (hard counts double, easy half) against the WHO aim of 150 a week.</div>
+      <div id="cardio-progress"></div>
+    </div>
+
+    <div class="card" id="bw-card">
+      <div class="section-title">Bodyweight</div>
+      <div class="stat-tiles" id="bw-stats"></div>
+      <div id="bw-chart"></div>
+      <div class="bw-form">
+        <input type="number" id="bw-input" step="0.1" inputmode="decimal" placeholder="kg" aria-label="Weight in kg">
+        <input type="date" id="bw-date" aria-label="Date">
+        <button class="btn btn-primary" onclick="logBodyweight()">Log</button>
+      </div>
+      <button class="btn btn-ghost entries-btn" id="bw-entries-btn" onclick="toggleEntries('bw')" hidden></button>
+      <div id="bw-list"></div>
+    </div>
+
+    <div class="card" id="body-card">
+      <div class="section-title">Body</div>
+      <div class="section-meta lead">Waist and other measurements, and progress photos. On a recomp these show change the scale hides.</div>
+      <div class="stat-tiles" id="body-stats"></div>
+      <div id="body-chart"></div>
+      <div id="body-others"></div>
+      <button class="btn btn-primary measure-btn" onclick="openMeasureSheet()">Log measurements</button>
+      <div class="photo-head">Progress photos <span>Kept on this phone only, not in backups</span></div>
+      <div class="photo-strip" id="photo-strip"></div>
+      <input type="file" id="photo-file" accept="image/*" hidden>
+    </div>
+
+    <div class="card" id="lifts-card" hidden>
+      <div class="section-title">Main Lifts</div>
+      <div class="section-meta lead">Latest best set and change in estimated 1RM since you started.</div>
+      <div class="lift-cards" id="lift-cards"></div>
+    </div>
+
+    <div class="card" id="ex-card">
+      <div class="section-title">Exercise Progress</div>
+      <select id="progress-ex-select" onchange="selectProgressExercise(this.value)" aria-label="Exercise"></select>
+      <div class="tabs tabs-box segmented" id="metric-seg"></div>
+      <div id="progress-tip"></div>
+      <div id="ex-chart"></div>
+      <button class="btn btn-ghost entries-btn" id="ex-entries-btn" onclick="toggleEntries('ex')" hidden></button>
+      <div id="ex-table"></div>
+    </div>
+  </div>
+
+  <div id="view-settings" class="view" hidden>
+    <div id="settings-list"></div>
+    <input type="file" id="plan-file" class="file-input" accept=".json,.txt,application/json,text/plain" onchange="importPlanFile(this)">
+    <input type="file" id="import-file" class="file-input" accept=".json,.txt,application/json,text/plain" onchange="importData(this)">
+  </div>
+
+  <!-- Session detail sheet -->
+  <div class="sheet-overlay" id="detail-modal">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="modal-title">Session Details</div>
+        <div class="sheet-sub" id="modal-date"></div>
+      </div>
+      <div id="modal-body"></div>
+      <div class="sheet-actions">
+        <button class="btn btn-primary" id="modal-repeat-btn" hidden>Repeat this workout</button>
+        <button class="btn btn-error btn-soft" id="modal-delete-action-btn">Delete Workout Session</button>
+        <button class="btn btn-secondary" onclick="closeModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile sheet: saves as you edit -->
+  <div class="sheet-overlay" id="profile-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title-row">
+          <div class="sheet-title" id="profile-title">Your Profile</div>
+          <span class="saved-tick" id="profile-saved" hidden>Saved</span>
+        </div>
+        <div class="sheet-sub">Used for your goal line, the AI plan prompt and daily nutrition targets. Stays on this phone.</div>
+      </div>
+      <div class="form-grid">
+        <label>Name<input type="text" id="pf-name" placeholder="Optional" autocomplete="given-name"></label>
+        <label>Sex
+          <select id="pf-sex"><option value="">Select</option><option value="male">Male</option><option value="female">Female</option></select>
+        </label>
+        <label>Birth date<input type="date" id="pf-birth"></label>
+        <label>Height (cm)<input type="number" id="pf-height" inputmode="decimal" placeholder="e.g. 174"></label>
+        <label>Weight (kg)<input type="number" id="pf-weight" step="0.1" inputmode="decimal" placeholder="e.g. 70"></label>
+        <label>Goal weight (kg)<input type="number" id="pf-goal" step="0.1" inputmode="decimal" placeholder="e.g. 70"></label>
+        <label>Protein a day (g)<input type="number" id="pf-protein" inputmode="numeric" placeholder="Worked out"></label>
+        <label>Calories a day<input type="number" id="pf-kcal" inputmode="numeric" placeholder="Worked out"></label>
+        <label class="full">Daily activity
+          <select id="pf-activity">
+            <option value="desk">Desk job + training</option>
+            <option value="feet">On my feet a lot + training</option>
+            <option value="physical">Physical job + training</option>
+          </select>
+        </label>
+        <label class="full">Goal
+          <select id="pf-goaltype">
+            <option value="recomp">Body recomposition (lose fat, build muscle)</option>
+            <option value="lose">Fat loss</option>
+            <option value="gain">Muscle gain</option>
+          </select>
+        </label>
+      </div>
+      <div id="pf-targets"></div>
+      <div class="section-title pf-strength-head">Your strength now</div>
+      <div class="section-meta">A set you can do today with about 2 reps left. Used for the starting weight of exercises you haven't logged; your log takes over once you have. Leave blank to skip.</div>
+      <div class="form-grid pf-strength" id="pf-strength"></div>
+      <div class="sheet-actions">
+        <button class="btn btn-primary" onclick="closeSheet('profile-sheet')">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workout plan sheet -->
+  <div class="sheet-overlay" id="plan-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="plan-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="plan-title">Workout Plan</div>
+        <div class="sheet-sub" id="plan-summary"></div>
+      </div>
+      <div class="plan-days" id="plan-days"></div>
+      <div class="sheet-actions">
+        <button class="btn btn-primary" onclick="openPlanEditor()">Edit This Plan</button>
+        <button class="btn btn-secondary" onclick="openTemplatesSheet()">Browse Starter Plans</button>
+        <button class="btn btn-secondary" onclick="closeSheet('plan-sheet'); buildOwnPlan(Math.max(1, programData.length))">Build My Own From Scratch</button>
+        <button class="btn btn-secondary" onclick="closeSheet('plan-sheet'); openAiSheet()">Create a New Plan with AI</button>
+        <button class="btn btn-ghost" onclick="copyCurrentPlan()">Copy Plan to Edit with AI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Guided AI plan: details, copy the prompt, paste the reply, preview -->
+  <div class="sheet-overlay" id="ai-sheet">
+    <div class="sheet tall" role="dialog" aria-modal="true" aria-labelledby="ai-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="ai-title">Create a Plan with AI</div>
+        <div class="sheet-sub">Any chatbot works. Fill in what you're happy to share; it makes the plan fit you better.</div>
+      </div>
+
+      <div class="step" id="ai-step-1">
+        <div class="step-head"><span class="step-num">1</span>About you</div>
+        <div class="form-grid ai-form">
+          <label>Sex
+            <select id="ai-sex"><option value="">Select</option><option value="male">Male</option><option value="female">Female</option></select>
+          </label>
+          <label>Age<input type="number" id="ai-age" inputmode="numeric" placeholder="e.g. 30"></label>
+          <label>Height (cm)<input type="number" id="ai-height" inputmode="decimal" placeholder="e.g. 174"></label>
+          <label>Weight (kg)<input type="number" id="ai-weight" step="0.1" inputmode="decimal" placeholder="e.g. 70"></label>
+          <label class="full">Goal
+            <select id="ai-goal">
+              <option value="recomp">Lose fat and build muscle</option>
+              <option value="gain">Build muscle</option>
+              <option value="lose">Lose fat</option>
+              <option value="strength">Get stronger</option>
+            </select>
+          </label>
+          <label>Days per week
+            <select id="ai-days"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select>
+          </label>
+          <label>Experience
+            <select id="ai-level"><option>Beginner</option><option selected>Intermediate</option><option>Advanced</option></select>
+          </label>
+          <label class="full">Equipment available<input type="text" id="ai-equipment" placeholder="e.g. full gym, or DBs up to 12.5 kg + barbell"></label>
+          <label class="full">Focus / notes<input type="text" id="ai-notes" placeholder="e.g. bigger arms, sore left knee, 60 min max"></label>
+        </div>
+      </div>
+
+      <div class="step" id="ai-step-2">
+        <div class="step-head"><span class="step-num">2</span>Copy the prompt and send it</div>
+        <div class="step-text">Copy it, then open your chatbot, paste it and send.</div>
+        <button class="btn btn-primary" id="ai-copy-btn" onclick="copyAiPrompt()">Copy Prompt</button>
+        <div class="chatbot-links">
+          <a class="btn btn-secondary chip" href="https://chatgpt.com/" target="_blank" rel="noopener" onclick="openChatbot(event, 'chatgpt')">Open ChatGPT</a>
+          <a class="btn btn-secondary chip" href="https://claude.ai/new" target="_blank" rel="noopener" onclick="openChatbot(event, 'claude')">Open Claude</a>
+          <a class="btn btn-secondary chip" href="https://gemini.google.com/app" target="_blank" rel="noopener" onclick="openChatbot(event, 'gemini')">Open Gemini</a>
+        </div>
+      </div>
+
+      <div class="step" id="ai-step-3">
+        <div class="step-head"><span class="step-num">3</span>Download the plan file</div>
+        <div class="step-text">The chatbot replies with a file called <strong>my-plan.json</strong> (or my-plan.txt). Tap it and choose Download, or Save to Files.</div>
+      </div>
+
+      <div class="step" id="ai-step-4">
+        <div class="step-head"><span class="step-num">4</span>Upload it here</div>
+        <button class="btn btn-secondary" onclick="document.getElementById('plan-file').click()">Upload Plan File</button>
+        <details class="ai-paste" id="ai-paste">
+          <summary>No file? Paste the reply instead</summary>
+          <textarea id="ai-reply" rows="6" placeholder="Paste the chatbot's whole reply here" oninput="validatePlanPaste()"></textarea>
+        </details>
+        <div class="plan-status" id="ai-status" role="status"></div>
+        <div class="plan-days" id="ai-preview"></div>
+      </div>
+
+      <div class="sheet-actions">
+        <button class="btn btn-primary" id="ai-use-btn" onclick="useAiPlan()" disabled>Use This Plan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup options -->
+  <!-- How Recomp works -->
+  <div class="sheet-overlay" id="guide-sheet">
+    <div class="sheet tall" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="guide-title">How Recomp works</div>
+        <div class="sheet-sub">Everything the app does, in two minutes.</div>
+      </div>
+      <div id="guide-body"></div>
+      <div class="sheet-actions">
+        <button class="btn btn-secondary" onclick="replayTips()">Show the tips again</button>
+        <button class="btn btn-primary" onclick="closeSheet('guide-sheet')">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Appearance: theme picker -->
+  <div class="sheet-overlay" id="theme-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="theme-sheet-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="theme-sheet-title">Appearance</div>
+        <div class="sheet-sub">Dark suits a dim gym; light is easier to read in daylight.</div>
+      </div>
+      <div class="theme-list" id="theme-list" role="radiogroup" aria-label="Theme"></div>
+          </div>
+  </div>
+
+  <div class="sheet-overlay" id="backup-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="backup-sheet-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="backup-sheet-title">Backup</div>
+        <div class="sheet-sub">Everything is saved on this phone only. Back up regularly, and always before deleting or re-adding the app.</div>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn btn-primary" onclick="exportData()">Export Backup File</button>
+        <button class="btn btn-secondary" onclick="copyBackup()">Copy Backup as Text</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('import-file').click()">Import Backup File</button>
+        <button class="btn btn-secondary" onclick="openBackupModal()">Paste Backup Text</button>
+      </div>
+      <div class="sheet-sub sheet-foot">If export doesn't work on your phone, copy the backup as text and keep it in a note.</div>
+    </div>
+  </div>
+
+  <!-- Text sheet (show text to copy, or paste text in) -->
+  <div class="sheet-overlay" id="backup-modal">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="backup-modal-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="backup-modal-title">Backup</div>
+        <div class="sheet-sub" id="backup-modal-help"></div>
+      </div>
+      <textarea id="backup-text" rows="9"></textarea>
+      <div class="field-error" id="backup-error" hidden></div>
+      <div class="sheet-actions">
+        <button class="btn btn-primary" id="backup-select-btn" onclick="selectBackupText()">Select All</button>
+        <button class="btn btn-primary" id="backup-restore-btn" onclick="submitTextModal()">Restore</button>
+        <button class="btn btn-secondary" onclick="closeBackupModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plan editor -->
+  <div class="sheet-overlay" id="editor-sheet">
+    <div class="sheet tall" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="ed-head-row">
+          <button class="btn btn-ghost btn-square icon-btn plain" id="editor-back" onclick="editorBack()" aria-label="Back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <div class="sheet-title" id="editor-title">Edit Plan</div>
+        </div>
+      </div>
+      <div id="editor-body"></div>
+      <div id="editor-foot"></div>
+    </div>
+  </div>
+
+  <!-- Add exercise: search the plan and history, or type a new one -->
+  <div class="sheet-overlay" id="add-ex-sheet">
+    <div class="sheet tall" role="dialog" aria-modal="true" aria-labelledby="add-ex-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="add-ex-title">Add Exercise</div>
+      </div>
+      <div id="add-ex-browse">
+        <div class="search-field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+          <input type="text" id="add-ex-search" placeholder="Search exercises" autocomplete="off" oninput="renderAddExerciseList()">
+        </div>
+        <div class="muscle-chips" id="add-ex-muscles" role="group" aria-label="Filter by muscle"></div>
+        <div class="add-ex-list" id="add-ex-list"></div>
+      </div>
+      <div id="add-ex-form" hidden>
+        <div class="form-grid">
+          <label class="full">Name<input type="text" id="cx-name" placeholder="e.g. Cable Crunch" autocomplete="off"></label>
+          <label>Sets
+            <select id="cx-sets"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select>
+          </label>
+          <label>Reps<input type="text" id="cx-reps" placeholder="8–12" value="8–12"></label>
+          <label>Weight target<input type="text" id="cx-weight" placeholder="e.g. 20 kg"></label>
+          <label>Rest<select id="cx-rest"></select></label>
+          <label class="full">Warm-up sets
+            <select id="cx-warmup"><option value="0" selected>None</option><option value="1">1 (light set)</option><option value="2">2 (ramp up)</option><option value="3">3 (heavy lift)</option></select>
+          </label>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn btn-primary" onclick="submitCustomExercise()">Add Exercise</button>
+          <button class="btn btn-secondary" onclick="showAddExerciseForm(false)">Back</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-launch setup -->
+  <div class="onboarding" id="onboarding" hidden role="dialog" aria-modal="true" aria-label="Set up Recomp">
+    <div class="onb-top">
+      <button class="btn btn-ghost btn-square icon-btn plain" id="onb-back" onclick="onbBack()" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="onb-dots" id="onb-dots"></div>
+      <span class="onb-spacer"></span>
+    </div>
+    <div class="onb-scroll"><div class="onb-body" id="onb-body"></div></div>
+    <div class="onb-foot" id="onb-foot"></div>
+  </div>
+
+  <!-- Starter plans -->
+  <div class="sheet-overlay" id="templates-sheet">
+    <div class="sheet tall" role="dialog" aria-modal="true" aria-labelledby="tpl-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="tpl-title">Starter Plans</div>
+        <div class="sheet-sub">Proven programmes with warm-ups, rest times and a swap for every exercise. Your history is kept when you switch.</div>
+      </div>
+      <div id="tpl-list"></div>
+      <div class="sheet-actions">
+        <button class="btn btn-primary" id="tpl-use" onclick="useTemplate()">Use This Plan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workout summary, shown after Finish -->
+  <div class="summary" id="summary" hidden>
+    <div class="confetti" id="confetti" aria-hidden="true"></div>
+    <div class="summary-scroll">
+      <div class="summary-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <div class="summary-kicker">Workout complete</div>
+      <div class="summary-title" id="summary-title"></div>
+      <div class="summary-date" id="summary-date"></div>
+      <div class="summary-grid" id="summary-grid"></div>
+      <div id="summary-week"></div>
+      <div class="summary-compare" id="summary-compare"></div>
+      <div id="summary-calories"></div>
+      <div id="summary-prs"></div>
+      <div class="summary-list" id="summary-list"></div>
+    </div>
+    <div class="summary-actions">
+      <button class="btn btn-primary" onclick="closeSummary()">Done</button>
+      <button class="btn btn-ghost" onclick="closeSummary('history')">View in History</button>
+    </div>
+  </div>
+
+  <!-- Confirm / input dialog sheet -->
+  <!-- Finish: what's being saved, effort and calories -->
+  <div class="sheet-overlay" id="finish-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="finish-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="finish-title">Finish workout?</div>
+        <div class="fin-stats" id="finish-stats"></div>
+      </div>
+      <div id="finish-body"></div>
+    </div>
+  </div>
+
+  <!-- Warm-up editor -->
+  <div class="sheet-overlay" id="warmup-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="wu-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="wu-title">Edit warm-up</div>
+        <div class="sheet-sub" id="wu-sub"></div>
+      </div>
+      <div id="wu-rows"></div>
+      <button class="btn btn-ghost wu-add" id="wu-add" onclick="addWarmupRow()">+ Add warm-up set</button>
+      <div class="wu-note">Used every time you do this exercise, on any day. Leave the weight empty for a light set. Warm-ups aren't logged, so they never count toward volume or records.</div>
+      <div class="sheet-actions">
+        <button class="btn btn-primary" onclick="saveWarmupEditor()">Save warm-up</button>
+        <button class="btn btn-secondary" id="wu-auto" onclick="useAutomaticWarmup()">Use automatic warm-up</button>
+        <button class="btn btn-ghost" onclick="closeSheet('warmup-sheet')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Food: one day, and everything you can add -->
+  <div class="sheet-overlay" id="food-sheet">
+    <div class="sheet tall" role="dialog" aria-modal="true" aria-labelledby="food-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="food-nav">
+          <button class="btn btn-ghost btn-square icon-btn" onclick="shiftFoodDay(-1)" aria-label="Day before"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <div class="sheet-title" id="food-title">Food today</div>
+          <button class="btn btn-ghost btn-square icon-btn" id="food-next" onclick="shiftFoodDay(1)" aria-label="Day after"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="btn btn-secondary btn-inline food-close" onclick="closeSheet('food-sheet')">Done</button>
+        </div>
+      </div>
+      <div id="food-sum"></div>
+      <div id="food-day"></div>
+      <div id="food-usual"></div>
+      <div class="search-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input type="text" id="food-search" placeholder="Search foods" oninput="searchFoods(this.value)" autocomplete="off" aria-label="Search foods"></div>
+      <div id="food-list"></div>
+    </div>
+  </div>
+
+  <div class="sheet-overlay" id="own-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="own-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="own-title">Add your own food</div>
+        <div class="sheet-sub">From the label. Saved for next time.</div>
+      </div>
+      <div class="form-grid">
+        <label class="full">Name<input type="text" id="own-name" maxlength="60" autocomplete="off" placeholder="e.g. My whey"></label>
+        <label class="full">The numbers are for
+          <select id="own-per"><option value="one">One piece, scoop or portion</option><option value="g">100 g</option></select>
+        </label>
+        <label>Protein, g<input type="text" inputmode="decimal" id="own-p" autocomplete="off"></label>
+        <label>Calories<input type="text" inputmode="decimal" id="own-k" autocomplete="off" placeholder="Optional"></label>
+        <label>Fat, g<input type="text" inputmode="decimal" id="own-f" autocomplete="off" placeholder="Optional"></label>
+        <label>Carbs, g<input type="text" inputmode="decimal" id="own-c" autocomplete="off" placeholder="Optional"></label>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn btn-primary" onclick="saveOwnFood()">Save</button>
+        <button class="btn btn-error btn-soft" id="own-delete" onclick="deleteOwnFood()" hidden>Delete</button>
+        <button class="btn btn-ghost" onclick="closeSheet('own-sheet')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- The two-week check-in -->
+  <div class="sheet-overlay" id="checkin-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="checkin-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="checkin-title">Your check-in</div>
+        <div class="sheet-sub" id="checkin-sub"></div>
+      </div>
+      <div id="checkin-body"></div>
+    </div>
+  </div>
+
+  <!-- Quick workout: today's 3 key exercises -->
+  <div class="sheet-overlay" id="quick-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="quick-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="quick-title">Quick workout</div>
+      </div>
+      <div id="quick-body"></div>
+    </div>
+  </div>
+
+  <!-- Machine settings: seat and pulley, weight steps, the machine's own weight -->
+  <div class="sheet-overlay" id="gear-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gear-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="gear-title">Machine settings</div>
+        <div class="sheet-sub" id="gear-sub"></div>
+      </div>
+      <label class="gear-field">Seat, pulley, pads<input type="text" id="gear-note" maxlength="200" autocomplete="off" placeholder="e.g. Seat 4, pulley 7"></label>
+      <div class="gear-field"><span id="gear-step-label">Smallest weight jump</span>
+        <div class="gear-steps" id="gear-steps" role="group" aria-labelledby="gear-step-label"></div>
+      </div>
+      <label class="gear-field">Another jump, kg<input type="text" inputmode="decimal" id="gear-step-own" autocomplete="off" placeholder="e.g. 4.5"></label>
+      <label class="gear-field">The empty machine weighs, kg<input type="text" inputmode="decimal" id="gear-tare" autocomplete="off" placeholder="Leave empty if you don't know"></label>
+      <label class="gear-check"><input type="checkbox" id="gear-assist"><span>The weight helps me (assisted pull-ups, dips)</span></label>
+      <div class="sheet-actions">
+        <button class="btn btn-primary" onclick="saveGearSheet()">Save</button>
+        <button class="btn btn-ghost" onclick="closeSheet('gear-sheet')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet-overlay" id="reorder-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="reorder-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="reorder-title">Today's order</div>
+        <div class="sheet-sub">Move exercises up or down for today. Your plan keeps its order.</div>
+      </div>
+      <div id="reorder-list"></div>
+      <div class="sheet-actions">
+        <button class="btn btn-primary" onclick="closeSheet('reorder-sheet')">Done</button>
+        <button class="btn btn-ghost" onclick="resetTodayOrder()">Back to the plan's order</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet-overlay" id="drop-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="drop-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="drop-title">Drop set</div>
+        <div class="sheet-sub" id="drop-sub"></div>
+      </div>
+      <div class="drop-coach" id="drop-coach">Straight on, no rest. Strip the weight and go close to failure; the rest timer starts again after.</div>
+      <div class="set-edit-fields">
+        <div class="num-row"><label for="drop-w">Weight, kg</label><div class="join num-step"><button class="btn btn-secondary btn-square join-item" onclick="stepField('drop-w', -1)" aria-label="Less"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><input type="text" inputmode="decimal" id="drop-w" autocomplete="off" placeholder="BW" aria-label="Drop weight in kg"><button class="btn btn-secondary btn-square join-item" onclick="stepField('drop-w', 1)" aria-label="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div></div>
+        <div class="num-row"><label for="drop-r">Reps</label><div class="join num-step"><button class="btn btn-secondary btn-square join-item" onclick="stepField('drop-r', -1)" aria-label="Less"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><input type="text" inputmode="numeric" id="drop-r" autocomplete="off" aria-label="Drop reps"><button class="btn btn-secondary btn-square join-item" onclick="stepField('drop-r', 1)" aria-label="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div></div>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn btn-success btn-xl btn-block finish-btn" onclick="logDrop()">Log drop</button>
+        <button class="btn btn-ghost" onclick="closeSheet('drop-sheet')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet-overlay" id="complete-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="complete-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="complete-title">Exercise complete?</div>
+        <div class="sheet-sub" id="complete-sub"></div>
+      </div>
+      <div id="complete-body"></div>
+    </div>
+  </div>
+
+  <div class="sheet-overlay" id="measure-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="measure-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="measure-title">Measurements</div>
+        <div class="sheet-sub">Any you have; waist matters most. Same time of day each time.</div>
+      </div>
+      <label class="measure-date"><span>Date</span><input type="date" id="measure-date" onchange="fillMeasureFields()" aria-label="Date"></label>
+      <div id="measure-fields"></div>
+      <div class="sheet-actions">
+        <button class="btn btn-primary" onclick="saveMeasureSheet()">Save</button>
+        <button class="btn btn-ghost" onclick="closeSheet('measure-sheet')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet-overlay" id="photo-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Progress photo">
+      <div class="sheet-head"><div class="sheet-grabber"></div></div>
+      <div id="photo-view"></div>
+      <div class="sheet-actions"><button class="btn btn-ghost" onclick="closeSheet('photo-sheet')">Close</button></div>
+    </div>
+  </div>
+
+  <div class="sheet-overlay" id="set-edit-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="set-edit-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="set-edit-title">Set</div>
+        <div class="sheet-sub" id="set-edit-sub"></div>
+      </div>
+      <div class="set-edit-fields">
+        <div class="num-row"><label for="set-edit-w">Weight, kg</label><div class="join num-step"><button class="btn btn-secondary btn-square join-item" onclick="stepField('set-edit-w', -1)" aria-label="Less"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><input type="text" inputmode="decimal" id="set-edit-w" autocomplete="off" placeholder="BW" aria-label="Weight in kg"><button class="btn btn-secondary btn-square join-item" onclick="stepField('set-edit-w', 1)" aria-label="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div></div>
+        <div class="num-row"><label for="set-edit-r">Reps</label><div class="join num-step"><button class="btn btn-secondary btn-square join-item" onclick="stepField('set-edit-r', -1)" aria-label="Less"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><input type="text" inputmode="numeric" id="set-edit-r" autocomplete="off" aria-label="Reps"><button class="btn btn-secondary btn-square join-item" onclick="stepField('set-edit-r', 1)" aria-label="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div></div>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn btn-primary" onclick="saveSetEdit()">Save changes</button>
+        <button class="btn btn-secondary" id="set-edit-second" onclick="untickSetFromEdit()">Untick set</button>
+        <button class="btn btn-ghost" onclick="closeSheet('set-edit-sheet')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet-overlay" id="cardio-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cardio-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="cardio-title">Add cardio</div>
+        <div class="sheet-sub">Part of today's workout, saved when you tap Finish</div>
+      </div>
+      <div id="cardio-body"></div>
+      <div class="sheet-actions">
+        <button class="btn btn-primary" onclick="saveCardioSheet()">Save cardio</button>
+        <button class="btn btn-error btn-soft" id="cardio-delete" onclick="deleteCardioEntry()" hidden>Remove</button>
+        <button class="btn btn-ghost" onclick="closeSheet('cardio-sheet')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet-overlay dialog" id="dialog-sheet">
+    <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="dialog-title"></div>
+        <div class="sheet-sub" id="dialog-message"></div>
+      </div>
+      <input type="text" id="dialog-input" autocomplete="off" hidden>
+      <div class="choice-list" id="dialog-choices" hidden></div>
+      <div class="sheet-actions">
+        <button class="btn" id="dialog-confirm-btn"></button>
+        <button class="btn btn-secondary" id="dialog-cancel-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-toast alert" id="toast" role="status" aria-live="polite">
+    <span class="toast-icon" id="toast-icon"></span>
+    <span id="toast-msg"></span>
+    <button class="toast-action" id="toast-action" hidden></button>
+  </div>
+
+  <!-- Rest timer: a floating pill that expands to a full-screen timer -->
+  <div class="rest-pill" id="rest-pill" hidden role="timer" aria-live="off">
+    <button class="rest-open" onclick="expandRestTimer()" aria-label="Rest timer, open full screen">
+      <span class="radial-progress rest-ring" id="rest-ring" style="--value:100;--size:2.75rem;--thickness:5px" aria-hidden="true"></span>
+      <span class="rest-pill-text">
+        <span class="rest-pill-time" id="rest-time">0:00</span>
+        <span class="rest-pill-next" id="rest-next"></span>
+      </span>
+    </button>
+    <button class="btn btn-secondary timer-ctrl-btn" onclick="adjustRestTimer(15)" aria-label="15 seconds more">+15</button>
+    <button class="btn btn-ghost timer-ctrl-btn" onclick="skipRestTimer()" aria-label="Skip rest">Skip</button>
+  </div>
+
+  <div class="rest-full" id="rest-full" hidden>
+    <button class="btn btn-ghost btn-circle rest-full-close" onclick="collapseRestTimer()" aria-label="Minimise timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="rest-full-label">Rest</div>
+    <div class="radial-progress rest-full-ring" id="rest-ring-full" style="--value:100;--size:min(72vw,280px);--thickness:10px" role="presentation">
+      <div class="rest-full-time" id="rest-time-full">0:00</div>
+    </div>
+    <div class="rest-full-next" id="rest-next-full"></div>
+    <div class="rest-full-actions">
+      <button class="btn btn-secondary btn-xl rest-adjust" onclick="adjustRestTimer(-15)">−15 s</button>
+      <button class="btn btn-secondary btn-xl rest-adjust" onclick="adjustRestTimer(15)">+15 s</button>
+    </div>
+    <button class="btn btn-ghost btn-xl rest-skip" onclick="skipRestTimer()">Skip rest</button>
+  </div>
+
+  <!-- Bottom tab bar -->
+  <div class="numpad" id="numpad" hidden role="group" aria-label="Number pad"></div>
+
+  <nav class="dock bottom-tab-bar" aria-label="Sections">
+    <button class="nav-item" id="tab-nav-plan" onclick="switchView('plan')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6.5h11M8 12h11M8 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></svg>
+      <span class="dock-label">Plan</span>
+    </button>
+    <button class="nav-item" id="tab-nav-history" onclick="switchView('history')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+      <span class="dock-label">History</span>
+    </button>
+    <button class="nav-item active dock-active" id="tab-nav-workout" onclick="switchView('workout')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10"/></svg>
+      <span class="dock-label">Workout</span>
+    </button>
+    <button class="nav-item" id="tab-nav-progress" onclick="switchView('progress')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19v-7M12 19V5M19 19v-9"/></svg>
+      <span class="dock-label">Progress</span>
+    </button>
+    <button class="nav-item" id="tab-nav-settings" onclick="switchView('settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9.5" cy="17" r="2.3"/></svg>
+      <span class="dock-label">Settings</span>
+    </button>
+  </nav>
+
+  <script>
+    // Shown in Settings and compared by the update check; bump with every change
+    const APP_VERSION = '2026.12.23 try-out';
+  </script>
+  <script src="js/data/default-plan.js"></script>
+  <script src="js/data/exercises.js"></script>
+  <script src="js/data/plans.js"></script>
+  <script src="js/data/foods.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/helpers.js"></script>
+  <script src="js/preferences.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/strength.js"></script>
+  <script src="js/workout-data.js"></script>
+  <script src="js/goals.js"></script>
+  <script src="js/add-exercise.js"></script>
+  <script src="js/workout.js"></script>
+  <script src="js/numpad.js"></script>
+  <script src="js/workout-tools.js"></script>
+  <script src="js/week.js"></script>
+  <script src="js/gear.js"></script>
+  <script src="js/sides.js"></script>
+  <script src="js/care.js"></script>
+  <script src="js/food.js"></script>
+  <script src="js/trainer.js"></script>
+  <script src="js/drag.js"></script>
+  <script src="js/warmup-editor.js"></script>
+  <script src="js/cardio.js"></script>
+  <script src="js/rest-timer.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/records.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/progress.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/body.js"></script>
+  <script src="js/habits.js"></script>
+  <script src="js/coach.js"></script>
+  <script src="js/recovery.js"></script>
+  <script src="js/backup.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/plan.js"></script>
+  <script src="js/ai-plan.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/setup.js"></script>
+  <script src="js/tips.js"></script>
+  <script src="js/plan-editor.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
