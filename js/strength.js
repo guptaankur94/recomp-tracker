@@ -152,7 +152,7 @@ function strengthRefs() {
       if (seen.has(e.name)) return;
       const st = strengthOf(e.name);
       if (!st || !found[st.ref]) return;
-      const e1 = strengthE1rm(trackedSets(e.sets), e.effort); // the weaker side's, when logged separately
+      const e1 = strengthE1rm(withTare(trackedSets(e.sets), tareOf(e.name)), e.effort); // the weaker side's, when logged separately
       if (!e1) return;
       seen.add(e.name);
       found[st.ref].push({ v: e1 / st.ratio, from: `your ${e.name}` });

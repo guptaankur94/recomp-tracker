@@ -547,6 +547,18 @@
     </div>
   </div>
 
+  <!-- The two-week check-in -->
+  <div class="sheet-overlay" id="checkin-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="checkin-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="checkin-title">Your check-in</div>
+        <div class="sheet-sub" id="checkin-sub"></div>
+      </div>
+      <div id="checkin-body"></div>
+    </div>
+  </div>
+
   <!-- Quick workout: today's 3 key exercises -->
   <div class="sheet-overlay" id="quick-sheet">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="quick-title">
@@ -793,7 +805,7 @@
 
   <script>
     // Shown in Settings and compared by the update check; bump with every change
-    const APP_VERSION = '2026.12.22c';
+    const APP_VERSION = '2026.12.22d';
   </script>
   <script src="js/data/default-plan.js"></script>
   <script src="js/data/exercises.js"></script>
@@ -816,6 +828,7 @@
   <script src="js/sides.js"></script>
   <script src="js/care.js"></script>
   <script src="js/food.js"></script>
+  <script src="js/trainer.js"></script>
   <script src="js/drag.js"></script>
   <script src="js/warmup-editor.js"></script>
   <script src="js/cardio.js"></script>

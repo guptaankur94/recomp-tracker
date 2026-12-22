@@ -15,7 +15,9 @@ function buildBackupJson() {
     notes: getNotes(),
     gear: getGear(),
     care: getCare(),
-    food: getFood()
+    food: getFood(),
+    checkins: getCheckins(),
+    ladder: getLadder()
   }, null, 2);
 }
 
@@ -222,6 +224,16 @@ function restoreBackupText(text) {
   }
 
   if (data && restoreFood(data.food)) extras.push('food');
+
+  // Check-ins, and where each stuck lift is on the ladder
+  if (data && Array.isArray(data.checkins) && data.checkins.length && !getCheckins().length) {
+    localStorage.setItem(CHECKIN_KEY, JSON.stringify(data.checkins.filter(c => c && /^\d{4}-\d{2}-\d{2}$/.test(c.date)).slice(-60).map(c => ({ date: c.date, verdict: String(c.verdict || ''), sleep: Number(c.sleep) || 0, change: String(c.change || ''), title: String(c.title || '').slice(0, 200), accepted: !!c.accepted }))));
+    extras.push('check-ins');
+  }
+  if (data && data.ladder && typeof data.ladder === 'object' && !Object.keys(getLadder()).length) {
+    const list = Object.entries(data.ladder).filter(([, l]) => l && ['', 'rest', 'set', 'light', 'swap'].includes(l.step) && l.at > 0).map(([n, l]) => [n, { step: l.step, at: Number(l.at) }]);
+    if (list.length) localStorage.setItem(LADDER_KEY, JSON.stringify(Object.fromEntries(list)));
+  }
 
   // Machine settings: added for exercises that have none here
   if (data && data.gear && typeof data.gear === 'object' && !Array.isArray(data.gear)) {

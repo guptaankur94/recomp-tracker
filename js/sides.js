@@ -118,11 +118,13 @@ function setUnits(sets) {
    sessions with both sides. One session is far too noisy to go by. */
 function sideGap(name, history = getHistory()) {
   const rows = [];
+  const tare = tareOf(name);
   for (const s of history) {
     const e = s.exercises.find(x => x.name === name && isSided(x.sets));
     if (!e) continue;
-    const l = sideBest(e.sets, 'L');
-    const r = sideBest(e.sets, 'R');
+    const sets = withTare(e.sets, tare);
+    const l = sideBest(sets, 'L');
+    const r = sideBest(sets, 'R');
     if (l > 0 && r > 0) rows.push({ l, r });
     if (rows.length === 4) break;
   }
@@ -146,8 +148,10 @@ function sidePanelHtml(ex, history = getHistory()) {
   }
   const now = top(mine[0].sets);
   const first = top(mine[mine.length - 1].sets);
+  const tare = tareOf(ex.name);
+  const e1 = s => estOneRepMax(Number(s.weight) + tare, s.reps);
   const pct = gap ? Math.round(gap.ratio * 100) : 0;
-  const up = estOneRepMax(Number(first.weight), first.reps) > 0 ? Math.round((estOneRepMax(Number(now.weight), now.reps) / estOneRepMax(Number(first.weight), first.reps) - 1) * 100) : 0;
+  const up = e1(first) > 0 ? Math.round((e1(now) / e1(first) - 1) * 100) : 0;
   const closed = gap && gap.n >= 3 && gap.ratio >= GAP_GOAL;
   const text = !gap ? 'Log both sides to see the gap.'
     : gap.n < 3 ? `About ${pct}% of the other side so far. It takes 3 sessions to trust.`
@@ -156,7 +160,7 @@ function sidePanelHtml(ex, history = getHistory()) {
     : `Ahead of the ${sideName(otherSide(p.lead)).toLowerCase()} now.`;
   return `
     <div class="side-panel">
-      <div class="side-title">${name}: ${Number(now.weight) > 0 ? `${fmtKg(Number(now.weight))} kg × ` : ''}${now.reps}${mine.length > 1 && up > 0 ? `<span class="side-up">${icon('arrowUp', 2.6)}${up}% since ${shortDate(mine[mine.length - 1].id)}</span>` : ''}</div>
+      <div class="side-title">${name}: ${Number(now.weight) > 0 ? `${fmtKg(Number(now.weight))} kg × ` : tare ? 'empty × ' : ''}${now.reps}${mine.length > 1 && up > 0 ? `<span class="side-up">${icon('arrowUp', 2.6)}${up}% since ${shortDate(mine[mine.length - 1].id)}</span>` : ''}</div>
       ${gap && gap.n >= 3 ? `<div class="side-track" role="img" aria-label="${pct}%, aim for 90%"><i style="width:${Math.min(100, pct)}%"></i><b></b></div>` : ''}
       <div class="side-sub">${text}</div>
     </div>`;

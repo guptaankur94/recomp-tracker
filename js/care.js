@@ -249,6 +249,14 @@ function suggestFor(ex, last, exIdx, s, dayIdx = currentDayIdx) {
     const rec = { ...sug.rec, w, why: `a careful start for your ${careName()}` };
     return { w, r: sug.r, rec };
   }
+  // Back after a break, or a lighter week or a lighter go to get a stuck lift moving
+  const back = prev ? backFactor(last) : { f: 1 };
+  const factor = Math.min(back.f, prev && (lightWeek() || ladderLight(ex.name, last)) ? 0.9 : 1);
+  if (factor < 1 && prev.weight > 0 && !gearFor(ex).assist) {
+    const step = stepFor(ex);
+    const from = Math.min(sug.w, prev.weight);
+    sug = { w: Math.max(0, Math.min(from - (from > step ? step : 0), Math.round(from * factor / step) * step)), r: Math.min(sug.r, prev.reps), why: back.f === factor && back.f < 1 ? `lighter after ${back.days} days off` : lightWeek() ? 'lighter week' : 'lighter once, then build' };
+  }
   const pain = painLast(ex, last);
   const assist = gearFor(ex).assist;
   if (prev && pain === 1 && !assist) sug = { w: Math.min(sug.w, prev.weight), r: Math.min(sug.r, prev.reps), why: 'held: it was sore last time' };

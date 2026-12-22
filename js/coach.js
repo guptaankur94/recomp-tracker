@@ -1,6 +1,6 @@
 /* The Coach card (Progress tab): training advice worked out on this phone from your saved workouts and
    weigh-ins. Each tip is a plain rule with its reason and source, never a black box. Rules:
-   stalled lifts → a lighter week; weekly sets per muscle; program goals on track or behind; a jump in
+   stuck lifts → the next fix (js/trainer.js); weekly sets per muscle; program goals on track or behind; a jump in
    training load; and weight change against your goal, with a calorie nudge. Smart suggestions (habits.js)
    are listed below the tips. */
 const COACH_KEY = 'recomp_coach';
@@ -57,43 +57,16 @@ function planNames() {
 
 // Best estimated 1RM (or reps, without weight) per session of one exercise, oldest first
 function liftSeries(name, history) {
-  const rows = exerciseSessions(name, history);
-  const weighted = rows.some(r => r.ex.sets.some(s => s.weight > 0));
-  return { weighted, points: rows.map(r => ({ t: r.session.id, v: weighted ? METRICS.e1rm.calc(r.ex.sets) : METRICS.reps.calc(r.ex.sets) })) };
+  // Lighter weeks and lighter goes are meant to be lower: they're not a trend
+  const all = exerciseSessions(name, history);
+  const normal = all.filter(r => !r.session.light && !r.ex.light);
+  const rows = normal.length ? normal : all;
+  const tare = tareOf(name);
+  const weighted = tare > 0 || rows.some(r => r.ex.sets.some(s => s.weight > 0));
+  return { weighted, points: rows.map(r => ({ t: r.session.id, v: weighted ? METRICS.e1rm.calc(withTare(r.ex.sets, tare)) : METRICS.reps.calc(r.ex.sets) })) };
 }
 
-/* 1. Stalled lifts: no new best in the last 3 sessions (5+ sessions, trained in the last 3 weeks) */
-function plateauTips(history, now) {
-  const stalled = [];
-  planNames().forEach(name => {
-    const { weighted, points } = liftSeries(name, history);
-    if (points.length < 5 || now - points[points.length - 1].t > 21 * DAY_MS) return;
-    const before = Math.max(...points.slice(0, -3).map(p => p.v));
-    const recent = points.slice(-3).map(p => p.v);
-    if (Math.max(...recent) > before) return;
-    const unit = weighted ? ' kg' : ' reps';
-    const hasAlt = programData.some(d => d.exercises.some(e => e.name === name && e.alt && e.alt.name));
-    stalled.push({ name, before, recent, unit, weighted, hasAlt });
-  });
-  if (!stalled.length) return [];
-  const howTo = 'Train one lighter week: the same exercises with about half the sets and a little less weight, then build back up. Coaches use it to shed fatigue so progress can restart.';
-  if (stalled.length >= 3) {
-    return [{
-      id: `plateau:many:${stalled.map(s => s.name).join('|')}`, tone: 'warn',
-      title: `${stalled.length} lifts have stalled. Time for a lighter week?`,
-      body: howTo,
-      why: `No new best in 3 sessions: ${stalled.map(s => escapeHtml(s.name)).join(', ')}.`,
-      source: COACH_SOURCES.deload
-    }];
-  }
-  return stalled.map(s => ({
-    id: `plateau:${s.name}:${Math.round(s.before)}`, tone: 'warn',
-    title: `${escapeHtml(s.name)} has stalled`,
-    body: s.weighted ? `${howTo}${s.hasAlt ? ' Or swap it for its alternative for a few weeks.' : ''}` : 'Try a harder variation, or add weight, to give it a new challenge.',
-    why: `Best ${s.weighted ? 'est. 1RM' : ''} ${fmtNum(Math.round(s.before * 10) / 10)}${s.unit} before; the last 3 sessions: ${s.recent.map(v => fmtNum(Math.round(v * 10) / 10)).join(', ')}${s.unit}.`,
-    source: COACH_SOURCES.deload
-  }));
-}
+/* 1. Stuck lifts are in js/trainer.js (stallTips): a ladder of fixes, one at a time */
 
 /* 2. Weekly sets per muscle over the last 2 weeks, for muscles the plan trains (core aside) */
 function weeklySetsByMuscle(history, now) {
@@ -105,13 +78,31 @@ function weeklySetsByMuscle(history, now) {
   return counts;
 }
 
+// Sets a week the plan itself asks for, by muscle
+function plannedSetsByMuscle() {
+  const out = {};
+  programData.forEach(d => d.exercises.forEach(e => {
+    const m = exerciseMuscle(e.name);
+    const p = sidePlan(e);
+    if (m) out[m] = (out[m] || 0) + (p ? p.total / 2 : Number(e.sets) || 0);
+  }));
+  return out;
+}
+
 function volumeTips(history, now) {
+  if (lightWeek()) return [];
   const oldest = history.length ? history[history.length - 1].id : now;
   const recent = history.filter(s => now - s.id < 14 * DAY_MS);
   if (now - oldest < 14 * DAY_MS || recent.length < 3) return [];
   const trained = new Set(planNames().map(exerciseMuscle).filter(m => m && m !== 'Core'));
   const perWeek = weeklySetsByMuscle(history, now);
-  const low = [...trained].map(m => ({ m, n: perWeek[m] || 0 })).filter(x => x.n < 10).sort((a, b) => a.n - b.n);
+  // A plan can keep a muscle under 10 on purpose: then it's low only when you do much less than the plan asks. A
+  // joint you look after is never pushed for more.
+  const planned = plannedSetsByMuscle();
+  const care = getCare();
+  const low = [...trained].filter(m => !(care && CARE_PARTS[care.part].includes(m)))
+    .map(m => ({ m, n: perWeek[m] || 0, plan: planned[m] || 0 })).filter(x => x.n < Math.min(10, x.plan * 0.7)).sort((a, b) => a.n - b.n);
+  if (!low.length && [...trained].some(m => (perWeek[m] || 0) < 10)) return [];
   if (!low.length) {
     return [{
       id: 'volume:ok', tone: 'good',
@@ -125,8 +116,8 @@ function volumeTips(history, now) {
   return [{
     id: `volume:${shown.map(x => x.m).join('|')}`, tone: 'info',
     title: `Few sets for ${shown.map(x => x.m.toLowerCase()).join(', ')}`,
-    body: 'Research found more muscle growth with 10 or more sets per muscle a week than with fewer. If you recover well, add a set or two to an exercise for these.',
-    why: `Sets a week, last 2 weeks: ${shown.map(x => `${x.m} ${fmtNum(Math.round(x.n * 2) / 2)}`).join(', ')}.`,
+    body: 'You did well under what your plan asks for. The next day that trains them is the one not to skip.',
+    why: `Sets a week, last 2 weeks: ${shown.map(x => `${x.m} ${fmtNum(Math.round(x.n * 2) / 2)} of ${fmtNum(x.plan)}`).join(', ')}.`,
     source: COACH_SOURCES.volume
   }];
 }
@@ -156,7 +147,7 @@ function forecastTips(history, now) {
     if (!goal || !goal.kg || results.some(r => r.name === ex.name)) return;
     const points = liftSeries(ex.name, history).points.filter(p => p.t >= start);
     if (points.length < 3) return;
-    const target = estOneRepMax(goal.kg, goal.reps);
+    const target = estOneRepMax(goal.kg + tareOf(ex.name), goal.reps);
     const latest = points[points.length - 1].v;
     const projected = latest + slopePerDay(points) * Math.max(0, (end - points[points.length - 1].t) / DAY_MS);
     results.push({ name: ex.name, reached: latest >= target, onTrack: projected >= target, pct: Math.min(100, Math.round(projected / target * 100)) });
@@ -241,13 +232,14 @@ function weightTips(now) {
     title,
     body: `Try about ${kcal > 0 ? `${kcal} kcal more` : `${-kcal} kcal less`} a day${t ? ` (around ${(t.calories + kcal).toLocaleString('en-US')} instead of ${t.calories.toLocaleString('en-US')})` : ''}, then check again in 2 weeks. The aim is to ${pace.label}.`,
     why: `${rate > 0 ? '+' : '−'}${fmtNum(Math.abs(Math.round(rate * 100) / 100))} kg a week (${fmtNum(Math.abs(Math.round(pct * 100) / 100))}% of ${fmtNum(Math.round(trend * 10) / 10)} kg) over the last 4 weeks of weigh-ins.`,
-    source: pace.source
+    source: pace.source,
+    ...(t && t.calories + kcal >= 1500 ? { action: { label: `Use ${(t.calories + kcal).toLocaleString('en-US')} kcal`, run: () => withUndo([PROFILE_KEY], () => localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...(getProfile() || {}), kcalG: t.calories + kcal }))) } } : {})
   }];
 }
 
 function coachTips(history = getHistory(), now = Date.now()) {
   const dismissed = coachDismissed();
-  const tips = [...quickTips(history), ...plateauTips(history, now), ...loadTips(history, now), ...forecastTips(history, now), ...weightTips(now), ...bodyTips(now), ...cardioTips(history, now), ...volumeTips(history, now)];
+  const tips = [...quickTips(history), ...stallTips(history, now), ...swapBackTips(now), ...goalTips(history), ...loadTips(history, now), ...forecastTips(history, now), ...weightTips(now), ...bodyTips(now), ...cardioTips(history, now), ...volumeTips(history, now)];
   return tips.filter(t => !(dismissed[t.id] > now));
 }
 
@@ -266,7 +258,7 @@ function coachItemHtml(item, i, kind) {
   const actions = kind === 'suggestion'
     ? `${item.blocked ? `<span class="cc-blocked">${item.blocked}</span>` : `<button class="btn btn-primary cc-act" onclick="acceptSuggestion(${i})">${item.actionLabel}</button>`}
        <button class="btn btn-plain cc-later" onclick="snoozeCoach('${kind}', ${i})">Not now</button>`
-    : `<button class="btn btn-plain cc-later" onclick="snoozeCoach('${kind}', ${i})">${item.tone === 'good' ? 'Hide' : 'Got it'}</button>`;
+    : `${item.action ? (item.action.blocked ? `<span class="cc-blocked">${item.action.blocked}</span>` : `<button class="btn btn-primary cc-act" onclick="acceptTip(${i})">${item.action.label}</button>`) : ''}<button class="btn btn-plain cc-later" onclick="snoozeCoach('${kind}', ${i})">${item.action ? 'Not now' : item.tone === 'good' ? 'Hide' : 'Got it'}</button>`;
   return `
     <div class="cc-item ${item.tone || 'habit'}">
       <div class="cc-title">${item.title}</div>
@@ -292,6 +284,7 @@ function renderCoach() {
   const order = tips.map((t, i) => i).sort((a, b) => (rank[tips[a].tone] ?? 1) - (rank[tips[b].tone] ?? 1) || a - b);
   const shown = coachExpanded ? order : order.slice(0, 2);
   box.innerHTML = `
+    ${checkinLineHtml()}
     ${shown.map(i => coachItemHtml(tips[i], i, 'tip')).join('')}
     ${order.length > 2 ? `<button class="btn btn-plain cc-more" onclick="coachExpanded = !coachExpanded; renderCoach()" aria-expanded="${coachExpanded}">${coachExpanded ? 'Show fewer' : `Show ${order.length - 2} more tip${order.length - 2 === 1 ? '' : 's'}`}</button>` : ''}
     ${suggestions.length ? `<div class="cc-group">From your habits</div>${suggestions.map((s, i) => coachItemHtml(s, i, 'suggestion')).join('')}` : ''}
@@ -316,7 +309,7 @@ function forecastBacktest(history = getHistory()) {
       const past = points.slice(0, k + 1).filter(q => p.t - q.t <= 42 * DAY_MS);
       if (past.length < 3) return;
       const later = points.find(q => q.t - p.t >= 21 * DAY_MS && q.t - p.t <= 35 * DAY_MS);
-      if (!later) return;
+      if (!later || !(later.v > 0) || !(p.v > 0)) return;
       const predicted = p.v + slopePerDay(past) * (later.t - p.t) / DAY_MS;
       errs.push(Math.abs(predicted - later.v) / later.v);
       naive.push(Math.abs(p.v - later.v) / later.v);
@@ -387,6 +380,21 @@ function snoozeCoach(kind, i) {
   haptic('light');
   renderCoach();
   updateStats();
+}
+
+function acceptTip(i) {
+  const tip = coachShown.tips[i];
+  if (!tip || !tip.action || tip.action.blocked) return;
+  const undo = tip.action.run();
+  const refresh = () => {
+    initNav();
+    renderWorkout();
+    renderCoach();
+    if (typeof renderPlanSummary === 'function') renderPlanSummary();
+  };
+  haptic('success');
+  refresh();
+  showToast('Done', { actionLabel: 'Undo', onAction: () => { undo(); refresh(); showToast('Change undone'); } });
 }
 
 function acceptSuggestion(i) {

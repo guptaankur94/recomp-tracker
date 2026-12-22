@@ -667,7 +667,7 @@ function collectDaySets(dayIdx) {
     // A custom workout stays custom: its exercises never count toward a plan day or the rotation
     const effort = Number(localStorage.getItem(`active_d${dayIdx}_e${exIdx}_effort`)) || 0;
     const pain = localStorage.getItem(painKey(dayIdx, exIdx));
-    if (performedSets.length) logged.push({ name: ex.name, day: isCustomDay(dayIdx) ? dayData.day : (ex.fromDay || dayData.day), sets: performedSets, ...(effort ? { effort } : {}), ...(pain !== null ? { pain: Number(pain) || 0 } : {}) });
+    if (performedSets.length) logged.push({ name: ex.name, day: isCustomDay(dayIdx) ? dayData.day : (ex.fromDay || dayData.day), sets: performedSets, ...(effort ? { effort } : {}), ...(pain !== null ? { pain: Number(pain) || 0 } : {}), ...(ladderLight(ex.name, getLastPerformance(ex.name, getHistory())) ? { light: true } : {}) });
   });
   return logged;
 }
@@ -725,6 +725,7 @@ function saveDayToLog(dayIdx) {
   }
   applySessionDays(session);
   markQuick(session, dayIdx, wasQuick && !alreadyFull);
+  if (lightWeek()) session.light = true;
   saveHistory(history);
   clearDayDraft(dayIdx);
   return session;

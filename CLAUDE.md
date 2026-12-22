@@ -9,6 +9,7 @@ A single-page workout tracker installed on an iPhone home screen. Plain HTML, CS
 - `fonts/`: the themes' fonts (licences in `fonts/LICENSE.md`). Only the default theme's fonts are in `ASSETS`; others are cached on first use.
 - `js/`: the behaviour, one file per feature (workout, rest timer, history, progress, plan, AI plan, setup, settings…). `js/data/` holds the exercise library, ready-made plans and the creator's original plan. `js/strength.js` works out starting weights from the log, Profile strength or bodyweight (one ratio per weighted library exercise in `STRENGTH`; add one with every new weighted exercise). `js/app.js` starts the app and loads last.
   - These are classic scripts sharing one global scope (inline `onclick` handlers call their functions), loaded in the order listed in `index.html`. Code that runs at load time may only use things from its own file or files listed before it.
+  - The trainer: `js/week.js` (aim and minimum days, next day, quick workouts), `js/gear.js` (machine steps, own weight, seat), `js/sides.js` (left and right apart), `js/care.js` (joint check, and `suggestFor`, the one place every suggested weight comes from), `js/food.js` + `js/data/foods.js`, `js/trainer.js` (stuck lifts, lighter weeks, coming back, two-week check-in).
 - `tests/web/`: browser checks for the web app (not loaded by the app, not in `ASSETS`).
 - `sw.js`: offline support (it leaves `preview/` alone). `manifest.json`: home-screen name and icons. `images/`: icons and launch screens. `plans/`: saved plan files (not loaded by the app).
 - `preview/`: the new app's browser build (generated, don't edit; see below). `404.html` sends reloaded `preview/…` addresses back into the preview. `.nojekyll` makes GitHub Pages serve its `_expo/` folder.
@@ -25,7 +26,11 @@ The goal of every change: **log as seamlessly as possible, push for more work, k
 - **The app knows what you're logging.** Ticking a set or warm-up on another exercise asks first ("Switch from X?": log here / back to X; if every set of X is ticked: "Mark X done, log here"). Never silently, never a native pop-up.
 - **Today's changes stay today**: move / reorder / long-press drag / do later / skip change only today's order (dated `active_d{n}_order`), never the plan; a superset pair moves as one.
 - **Slips never become records.** Values save on every keystroke; impossible values are refused; unusual jumps (e.g. 525 for 52.5) ask first; a weighted exercise needs a weight. PRs are re-judged whenever a set changes.
+- **Aim high, forgive one.** The week's target is always the full plan (5); the minimum (4) keeps the week. Never call a day optional or bonus. Quick workouts (3 key exercises, 30 min) count at most twice a week and always offer one more: turning up is praised, the full day stays the normal.
+- **One change at a time, in this order**: joint, recovery, turning up, food, then the exercise. A sore joint always blocks a weight increase. No second lighter week within 4 weeks, and lifts that are lower after a break aren't tiredness.
+- **Food is numbers, not verdicts**: protein first, no red, no "over", no streaks. A blank day is "not logged", never 0 g; the same target on rest days.
 - **Explain, don't impose.** Every Coach tip says why; smart suggestions are one tap and undoable; nothing is uploaded.
+- **Private stays private**: health, body and gym details never go into the repo (it's public), tests or commit messages. Features are generic; the owner's own plan is a file they import (it can carry `care`, `targets`, `milestones`, `program`).
 - The owner writes in plain language and often from the gym: answer in short plain words, list what changed and what was found, say what couldn't be checked (real iPhone keyboard, Live Activities).
 
 ## Lessons from building it (how to work here)
@@ -39,6 +44,8 @@ The goal of every change: **log as seamlessly as possible, push for more work, k
 - **Load order**: scripts share one scope; code running at load can only use earlier files (`currentView` lives in `navigation.js`, loaded after `workout.js`). Check the DOM instead, or call at runtime.
 - **Number formatting**: `fmtNum` rounds to one decimal (1.25 → 1.3); use exact values where precision matters (plates).
 - **Fresh sessions**: the container can start on an old branch with `CLAUDE.md` "missing": `git fetch origin main && git checkout -B main origin/main`. The scratchpad is wiped on restarts; keep tests in `tests/web/`.
+- **Simulate the weeks**: `sim.test.js` trains 12 weeks through the real code and checks that everything still agrees; it caught wrong advice no single check would. Extend it when a rule depends on history.
+- A machine's own weight (`tare`) means 0 kg can be a real set: use `tareOf`/`withTare` before comparing or dividing by loads.
 - **Test-writing pitfalls**: seed history after the plan has loaded (names must match `getAllExercisesForDay`); don't `await` a function that waits on a dialog; stop an earlier frame-recording loop before starting the next; jump the fake clock with `setSystemTime` (not `runFor` over hours); `scrollWidth` counts clipped overflow, so test real sideways movement (`sideScroll`).
 - Touch behaves differently from a mouse (the browser scrolls, iOS long-press shows a callout): test touch gestures with CDP `Input.dispatchTouchEvent` (see `drag.test.js`), not only `page.mouse`.
 - Only one exercise is open at a time (focus mode): to type into another exercise in a test, `focusExercise(i)` first; `logSet()` and `completeExercise()` in `helpers.js` do the usual steps.
@@ -54,7 +61,7 @@ The owner wants every change in the app immediately:
 
 ## Before pushing
 
-- Run `sh tests/web/run.sh`: the web app's browser checks (`tests/web/*.test.js`, shared set-up in `helpers.js`) serve the folder and drive it at iPhone size (390×844) in headless Chromium with Playwright. Add checks there for new features, and keep them passing.
+- Run `sh tests/web/run.sh` (all, 3 at a time; or name some: `run.sh week food`): the web app's browser checks (`tests/web/*.test.js`, shared set-up in `helpers.js`) serve the folder and drive it at iPhone size (390×844) in headless Chromium with Playwright. Add checks there for new features, and keep them passing.
 - For anything they don't cover yet, serve the folder (`python3 -m http.server`) and drive it at 390×844 yourself.
 - Check there are no page errors and that no native `alert`, `confirm` or `prompt` popups appear. The app uses its own toasts and sheets.
 - Keep existing localStorage keys and saved-history fields readable; old data must keep working.

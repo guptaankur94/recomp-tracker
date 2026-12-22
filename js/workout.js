@@ -71,6 +71,7 @@ function updateStats() {
       <button onclick="openQuickSheet()">Low energy? 30 min</button>
       <button onclick="openCardioSheet()">Log cardio</button>
     </div>
+    ${checkinCardHtml()}
     ${foodCardHtml()}
     ${backupBannerHtml()}`;
 }
@@ -514,6 +515,7 @@ function renderWorkout() {
 
   html += `
     ${clockRunning ? '' : morningCardHtml()}
+    ${lightWeekHtml()}
     ${restDayCardHtml()}
     <div class="day-header">
       <div>
@@ -736,7 +738,7 @@ function renderWorkout() {
               <div class="locked-row">
                 <span class="locked-num">${icon('check', 3)}</span>
                 <span class="locked-set">${label}</span>
-                <span class="locked-val">${shownW ? `${shownW}<span class="locked-unit">kg</span>` : 'BW'}</span>
+                <span class="locked-val">${shownW ? `${shownW}<span class="locked-unit">kg</span>` : gearFor(ex).tare ? 'Empty' : 'BW'}</span>
                 <span class="locked-x">×</span>
                 <span class="locked-val">${escapeHtml(valR || '–')}<span class="locked-unit">reps</span></span>
                 ${prType ? `<span class="pr-badge" title="${PR_LABELS[prType] || 'Personal record'}">PR</span>` : ''}
@@ -1298,7 +1300,7 @@ function nextSetLabel(exIdx, setNum) {
     const sug = suggestFor(ex, getLastPerformance(ex.name, history), e, s);
     const w = parseFloat(localStorage.getItem(setKey(currentDayIdx, e, s, 'w'))) || (sug ? sug.w : 0);
     const r = parseInt(localStorage.getItem(setKey(currentDayIdx, e, s, 'r')), 10) || (sug ? sug.r : 0);
-    const target = r ? ` · ${w > 0 ? `${fmtNum(w)} kg` : 'BW'} × ${r}` : '';
+    const target = r ? ` · ${w > 0 ? `${fmtKg(w)} kg` : gearFor(ex).tare ? 'Empty' : 'BW'} × ${r}` : '';
     return `Next: ${e === exIdx ? '' : `${ex.name} · `}${setName(e, s, ex)}${target}`;
   };
   // A superset: the pair's sets in turn (A1, B1, A2, B2…)

@@ -32,6 +32,21 @@ function gearFor(ex) {
   return { step: g.step || null, tare: g.tare || 0, assist: g.assist ?? /\bassisted\b/i.test(ex.name) };
 }
 
+// What the machine itself adds, by exercise name (yours, else the plan's): trends and left–right compare what was moved
+function tareOf(name) {
+  const own = cleanGear(getGear()[name]).tare;
+  if (own !== undefined) return own;
+  for (const d of programData) {
+    for (const e of d.exercises) {
+      if (e.name === name) return e.tare || 0;
+      if (e.alt && e.alt.name === name) return e.alt.tare || 0;
+    }
+  }
+  return 0;
+}
+
+const withTare = (sets, tare) => (tare ? sets.map(s => ({ ...s, weight: (Number(s.weight) || 0) + tare })) : sets);
+
 function stepFor(ex) {
   return gearFor(ex).step || 2.5;
 }

@@ -72,9 +72,15 @@ function saveSetCount(dayIdx, exIdx, count) {
 
 // Most recent logged sets for an exercise (matched by name, across all days).
 function getLastPerformance(exName, history) {
+  let pain = null;   // how it felt is always from the latest time
+  let light = null;  // a lighter week (or a lighter go) isn't what to build on, unless there's nothing else
   for (const session of history) {
     const ex = session.exercises.find(e => e.name === exName);
-    if (ex) return { session, sets: ex.sets, ...(ex.effort ? { effort: ex.effort } : {}), ...(ex.pain ? { pain: ex.pain } : {}) };
+    if (!ex) continue;
+    if (pain === null) pain = ex.pain || 0;
+    const found = { session, sets: ex.sets, ...(ex.effort ? { effort: ex.effort } : {}), ...(pain ? { pain } : {}) };
+    if (!session.light && !ex.light) return found;
+    light = light || found;
   }
-  return null;
+  return light;
 }

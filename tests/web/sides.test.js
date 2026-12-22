@@ -88,12 +88,12 @@ const N = 'Single-Leg Leg Extension';
 
   // 5. Sore holds the weight, even at the top of the range; fine moves up
   await page.evaluate(() => { saveCare({ part: 'Knee', side: 'L', log: [] }); });
-  await seed([['2026-11-26', [[20, 12], [20, 12]], [[30, 12], [30, 12]], { pain: 1 }]]);
+  await seed([['2026-12-01', [[20, 12], [20, 12]], [[30, 12], [30, 12]], { pain: 1 }]]);
   let s = await page.evaluate(N => suggestFor(getAllExercisesForDay(0)[0], getLastPerformance(N, getHistory()), 0, 1), N);
   ok(s.w === 20 && /held/.test(s.why), '5 sore last time: the weight holds');
   await page.evaluate(() => { selectDay(0); }); await page.waitForTimeout(200);
   ok(/held: it was sore/.test(await text('#ex-card-0 .set-hint')) && !(await page.$('#ex-card-0 .chip.tip')), '5 the card says why, and doesn\'t push');
-  await seed([['2026-11-26', [[50, 12], [50, 12]], [[60, 12], [60, 12]], { pain: 0 }]]);
+  await seed([['2026-12-01', [[50, 12], [50, 12]], [[60, 12], [60, 12]], { pain: 0 }]]);
   s = await page.evaluate(N => [1, 2].map(k => suggestFor(getAllExercisesForDay(0)[0], getLastPerformance(N, getHistory()), 0, k).w), N);
   ok(s.join() === '55,65', `5 fine: each side goes up on its own (${s.join(' / ')})`);
 
@@ -108,6 +108,12 @@ const N = 'Single-Leg Leg Extension';
   ok(/gap is closed/.test(await text('#ex-card-0 .side-panel')) && await names() === 'Left 1,Right 1,Left 2,Right 2', '6 within 10%: closed, no more extra set');
   await seed([['2026-11-19', [[20, 10]], [[30, 10]]], ['2026-11-26', [[20, 12]], [[30, 12]], { pain: 1 }]]);
   ok(await names() === 'Left 1,Right 1,Left 2,Right 2', '6 sore last time: no extra set');
+
+  // An empty sled isn't 0 kg: the gap and trend count the machine's own weight
+  await page.evaluate(N => localStorage.setItem('recomp_gear', JSON.stringify({ [N]: { step: 5, tare: 64 } })), N);
+  await seed([['2026-11-12', [[0, 10]], [[10, 10]]], ['2026-11-19', [[0, 12]], [[10, 10]]], ['2026-11-26', [[5, 10]], [[10, 10]]]]);
+  ok(await page.evaluate(N => { const g = sideGap(N); const t = liftSeries(N, getHistory()).points; return g.ratio > 0.85 && g.ratio < 1 && t.every(p => p.v > 80); }, N), '6 an empty sled counts as what it weighs');
+  await page.evaluate(N => localStorage.setItem('recomp_gear', JSON.stringify({ [N]: { step: 5 } })), N);
 
   // 7. Records are judged per side
   await seed([['2026-11-19', [[20, 10]], [[30, 10]]]]);

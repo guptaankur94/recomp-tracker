@@ -54,6 +54,8 @@ function weekMessage(history = getHistory()) {
   const { target, min } = weekRule();
   const { n, quick } = weekCount(startOfWeek(new Date()).getTime(), history);
   const left = trainingDaysLeft();
+  const back = welcomeBack(history);
+  if (back) return back;
   const more = k => `${k} more workout${k === 1 ? '' : 's'}`;
   let title;
   let sub;

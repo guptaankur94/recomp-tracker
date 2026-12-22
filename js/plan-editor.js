@@ -30,6 +30,7 @@ function openPlanEditor({ plan = null, dayIdx = null } = {}) {
   const copy = JSON.parse(JSON.stringify({ planName: source.planName, days: source.days }));
   copy.schedule = Array.isArray(source.schedule) && source.schedule.length === 7 ? [...source.schedule] : Array(7).fill(null);
   if (source.week) copy.week = { ...source.week };
+  if (source.milestones) copy.milestones = source.milestones;
   editor = { plan: copy, view: dayIdx === null ? 'plan' : 'day', dayIdx: dayIdx || 0, exIdx: 0, dirty: !!plan };
   closeSheet('plan-sheet');
   renderEditor();
@@ -282,7 +283,7 @@ async function saveEditedPlan() {
   const schedule = plan.schedule.some(v => Number.isInteger(v)) ? plan.schedule : undefined;
   // Editing the plan keeps a program under way
   const program = getProgram();
-  setActivePlan({ planName: plan.planName, days, ...(plan.week && plan.week.min <= days.length ? { week: plan.week } : {}), ...(schedule ? { schedule } : {}), ...(program ? { program } : {}) });
+  setActivePlan({ planName: plan.planName, days, ...(plan.week && plan.week.min <= days.length ? { week: plan.week } : {}), ...(plan.milestones ? { milestones: plan.milestones } : {}), ...(schedule ? { schedule } : {}), ...(program ? { program } : {}) });
   document.getElementById('editor-sheet').dataset.saved = '1';
   closeSheet('editor-sheet');
   editor = null;

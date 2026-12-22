@@ -213,8 +213,19 @@ function normalizePlan(data) {
   if (protein || calories) plan.targets = { ...(protein ? { protein } : {}), ...(calories ? { calories } : {}) };
   // A program already under way (kept through backups)
   const program = data.program;
-  if (program && Number.isInteger(program.weeks) && program.weeks >= 1 && program.weeks <= 52 && /^\d{4}-\d{2}-\d{2}$/.test(program.startDate || '')) {
-    plan.program = { weeks: program.weeks, startDate: program.startDate };
+  // (startDate "today" starts it the day it's imported)
+  const start = program && program.startDate === 'today' ? localDateStr(new Date()) : program && program.startDate;
+  if (program && Number.isInteger(program.weeks) && program.weeks >= 1 && program.weeks <= 52 && /^\d{4}-\d{2}-\d{2}$/.test(start || '')) {
+    plan.program = { weeks: program.weeks, startDate: start };
+  }
+  // Body targets along the way: [{ week, weight, waist, arm }], shown at the check-ins
+  if (Array.isArray(data.milestones)) {
+    const list = data.milestones.filter(m => m && Number.isInteger(m.week) && m.week >= 1 && m.week <= 52).map(m => {
+      const out = { week: m.week };
+      [['weight', 25, 300], ['waist', 30, 250], ['arm', 10, 100]].forEach(([k, lo, hi]) => { if (m[k] >= lo && m[k] <= hi) out[k] = Math.round(m[k] * 10) / 10; });
+      return out;
+    }).filter(m => Object.keys(m).length > 1).sort((a, b) => a.week - b.week).slice(0, 12);
+    if (list.length) plan.milestones = list;
   }
   return plan;
 }

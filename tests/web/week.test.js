@@ -55,6 +55,8 @@ const PLAN = {
   await page.clock.setSystemTime(new Date('2026-12-05T18:00:00'));
   ok(/^2 more workouts keep the week/.test(await msg()), `2 five out of reach on Saturday: ${await msg()}`);
   await page.clock.setSystemTime(new Date('2026-12-06T18:00:00'));
+  ok(/^Good to see you \| Nothing to catch up/.test(await msg()), `2 five days away: ${await msg()}`);
+  await seed([['2026-12-03', 1]]);
   ok(/^Every session still counts/.test(await msg()), `2 four out of reach on Sunday: ${await msg()}`);
   await seed([['2026-11-30', 1], ['2026-12-01', 2], ['2026-12-03', 3], ['2026-12-04', 4]]);
   ok(/^Week kept\. One to go for the full 5/.test(await msg()) && await next() === 5, `2 four done: ${await msg()}`);

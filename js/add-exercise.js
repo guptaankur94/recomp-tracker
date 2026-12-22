@@ -257,7 +257,7 @@ function getAllExercisesForDay(dayIdx) {
       ? { ...alt, ...extra, swapped: true, otherName: ex.name }
       : { ...ex, ...extra, swapped: false, otherName: alt ? alt.name : null });
   };
-  const base = dayAt(dayIdx).exercises.map((ex, exIdx) => withSwap(ex, exIdx, {}));
+  const base = dayAt(dayIdx).exercises.map((ex, exIdx) => withSwap(lightSets(ex), exIdx, {}));
   const customs = getCustomExercises(dayIdx).map((ex, j) =>
     withSwap(ex, base.length + j, { isCustom: true, ...(ex.fromDay ? { fromDay: ex.fromDay } : {}) }));
   return [...base, ...customs];
