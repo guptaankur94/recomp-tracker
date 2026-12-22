@@ -14,7 +14,8 @@ function buildBackupJson() {
     measurements: getMeasurements(),
     notes: getNotes(),
     gear: getGear(),
-    care: getCare()
+    care: getCare(),
+    food: getFood()
   }, null, 2);
 }
 
@@ -219,6 +220,8 @@ function restoreBackupText(text) {
     saveCare({ part: data.care.part, side: data.care.side, log: (Array.isArray(data.care.log) ? data.care.log : []).filter(l => l && /^\d{4}-\d{2}-\d{2}$/.test(l.date) && [0, 1, 2].includes(l.v)) });
     extras.push('joint check');
   }
+
+  if (data && restoreFood(data.food)) extras.push('food');
 
   // Machine settings: added for exercises that have none here
   if (data && data.gear && typeof data.gear === 'object' && !Array.isArray(data.gear)) {

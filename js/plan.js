@@ -62,8 +62,13 @@ function setActivePlan(plan) {
   removeKeysMatching(/^swap_d\d+_e\d+$/);
   if (plan) {
     // A joint to look after can come with the plan; it's kept apart from it, on this phone
-    const { care, ...rest } = plan;
+    const { care, targets, ...rest } = plan;
     if (care && !getCare()) saveCare({ ...care, log: [] });
+    // So can food targets; numbers you set yourself stay
+    if (targets) {
+      const profile = getProfile() || {};
+      localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...profile, proteinG: profile.proteinG || targets.protein || null, kcalG: profile.kcalG || targets.calories || null }));
+    }
     localStorage.setItem(PLAN_KEY, JSON.stringify(rest));
   } else localStorage.removeItem(PLAN_KEY);
   currentDayIdx = 0;

@@ -71,6 +71,7 @@ function updateStats() {
       <button onclick="openQuickSheet()">Low energy? 30 min</button>
       <button onclick="openCardioSheet()">Log cardio</button>
     </div>
+    ${foodCardHtml()}
     ${backupBannerHtml()}`;
 }
 

@@ -227,6 +227,7 @@ function openDialog({ title, message = '', confirmLabel = 'OK', destructive = fa
   dialogAllowEmpty = !!(input && input.allowEmpty);
   dialogMatch = input && input.match ? input.match : null;
   field.autocapitalize = dialogMatch ? 'characters' : 'sentences';
+  field.inputMode = input && input.decimal ? 'decimal' : 'text';
   field.placeholder = input ? input.placeholder || '' : '';
   field.classList.remove('invalid');
   const list = document.getElementById('dialog-choices');

@@ -51,8 +51,9 @@ function nutritionTargets(profile) {
   const maintenance = bmr * (ACTIVITY_LEVELS[profile.activity] || ACTIVITY_LEVELS.desk).factor;
   const goal = GOAL_TYPES[profile.goalType] || GOAL_TYPES.recomp;
   const round = (n, step) => Math.round(n / step) * step;
-  const calories = round(maintenance * goal.calories, 50);
-  const protein = round(weight * goal.proteinPerKg, 5);
+  // Your own numbers win over the worked-out ones
+  const calories = profile.kcalG > 0 ? profile.kcalG : round(maintenance * goal.calories, 50);
+  const protein = profile.proteinG > 0 ? profile.proteinG : round(weight * goal.proteinPerKg, 5);
   const fat = round(weight * 0.9, 5);
   const carbs = Math.max(0, round((calories - protein * 4 - fat * 9) / 4, 5));
   return { maintenance: round(maintenance, 50), calories, protein, fat, carbs };
@@ -66,6 +67,8 @@ function fillProfileForm() {
   document.getElementById('pf-height').value = p.heightCm || '';
   document.getElementById('pf-weight').value = p.weightKg || '';
   document.getElementById('pf-goal').value = p.goalKg || '';
+  document.getElementById('pf-protein').value = p.proteinG || '';
+  document.getElementById('pf-kcal').value = p.kcalG || '';
   document.getElementById('pf-activity').value = p.activity || 'desk';
   document.getElementById('pf-goaltype').value = p.goalType || 'recomp';
   const strength = p.strength || {};
@@ -106,6 +109,8 @@ function saveProfileForm(silent = false) {
     heightCm: num('pf-height'),
     weightKg: num('pf-weight'),
     goalKg: num('pf-goal'),
+    proteinG: num('pf-protein'),
+    kcalG: num('pf-kcal'),
     activity: document.getElementById('pf-activity').value,
     goalType: document.getElementById('pf-goaltype').value
   };
@@ -116,6 +121,12 @@ function saveProfileForm(silent = false) {
   for (const [field, id] of [['weightKg', 'pf-weight'], ['goalKg', 'pf-goal']]) {
     if (profile[field] && (profile[field] < 25 || profile[field] > 300)) {
       fieldError(document.getElementById(id), 'Weight should be 25–300 kg.');
+      return false;
+    }
+  }
+  for (const [field, id, lo, hi, unit] of [['proteinG', 'pf-protein', 30, 400, 'g'], ['kcalG', 'pf-kcal', 1000, 6000, 'kcal']]) {
+    if (profile[field] && (profile[field] < lo || profile[field] > hi)) {
+      fieldError(document.getElementById(id), `${lo}–${hi} ${unit}, or empty for the worked-out one.`);
       return false;
     }
   }

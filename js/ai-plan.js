@@ -206,6 +206,11 @@ function normalizePlan(data) {
   // A joint to look after: { part: 'Knee', side: 'L' } (js/care.js)
   const care = data.care;
   if (care && CARE_PARTS[care.part]) plan.care = { part: care.part, side: ['L', 'R'].includes(care.side) ? care.side : '' };
+  // Daily food targets the plan was made for: { protein, calories }
+  const food = data.targets;
+  const protein = food ? int(food.protein, 30, 400, 0) : 0;
+  const calories = food ? int(food.calories, 1000, 6000, 0) : 0;
+  if (protein || calories) plan.targets = { ...(protein ? { protein } : {}), ...(calories ? { calories } : {}) };
   // A program already under way (kept through backups)
   const program = data.program;
   if (program && Number.isInteger(program.weeks) && program.weeks >= 1 && program.weeks <= 52 && /^\d{4}-\d{2}-\d{2}$/.test(program.startDate || '')) {

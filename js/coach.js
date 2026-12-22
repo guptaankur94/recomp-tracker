@@ -365,6 +365,8 @@ function aiCoachPrompt(history = getHistory(), now = Date.now()) {
   if (body.length) lines.push(`Measurements: ${body.map(m => `${m.dateStr} ${MEASURES.filter(x => m[x.key]).map(x => `${x.label.toLowerCase()} ${m[x.key]} ${x.unit}`).join(', ')}`).join('; ')}.`);
   const t = profile.sex ? nutritionTargets(profile) : null;
   if (t) lines.push(`Current targets: ${t.calories} kcal, ${t.protein} g protein a day.`);
+  const eaten = foodAverage(7);
+  if (eaten.n) lines.push(`Eaten, 7-day average (${eaten.n} days logged): ${Math.round(eaten.p)} g protein, ${Math.round(eaten.k)} kcal, ${Math.round(eaten.f)} g fat.`);
   const tips = coachTips(history, now);
   if (tips.length) {
     lines.push('');

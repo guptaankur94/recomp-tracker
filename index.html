@@ -37,6 +37,7 @@
   <link rel="stylesheet" href="styles/navigation.css">
   <link rel="stylesheet" href="styles/sheets.css">
   <link rel="stylesheet" href="styles/trainer.css">
+  <link rel="stylesheet" href="styles/food.css">
   <link rel="stylesheet" href="styles/setup-plan.css">
   <link rel="stylesheet" href="styles/motion.css">
 </head>
@@ -86,6 +87,11 @@
       <div class="section-title">Coach</div>
       <div class="section-meta lead">Worked out on this phone from your workouts and weigh-ins. Each tip shows why.</div>
       <div id="coach-list"></div>
+    </div>
+
+    <div class="card" id="food-progress-card">
+      <div class="section-title">Food</div>
+      <div id="food-progress"></div>
     </div>
 
     <div class="card" id="recovery-card" hidden>
@@ -185,6 +191,8 @@
         <label>Height (cm)<input type="number" id="pf-height" inputmode="decimal" placeholder="e.g. 174"></label>
         <label>Weight (kg)<input type="number" id="pf-weight" step="0.1" inputmode="decimal" placeholder="e.g. 70"></label>
         <label>Goal weight (kg)<input type="number" id="pf-goal" step="0.1" inputmode="decimal" placeholder="e.g. 70"></label>
+        <label>Protein a day (g)<input type="number" id="pf-protein" inputmode="numeric" placeholder="Worked out"></label>
+        <label>Calories a day<input type="number" id="pf-kcal" inputmode="numeric" placeholder="Worked out"></label>
         <label class="full">Daily activity
           <select id="pf-activity">
             <option value="desk">Desk job + training</option>
@@ -494,6 +502,51 @@
     </div>
   </div>
 
+  <!-- Food: one day, and everything you can add -->
+  <div class="sheet-overlay" id="food-sheet">
+    <div class="sheet tall" role="dialog" aria-modal="true" aria-labelledby="food-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="food-nav">
+          <button class="icon-btn" onclick="shiftFoodDay(-1)" aria-label="Day before"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <div class="sheet-title" id="food-title">Food today</div>
+          <button class="icon-btn" id="food-next" onclick="shiftFoodDay(1)" aria-label="Day after"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="btn btn-sm food-close" onclick="closeSheet('food-sheet')">Done</button>
+        </div>
+      </div>
+      <div id="food-sum"></div>
+      <div id="food-day"></div>
+      <div id="food-usual"></div>
+      <div class="search-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input type="text" id="food-search" placeholder="Search foods" oninput="searchFoods(this.value)" autocomplete="off" aria-label="Search foods"></div>
+      <div id="food-list"></div>
+    </div>
+  </div>
+
+  <div class="sheet-overlay" id="own-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="own-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="own-title">Add your own food</div>
+        <div class="sheet-sub">From the label. Saved for next time.</div>
+      </div>
+      <div class="form-grid">
+        <label class="full">Name<input type="text" id="own-name" maxlength="60" autocomplete="off" placeholder="e.g. My whey"></label>
+        <label class="full">The numbers are for
+          <select id="own-per"><option value="one">One piece, scoop or portion</option><option value="g">100 g</option></select>
+        </label>
+        <label>Protein, g<input type="text" inputmode="decimal" id="own-p" autocomplete="off"></label>
+        <label>Calories<input type="text" inputmode="decimal" id="own-k" autocomplete="off" placeholder="Optional"></label>
+        <label>Fat, g<input type="text" inputmode="decimal" id="own-f" autocomplete="off" placeholder="Optional"></label>
+        <label>Carbs, g<input type="text" inputmode="decimal" id="own-c" autocomplete="off" placeholder="Optional"></label>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn btn-primary" onclick="saveOwnFood()">Save</button>
+        <button class="btn btn-danger" id="own-delete" onclick="deleteOwnFood()" hidden>Delete</button>
+        <button class="btn btn-plain" onclick="closeSheet('own-sheet')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Quick workout: today's 3 key exercises -->
   <div class="sheet-overlay" id="quick-sheet">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="quick-title">
@@ -740,11 +793,12 @@
 
   <script>
     // Shown in Settings and compared by the update check; bump with every change
-    const APP_VERSION = '2026.12.22b';
+    const APP_VERSION = '2026.12.22c';
   </script>
   <script src="js/data/default-plan.js"></script>
   <script src="js/data/exercises.js"></script>
   <script src="js/data/plans.js"></script>
+  <script src="js/data/foods.js"></script>
   <script src="js/state.js"></script>
   <script src="js/helpers.js"></script>
   <script src="js/preferences.js"></script>
@@ -761,6 +815,7 @@
   <script src="js/gear.js"></script>
   <script src="js/sides.js"></script>
   <script src="js/care.js"></script>
+  <script src="js/food.js"></script>
   <script src="js/drag.js"></script>
   <script src="js/warmup-editor.js"></script>
   <script src="js/cardio.js"></script>
