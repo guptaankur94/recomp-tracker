@@ -126,6 +126,9 @@ function noteLadder(name, step) {
 // No new best in the last 3 sessions, trained in the last 3 weeks, and 3 sessions given to the last change
 function stalledLifts(history = getHistory(), now = Date.now()) {
   const ladder = getLadder();
+  // A new program changes weights, reps and order: three sessions of it before anything counts as stuck
+  const program = getProgram();
+  const started = program ? bwDateMs(program.startDate) : 0;
   const out = [];
   planNames().forEach(name => {
     if (gearFor({ name }).assist) return;
@@ -135,7 +138,8 @@ function stalledLifts(history = getHistory(), now = Date.now()) {
     const before = Math.max(...points.slice(0, -STALL_SESSIONS).map(p => p.v));
     if (Math.max(...recent) > before + 0.05) return;
     const l = ladder[name];
-    const since = l ? points.filter(p => p.t > l.at).length : STALL_SESSIONS;
+    const from = Math.max(l ? l.at : 0, started);
+    const since = from ? points.filter(p => p.t >= from).length : STALL_SESSIONS;
     out.push({ name, before, recent, weighted, waiting: since < STALL_SESSIONS, falling: recent[2] < before * 0.95 });
   });
   return out;

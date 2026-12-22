@@ -141,6 +141,44 @@ const PLAN = {
   const backup = await page.evaluate(() => JSON.parse(buildBackupJson()).gear);
   ok(backup['Leg Press'].step === 10, '5 in the backup');
 
+  // 6. Too heavy for the rep range: the weight comes down until the reps are there
+  s = await sug('Barbell Bench Press', { weight: 50, reps: 4 }, { repTarget: '8–10 reps' });
+  ok(s.w < 50 && s.w >= 40 && s.r === 8 && /under the reps/.test(s.why || ''), `6 four reps where 8–10 is the aim: ${s.w} kg × ${s.r}`);
+  s = await sug('Barbell Bench Press', { weight: 50, reps: 7 }, { repTarget: '8–10 reps' });
+  ok(s.w === 50, '6 one short: same weight, get the rep');
+  s = await sug('Lat Pulldown', { weight: 10, reps: 6 }, { step: 5 });
+  ok(s.w === 5 || s.w === 10, `6 never below one step (${s.w} kg)`);
+  s = await sug('Assisted Pull-ups', { weight: 30, reps: 4 }, { step: 5 });
+  ok(s.w === 35, `6 assisted: more help (${s.w} kg)`);
+
+  s = await sug('Lat Pulldown', { weight: 30, reps: 6 }, { step: 5 });
+  ok(s.w === 25 && s.r >= 8, `6 on 5 kg steps: one pin down, back in the range (${s.w} kg × ${s.r})`);
+  s = await sug('Lat Pulldown', { weight: 30, reps: 6, all: [{ weight: 30, reps: 8 }, { weight: 30, reps: 6 }] }, { step: 5 });
+  ok(s.w === 30, '6 only the later sets fell short: tiredness, the weight stays');
+  // A plan's own first weight beats the estimate, until you've logged the exercise
+  s = await page.evaluate(() => { const e = normalizePlan({ days: [{ exercises: [{ name: 'Cable Curl', reps: '8–12 reps', start: 17.5 }] }] }).days[0].exercises[0]; return [recommendSet(e), e.start]; });
+  ok(s[0].w === 17.5 && s[1] === 17.5, '6 the plan can say what to try first');
+  // After a change of plan, an old "Day 4" isn't the new one
+  await page.evaluate(() => localStorage.setItem('recomp_history', JSON.stringify([1, 2, 3, 4].map(k => ({ id: Date.now() - (10 - k) * 864e5, dateStr: '', day: `Day ${k}`, title: 'old', exercises: [{ name: k < 3 ? programData[k - 1].exercises[0].name : 'Something Else', day: `Day ${k}`, sets: [{ set: 1, weight: 20, reps: 8 }] }] })))));
+  ok(await next() === 3, `6 days are matched by their exercises, not just the number (day ${await next()})`);
+
+  // 7. Minutes follow your own pace, and a quick workout really fits half an hour
+  const mins = () => page.evaluate(() => [dayMinutes(programData[0]), quickMinutes(0, quickPicks(0))]);
+  await page.evaluate(() => localStorage.setItem('recomp_history', '[]'));
+  const plain = await mins();
+  await page.evaluate(() => localStorage.setItem('recomp_history', JSON.stringify([1, 2, 3, 4, 5, 6].map(k => ({ id: Date.now() - k * 3 * 864e5, dateStr: '', day: 'Day 2', title: 'x', durationSec: 12 * 5 * 60, exercises: [{ name: 'Leg Press', day: 'Day 2', sets: Array.from({ length: 12 }, (_, i) => ({ set: i + 1, weight: 40, reps: 10 })) }] })))));
+  const slow = await mins();
+  ok(slow[0] > plain[0] * 1.3, `7 five minutes a set in your log: the day reads ${slow[0]} min, not ${plain[0]}`);
+  ok(slow[1] <= 32, `7 the quick one still fits: ${slow[1]} min`);
+  await page.evaluate(() => { clearDayDraft(0); startQuick(0); }); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => quickOn(0).picks.every(i => getAllExercisesForDay(0)[i].sets === 2) && programData[0].exercises[0].sets === 3), '7 by doing two sets each; the plan keeps three');
+  await page.evaluate(() => endQuick());
+  ok(await page.evaluate(() => getAllExercisesForDay(0)[0].sets) === 3, '7 the full one brings the third back');
+
+  // 8. A plan can start its exercises on fresh warm-ups; others keep theirs
+  await page.evaluate(p => { localStorage.setItem('recomp_warmups', JSON.stringify({ 'Leg Press': [{ kg: 30, reps: 20 }], Other: [{ kg: 5, reps: 5 }] })); setActivePlan(normalizePlan({ ...p, freshWarmups: true })); }, PLAN);
+  ok(await page.evaluate(() => Object.keys(getWarmups()).join() === 'Other' && !getCustomPlan().freshWarmups), '8 fresh warm-ups for the plan only');
+
   ok(y0 > 0 && await sideScroll(page) === 0, 'nothing pokes out sideways');
   ok(page.errors.length === 0, 'no errors or native pop-ups ' + page.errors.join(' | '));
   await browser.close();

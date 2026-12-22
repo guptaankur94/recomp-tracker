@@ -244,7 +244,7 @@ function suggestFor(ex, last, exIdx, s, dayIdx = currentDayIdx) {
   if (!sug) sug = suggestSet(ex, prev, side);
   if (!sug || sug.today) return sug;
   // A first try that loads the joint you look after: about 30% under the estimate. Going up is quick; flaring it isn't.
-  if (sug.rec && !sug.rec.empty && !sug.rec.own && careLoads(ex)) {
+  if (sug.rec && !sug.rec.empty && !sug.rec.own && !sug.rec.planned && careLoads(ex)) {
     const w = toStep(sug.w * 0.7, ex);
     const rec = { ...sug.rec, w, why: `a careful start for your ${careName()}` };
     return { w, r: sug.r, rec };

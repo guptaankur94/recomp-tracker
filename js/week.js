@@ -79,6 +79,15 @@ function weekMessage(history = getHistory()) {
   return { title, sub };
 }
 
+/* The plan day a saved workout was, or -1. Days are numbered in every plan, so the number alone isn't enough: after a
+   change of plan an old "Day 4" may be something else. It has to share an exercise with the day too. */
+function sessionPlanDay(s) {
+  const i = programData.findIndex(d => d.day === mainDayLabel(s));
+  if (i < 0) return -1;
+  const names = new Set(programData[i].exercises.flatMap(e => [e.name, e.alt && e.alt.name]));
+  return s.exercises.some(e => names.has(e.name)) ? i : -1;
+}
+
 /* The next day when the plan has its own week rule: core days not done this week, the one trained longest ago
    first (so a missed day comes back before anything repeats), then the days that make it a full week. */
 function nextDayByWeek(history = getHistory()) {
@@ -87,8 +96,8 @@ function nextDayByWeek(history = getHistory()) {
   const last = {};
   history.forEach(s => {
     if (!s.exercises.length) return;
-    const label = mainDayLabel(s);
-    if (labels.includes(label) && !last[label]) last[label] = s.id;
+    const i = sessionPlanDay(s);
+    if (i >= 0 && !last[labels[i]]) last[labels[i]] = s.id;
   });
   const monday = startOfWeek(new Date()).getTime();
   const doneThisWeek = i => (last[labels[i]] || 0) >= monday;
@@ -115,9 +124,18 @@ function quickOn(dayIdx = currentDayIdx) {
   return q && Array.isArray(q.picks) && Date.now() - q.at < QUICK_MS ? q : null;
 }
 
-function saveQuick(dayIdx, picks) {
+function saveQuick(dayIdx, picks, cap = (quickOn(dayIdx) || {}).cap) {
   const q = quickOn(dayIdx);
-  localStorage.setItem(quickKey(dayIdx), JSON.stringify({ at: q ? q.at : Date.now(), picks }));
+  localStorage.setItem(quickKey(dayIdx), JSON.stringify({ at: q ? q.at : Date.now(), picks, ...(cap ? { cap } : {}) }));
+}
+
+// Sets per exercise in a quick workout: all of them if they fit in about half an hour at your pace, else two
+function quickCap(dayIdx, picks) {
+  return dayMinutes({ exercises: picks.map(i => dayAt(dayIdx).exercises[i]) }) > 32 ? 2 : 0;
+}
+
+function capSets(ex, cap) {
+  return cap && ex.sets > cap ? { ...ex, sets: cap, ...(ex.extra ? { extra: 0 } : {}) } : ex;
 }
 
 // A plan exercise left out of today's quick workout (extras you add yourself always show)
@@ -147,7 +165,8 @@ function quickPicks(dayIdx) {
 }
 
 function quickMinutes(dayIdx, picks) {
-  return Math.min(35, dayMinutes({ exercises: picks.map(i => dayAt(dayIdx).exercises[i]) }));
+  const cap = quickCap(dayIdx, picks);
+  return Math.min(35, dayMinutes({ exercises: picks.map(i => capSets(dayAt(dayIdx).exercises[i], cap)) }));
 }
 
 // Exercises already started today stay in, whatever the picks are
@@ -166,7 +185,7 @@ function openQuickSheet() {
     : lastWasQuick ? 'Your last one was quick too. Start with these, then see if you have one more in you.' : '';
   document.getElementById('quick-body').innerHTML = `
     <p class="quick-lead">Low energy is fine. Do the first one, then decide about the next.</p>
-    <ol class="quick-list">${picks.map(i => `<li><b>${escapeHtml(exs[i].name)}</b><span>${escapeHtml(setsText(exs[i]))}</span></li>`).join('')}</ol>
+    <ol class="quick-list">${picks.map(i => `<li><b>${escapeHtml(exs[i].name)}</b><span>${escapeHtml(setsText(capSets(exs[i], quickCap(d, picks))))}</span></li>`).join('')}</ol>
     ${note ? `<p class="quick-note">${note}</p>` : ''}
     <div class="sheet-actions">
       <button class="hero-start" onclick="startQuick(${d})">Start ${quickMinutes(d, picks)}-minute workout</button>
@@ -179,7 +198,9 @@ function openQuickSheet() {
 
 function startQuick(d) {
   closeSheet('quick-sheet');
-  saveQuick(d, [...new Set([...quickPicks(d), ...startedToday(d)])].sort((a, b) => a - b));
+  // (nothing already logged today is cut)
+  const started = startedToday(d);
+  saveQuick(d, [...new Set([...quickPicks(d), ...started])].sort((a, b) => a - b), started.length ? 0 : quickCap(d, quickPicks(d)));
   currentDayIdx = d;
   initNav();
   scrollActiveTab();

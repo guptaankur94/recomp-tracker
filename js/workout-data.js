@@ -585,6 +585,19 @@ function suggestSet(ex, lastSet, side = null) {
       return { w: up, r: range[0] };
     }
   }
+  // Two or more reps under the range: too heavy to build on. Down to what gives the low end of it, then up again
+  // (later sets dropping off after a good first one is normal tiredness: the weight stays)
+  const reached = range && (lastSet.all || []).some(s => Number(s.weight) === Number(lastSet.weight) && Number(s.reps) >= range[0]);
+  if (range && !reached && lastSet.weight > 0 && canStep && lastSet.reps > 0 && lastSet.reps <= range[0] - 2) {
+    const step = stepFor(ex);
+    if (gear.assist) return { w: lastSet.weight + step, r: range[0], why: 'under the reps last time' };
+    const w = Math.max(step, Math.round(lastSet.weight * (1 + lastSet.reps / 30) / (1 + (range[0] + 1) / 30) / step) * step);
+    // On big steps the round number can land where it was: one step down, if that still keeps the reps in the range
+    const lower = lastSet.weight - step;
+    const there = lower > 0 ? Math.floor((lastSet.weight * (1 + lastSet.reps / 30) / lower - 1) * 30) - 1 : 0;
+    if (w >= lastSet.weight && there >= range[0] && there <= range[1] + 1) return { w: lower, r: Math.min(there, range[1]), why: 'under the reps last time: lighter, then build' };
+    if (w < lastSet.weight) return { w, r: range[0], why: 'under the reps last time: lighter, then build' };
+  }
   // It felt easy last time (4+ reps left): the weight was too light, so a step up at the same reps
   if (lastSet.effort && lastSet.effort <= 6 && canStep) {
     return { w: up, r: lastSet.reps, why: 'felt easy last time' };
@@ -871,7 +884,8 @@ function daysDoneThisWeek() {
   const logged = {};
   getHistory().filter(s => s.id >= weekStart).forEach(s => s.exercises.forEach(e => {
     const d = e.day || sessionDayLabels(s)[0];
-    (logged[d] = logged[d] || new Set()).add(e.name);
+    const day = programData.find(x => x.day === d);
+    if (day && day.exercises.some(x => x.name === e.name || (x.alt && x.alt.name === e.name))) (logged[d] = logged[d] || new Set()).add(e.name);
   }));
   const done = new Set();
   programData.forEach(d => {

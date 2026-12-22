@@ -125,7 +125,10 @@ function sideGap(name, history = getHistory()) {
     const sets = withTare(e.sets, tare);
     const l = sideBest(sets, 'L');
     const r = sideBest(sets, 'R');
+    // Bodyweight moves (step-ups): compare the reps
+    const reps = side => Math.max(0, ...sets.filter(x => x.side === side).map(x => Number(x.reps) || 0));
     if (l > 0 && r > 0) rows.push({ l, r });
+    else if (sets.every(x => !(Number(x.weight) > 0)) && reps('L') && reps('R')) rows.push({ l: reps('L'), r: reps('R') });
     if (rows.length === 4) break;
   }
   if (!rows.length) return null;

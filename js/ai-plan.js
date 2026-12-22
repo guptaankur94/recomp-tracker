@@ -158,6 +158,8 @@ function normalizePlan(data) {
     // One of the day's key exercises (a quick workout keeps these), and what the machine is like (js/gear.js)
     if (raw.key === true) ex.key = true;
     Object.assign(ex, cleanGear(raw));
+    // The weight to try first, for an exercise never logged (instead of an estimate)
+    if (raw.start > 0 && raw.start <= 500) ex.start = Math.round(raw.start * 100) / 100;
     // One side at a time, this (weaker) side first; extra = how many more sets it does than the other
     const side = text(raw.sides).charAt(0).toUpperCase();
     if (side === 'L' || side === 'R') {
@@ -206,6 +208,8 @@ function normalizePlan(data) {
   // A joint to look after: { part: 'Knee', side: 'L' } (js/care.js)
   const care = data.care;
   if (care && CARE_PARTS[care.part]) plan.care = { part: care.part, side: ['L', 'R'].includes(care.side) ? care.side : '' };
+  // The plan's own warm-ups replace ones you typed before for its exercises (a clean start)
+  if (data.freshWarmups === true) plan.freshWarmups = true;
   // Daily food targets the plan was made for: { protein, calories }
   const food = data.targets;
   const protein = food ? int(food.protein, 30, 400, 0) : 0;

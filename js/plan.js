@@ -20,7 +20,7 @@ function loadActivePlan() {
 }
 
 // Optional exercise fields kept through copies, edits and backups
-const PLAN_EXTRAS = ['key', 'step', 'tare', 'assist', 'sides', 'extra'];
+const PLAN_EXTRAS = ['key', 'start', 'step', 'tare', 'assist', 'sides', 'extra'];
 
 function planExerciseOut(ex) {
   const out = { name: ex.name, warmup: ex.warmup, sets: ex.sets, reps: ex.repTarget, weight: ex.weightTarget, rest: ex.rest };
@@ -62,7 +62,12 @@ function setActivePlan(plan) {
   removeKeysMatching(/^swap_d\d+_e\d+$/);
   if (plan) {
     // A joint to look after can come with the plan; it's kept apart from it, on this phone
-    const { care, targets, ...rest } = plan;
+    const { care, targets, freshWarmups, ...rest } = plan;
+    if (freshWarmups) {
+      const mine = getWarmups();
+      plan.days.forEach(d => d.exercises.forEach(e => { delete mine[e.name]; }));
+      localStorage.setItem(WARMUPS_KEY, JSON.stringify(mine));
+    }
     if (care && !getCare()) saveCare({ ...care, log: [] });
     // So can food targets; numbers you set yourself stay
     if (targets) {
@@ -100,7 +105,21 @@ function renderPlanSummary() {
 }
 
 /* Plan tab: the active plan, each day, and ways to start a different one */
+// Your own pace: minutes a set takes you, rest and set-up included (the middle of your last 10 real workouts), or null
+function minutesPerSet(history = getHistory()) {
+  const list = history.map(s => ({ n: s.exercises.reduce((n, e) => n + e.sets.length, 0), min: (s.durationSec || 0) / 60 - cardioMinutes(sessionCardio(s)) }))
+    .filter(x => x.n >= 6 && x.min >= 20 && x.min <= 180).slice(0, 10).map(x => x.min / x.n).sort((a, b) => a - b);
+  return list.length >= 5 ? Math.min(7, list[Math.floor(list.length / 2)]) : null;
+}
+
 function dayMinutes(day) {
+  const pace = minutesPerSet();
+  if (pace) {
+    // A superset shares its rest, so its sets go by quicker
+    const paired = i => day.exercises[i] && (day.exercises[i].superset || (day.exercises[i - 1] || {}).superset);
+    const n = day.exercises.reduce((t, ex, i) => { const p = sidePlan(ex); return t + (p ? (p.nLead + p.nOther) * 0.6 : (parseInt(ex.sets, 10) || 3) * (paired(i) ? 0.7 : 1)); }, 0);
+    return Math.max(10, Math.round(n * pace / 5) * 5);
+  }
   const sec = day.exercises.reduce((t, ex) => t + (sidePlan(ex) ? sidePlan(ex).nLead * ((parseInt(ex.rest, 10) || 90) + 100) : (parseInt(ex.sets, 10) || 3) * ((parseInt(ex.rest, 10) || 90) + 40)) + (parseInt(ex.warmup, 10) || 0) * 60, 0);
   return Math.max(10, Math.round(sec / 60 / 5) * 5);
 }

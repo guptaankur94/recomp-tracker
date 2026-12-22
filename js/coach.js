@@ -90,7 +90,8 @@ function plannedSetsByMuscle() {
 }
 
 function volumeTips(history, now) {
-  if (lightWeek()) return [];
+  const program = getProgram();
+  if (lightWeek() || (program && now - bwDateMs(program.startDate) < 14 * DAY_MS)) return [];
   const oldest = history.length ? history[history.length - 1].id : now;
   const recent = history.filter(s => now - s.id < 14 * DAY_MS);
   if (now - oldest < 14 * DAY_MS || recent.length < 3) return [];

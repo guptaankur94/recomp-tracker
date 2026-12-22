@@ -205,6 +205,7 @@ function roundLoad(w, name, equipment) {
 /* { w, r, perHand, why, own } for the bottom of the exercise's rep range, or null (bodyweight exercises, no data) */
 function recommendSet(ex, side = null) {
   if (!ex || !ex.name) return null;
+  if (ex.start > 0 && !getLastPerformance(ex.name, getHistory())) return { w: ex.start, r: (repRange(ex) || [8])[0], per: null, why: 'your plan\'s first weight; adjust after set 1', own: false, planned: true };
   const st = strengthOf(ex.name);
   if (!st) return null;
   const lib = LIBRARY.get(st.name);

@@ -4,6 +4,15 @@
 function updateStats() {
   const hero = document.getElementById('hero');
   if (!hero) return;
+  // During a workout the top panel is the live clock; before, it's the week with one Start button. Checked first:
+  // the week, food and Coach sums below take time, and mid-workout nobody sees them (it made the fold stutter)
+  const clock = workoutClock();
+  hero.classList.toggle('is-live', !!clock);
+  syncHeaderVisibility();
+  if (clock) {
+    hero.innerHTML = livePanelHtml(clock);
+    return;
+  }
   const history = getHistory();
   const coachCount = getProfile() ? coachAlertCount() : 0;
   const profileLink = !getProfile()
@@ -35,14 +44,6 @@ function updateStats() {
     }
   }
 
-  // During a workout the top panel is the live clock; before, it's the week with one Start button
-  const clock = workoutClock();
-  hero.classList.toggle('is-live', !!clock);
-  syncHeaderVisibility();
-  if (clock) {
-    hero.innerHTML = livePanelHtml(clock);
-    return;
-  }
   hero.innerHTML = `
     <div class="hero">
       <div class="hero-ring">
@@ -949,10 +950,14 @@ function foldInPlace(card, oldH, newH) {
   }
   const ease = t => 1 - (1 - t) ** 3;
   card.style.overflow = 'hidden';
-  let start = null;
+  // Time moves by at most 20 ms a frame: when a frame comes late (the redraw just before is heavy), the fold carries
+  // on from where it was instead of jumping ahead to catch up
+  let last = null;
+  let spent = 0;
   const step = now => {
-    if (start === null) start = now;
-    const t = Math.min(1, (now - start) / FOLD_MS);
+    if (last !== null) spent += Math.min(20, now - last);
+    last = now;
+    const t = Math.min(1, spent / FOLD_MS);
     const e = ease(t);
     card.style.height = `${oldH + (newH - oldH) * e}px`;
     placeAt(from + (to - from) * e);
