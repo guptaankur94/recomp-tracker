@@ -22,7 +22,7 @@ function savedSetsFor(name, history) {
   const out = [];
   history.forEach(s => s.exercises.forEach(e => {
     if (e.name !== name) return;
-    e.sets.forEach((x, i) => out.push({ w: Number(x.weight) || 0, r: Number(x.reps) || 0, restBefore: i ? Number(e.sets[i - 1].restSec) || 0 : 0 }));
+    e.sets.forEach((x, i) => out.push({ w: Number(x.weight) || 0, r: Number(x.reps) || 0, ...(x.side ? { side: x.side } : {}), restBefore: i && !x.side ? Number(e.sets[i - 1].restSec) || 0 : 0 }));
   }));
   return out.filter(x => x.r > 0);
 }
@@ -50,7 +50,9 @@ function refreshPrs(dayIdx, exIdx) {
   const ex = getAllExercisesForDay(dayIdx)[exIdx];
   if (!ex) return {};
   const before = savedSetsFor(ex.name, getHistory());
-  const baseline = !before.length;
+  // One side at a time: each side is judged against itself
+  const peers = side => (side ? before.filter(x => x.side === side) : before);
+  const isNew = {};
   const found = {};
   let prevDone = false;
   for (let s = 1; s <= getSetCount(dayIdx, exIdx, ex.sets); s++) {
@@ -61,12 +63,15 @@ function refreshPrs(dayIdx, exIdx) {
       prevDone = false;
       continue;
     }
+    const side = sideOf(dayIdx, exIdx, s, ex);
+    if (isNew[side] === undefined) isNew[side] = !peers(side).length; // its first session sets the baseline
     const set = {
+      ...(side ? { side } : {}),
       w: parseFloat(localStorage.getItem(key('w'))) || 0,
       r: parseInt(localStorage.getItem(key('r')), 10) || 0,
-      restBefore: prevDone ? getSetRest(dayIdx, exIdx, s - 1, ex) : 0
+      restBefore: prevDone && !side ? getSetRest(dayIdx, exIdx, s - 1, ex) : 0
     };
-    const kind = baseline ? null : judgeSet(set, before, gearFor(ex).assist);
+    const kind = isNew[side] ? null : judgeSet(set, peers(side), gearFor(ex).assist);
     if (kind) {
       localStorage.setItem(key('pr'), kind);
       found[s] = kind;

@@ -77,6 +77,7 @@ function renderSettings() {
     <div class="group-label">Training</div>
     <div class="group">
       ${settingsRow({ iconName: ROW_ICONS.plan, color: '#3987e5', title: 'Workout plan', sub: `${escapeHtml(getPlanName())} · ${programData.length} days · ${totalEx} exercises`, onclick: "switchView('plan')" })}
+      ${settingsRow({ iconName: icon('plus', 2.6), color: '#c2454c', title: 'Look after a joint', sub: careSettingSub(), onclick: 'openCareSheet()' })}
     </div>
 
     <div class="group-label">During a workout</div>

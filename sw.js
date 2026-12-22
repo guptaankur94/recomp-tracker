@@ -2,7 +2,7 @@
 // Each request also refreshes the cache in the background. When a newer index.html arrives, every
 // file the app needs is fetched again before open pages are told they can reload, so a reload never
 // mixes old and new files.
-const CACHE = 'recomp-v19';
+const CACHE = 'recomp-v20';
 // Every file the app needs offline. Add new files here.
 const ASSETS = [
   './',
@@ -41,6 +41,8 @@ const ASSETS = [
   './js/workout-tools.js',
   './js/week.js',
   './js/gear.js',
+  './js/sides.js',
+  './js/care.js',
   './js/drag.js',
   './js/warmup-editor.js',
   './js/cardio.js',

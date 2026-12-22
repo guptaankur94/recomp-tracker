@@ -100,7 +100,7 @@ function weeklySetsByMuscle(history, now) {
   const counts = {};
   history.filter(s => now - s.id < 14 * DAY_MS).forEach(s => s.exercises.forEach(e => {
     const m = exerciseMuscle(e.name);
-    if (m) counts[m] = (counts[m] || 0) + e.sets.length / 2;
+    if (m) counts[m] = (counts[m] || 0) + setUnits(e.sets) / 2;
   }));
   return counts;
 }
@@ -345,14 +345,14 @@ function aiCoachPrompt(history = getHistory(), now = Date.now()) {
   lines.push(`Goal: ${goal}${profile.goalKg ? `, target weight ${profile.goalKg} kg` : ''}.${profile.sex ? ` ${profile.sex}` : ''}${profileAge(profile) ? `, ${profileAge(profile)} years` : ''}${profile.heightCm ? `, ${profile.heightCm} cm` : ''}.`);
   const status = programStatus(getProgram(), new Date(now));
   lines.push(`Plan: ${getPlanName()}, ${programData.length} days${status ? `; week ${status.week} of a ${status.weeks}-week program` : ''}.`);
-  programData.forEach(d => lines.push(`- ${d.day} ${d.title}: ${d.exercises.map(e => `${e.name} ${e.sets}×${e.repTarget}`).join('; ')}`));
+  programData.forEach(d => lines.push(`- ${d.day} ${d.title}: ${d.exercises.map(e => `${e.name} ${setsText(e)}`).join('; ')}`));
   lines.push('');
   const recent = history.filter(s => now - s.id < 56 * DAY_MS);
   lines.push(`Last 8 weeks: ${recent.length} workouts.`);
   recent.slice().reverse().forEach(s => {
     const extra = [s.durationSec ? `${Math.round(s.durationSec / 60)} min` : '', s.effort ? `effort ${s.effort}/10` : '', s.calories ? `${s.calories} kcal` : ''].filter(Boolean).join(', ');
     const cardio = sessionCardio(s).map(c => `cardio ${c.when} lifting: ${cardioType(c.type).label} ${c.min} min${c.km ? ` ${c.km} km` : ''}, ${c.intensity}${c.hr ? `, ${c.hr} bpm` : ''}`);
-    lines.push(`${sessionDateStr(s)} ${s.title || s.day}${extra ? ` (${extra})` : ''}: ${[...s.exercises.map(e => `${e.name} ${e.sets.map(x => `${x.weight > 0 ? `${x.weight}kg` : 'BW'}×${x.reps}`).join(', ')}`), ...cardio].join(' | ')}`);
+    lines.push(`${sessionDateStr(s)} ${s.title || s.day}${extra ? ` (${extra})` : ''}: ${[...s.exercises.map(e => `${e.name} ${e.sets.map(x => `${x.side || ''}${x.weight > 0 ? `${x.weight}kg` : 'BW'}×${x.reps}`).join(', ')}`), ...cardio].join(' | ')}`);
   });
   const bw = getBodyweight().filter(e => now - bwDateMs(e.dateStr) < 56 * DAY_MS);
   if (bw.length) {

@@ -44,3 +44,23 @@
 #quick-body .btn-secondary { margin-top: 8px; }
 .gear-check input { color-scheme: dark; }
 .add-row .btn { margin: 0; min-height: 50px; }
+
+/* One side at a time */
+.side-panel { margin-top: 12px; padding: 12px 14px; border-radius: var(--r-lg); background: var(--surface-2); }
+.side-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--t-headline); font-weight: 600; line-height: 1.3; }
+.side-up { display: inline-flex; align-items: center; gap: 3px; font-size: var(--t-footnote); font-weight: 600; color: var(--done); }
+.side-up svg { width: 13px; height: 13px; }
+.side-track { position: relative; height: 8px; margin: 10px 0 2px; border-radius: 999px; background: var(--surface-3); }
+.side-track i { display: block; height: 100%; border-radius: 999px; background: var(--gold); }
+.side-track b { position: absolute; top: -3px; bottom: -3px; left: 90%; width: 2px; border-radius: 1px; background: var(--text); }
+.side-sub { margin-top: 6px; font-size: var(--t-footnote); line-height: 1.45; color: var(--text-2); }
+
+/* Looking after a joint */
+.care-card { margin-bottom: 16px; padding: 16px; border-radius: var(--r-lg); background: var(--surface); }
+.care-title { font-size: var(--t-headline); font-weight: 600; line-height: 1.3; }
+.care-text { margin-top: 6px; font-size: var(--t-footnote); line-height: 1.45; color: var(--text-2); }
+.care-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.care-btns button { min-height: 48px; padding: 0 6px; border: 1.5px solid transparent; border-radius: var(--r-md); background: var(--surface-2); color: var(--text); font-size: var(--t-body); font-weight: 600; }
+.care-btns button[aria-pressed="true"] { border-color: var(--todo); color: var(--todo); }
+#complete-sheet .fin-label { margin-top: 18px; }
+#hero .backup-banner { margin-bottom: 16px; }

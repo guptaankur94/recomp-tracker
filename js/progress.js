@@ -157,14 +157,14 @@ function renderBodyweight() {
 
 /* Exercise charts */
 const METRICS = {
-  top: { label: 'Top Set', unit: 'kg', calc: sets => Math.max(...sets.map(s => s.weight)) },
+  top: { label: 'Top Set', unit: 'kg', calc: sets => Math.max(...trackedSets(sets).map(s => s.weight)) },
   e1rm: {
     label: '1RM', unit: 'kg',
     // Epley estimate from the best set
-    calc: sets => Math.max(...sets.map(s => estOneRepMax(s.weight, s.reps)))
+    calc: sets => Math.max(...trackedSets(sets).map(s => estOneRepMax(s.weight, s.reps)))
   },
   volume: { label: 'Volume', unit: 'kg', calc: sets => sets.reduce((sum, s) => sum + setVolume(s), 0) },
-  reps: { label: 'Reps', unit: 'reps', calc: sets => Math.max(...sets.map(s => s.reps)) },
+  reps: { label: 'Reps', unit: 'reps', calc: sets => Math.max(...trackedSets(sets).map(s => s.reps)) },
   // Average rest chosen between sets; going down at the same load is progress
   rest: { label: 'Rest', unit: '', lowerBetter: true, fmt: v => fmtClock(v), calc: sets => avgRest(sets) || null }
 };

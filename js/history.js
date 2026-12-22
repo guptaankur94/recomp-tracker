@@ -268,11 +268,12 @@ function sessionDetailHtml(session) {
           <span class="detail-ex-name">${escapeHtml(ex.name)}</span>
           <span class="detail-ex-vol">${fmtVolume(ex.sets.reduce((v, s) => v + setVolume(s), 0))}</span>
           ${avgRest(ex.sets) ? `<span class="detail-ex-rest">rest ${fmtClock(avgRest(ex.sets))} avg</span>` : ''}
+          ${ex.pain ? `<span class="detail-ex-felt">${ex.pain === 2 ? 'hurt' : 'sore'}</span>` : ''}
           ${ex.effort ? `<span class="detail-ex-felt">felt ${exEffortLabel(ex.effort).toLowerCase()}</span>` : ''}
         </div>
         ${ex.sets.map((s, i) => `
           <div class="detail-set">
-            <span class="detail-set-num">${i + 1}</span>
+            <span class="detail-set-num">${s.side || ''}${s.side ? ex.sets.slice(0, i + 1).filter(x => x.side === s.side).length : i + 1}</span>
             <span class="detail-set-val">${Number(s.weight) > 0 ? `${fmtNum(Number(s.weight))} kg` : 'BW'} × ${Number(s.reps) || 0}</span>
             ${s.pr ? `<span class="pr-badge" title="${PR_LABELS[s.pr] || 'Personal record'}">PR</span>` : ''}
             <span class="detail-set-rest">${s.restSec ? fmtClock(s.restSec) : ''}</span>

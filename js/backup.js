@@ -13,7 +13,8 @@ function buildBackupJson() {
     warmups: getWarmups(),
     measurements: getMeasurements(),
     notes: getNotes(),
-    gear: getGear()
+    gear: getGear(),
+    care: getCare()
   }, null, 2);
 }
 
@@ -211,6 +212,12 @@ function restoreBackupText(text) {
       localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
       extras.push('exercise notes');
     }
+  }
+
+  // The joint you look after, when this phone has none set
+  if (data && data.care && CARE_PARTS[data.care.part] && !getCare()) {
+    saveCare({ part: data.care.part, side: data.care.side, log: (Array.isArray(data.care.log) ? data.care.log : []).filter(l => l && /^\d{4}-\d{2}-\d{2}$/.test(l.date) && [0, 1, 2].includes(l.v)) });
+    extras.push('joint check');
   }
 
   // Machine settings: added for exercises that have none here

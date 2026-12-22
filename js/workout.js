@@ -333,7 +333,7 @@ async function openDoneMenu(exIdx) {
     const sets = [];
     for (let s = 1; s <= count; s++) {
       const w = parseFloat(localStorage.getItem(setKey(currentDayIdx, exIdx, s, 'w'))) || 0;
-      sets.push({ label: `Set ${s} · ${w > 0 ? `${fmtNum(w)} kg` : 'BW'} × ${localStorage.getItem(setKey(currentDayIdx, exIdx, s, 'r')) || '–'}`, value: s });
+      sets.push({ label: `${setName(exIdx, s)} · ${w > 0 ? `${fmtNum(w)} kg` : 'BW'} × ${localStorage.getItem(setKey(currentDayIdx, exIdx, s, 'r')) || '–'}`, value: s });
     }
     const s = count === 1 ? 1 : await actionSheet('Which set?', ex.name, sets);
     if (s) openSetEdit(exIdx, s);
@@ -348,6 +348,7 @@ function confirmCompleteExercise() {
   document.getElementById('complete-title').textContent = `How hard was ${ex.name}?`;
   document.getElementById('complete-sub').textContent = 'On your last sets: how many more reps could you have done?';
   document.getElementById('complete-body').innerHTML = `
+    ${painRowHtml(ex, completing)}
     <div class="effort ex-effort" role="group" aria-label="Effort">${EX_EFFORT.map(e => `
       <button onclick="rateExercise(${e.value})" aria-label="${e.label}, ${e.hint}"><span class="effort-bars">${[6, 8, 9, 10].map(v => `<span class="${v <= e.value ? 'on' : ''}" style="height:${4 + [6, 8, 9, 10].indexOf(v) * 4}px"></span>`).join('')}</span>${e.label}<i>${e.hint}</i></button>`).join('')}
     </div>
@@ -358,6 +359,7 @@ function rateExercise(value) {
   const exIdx = completing;
   completing = null;
   if (exIdx === null) return;
+  savePainPick(exIdx);
   // Already done: only the rating changes
   if (isClosed(currentDayIdx, exIdx)) {
     if (value) localStorage.setItem(exEffortKey(currentDayIdx, exIdx), String(value));
@@ -510,6 +512,7 @@ function renderWorkout() {
   let html = '';
 
   html += `
+    ${clockRunning ? '' : morningCardHtml()}
     ${restDayCardHtml()}
     <div class="day-header">
       <div>
@@ -619,7 +622,7 @@ function renderWorkout() {
           <span class="preview-num ${doneSets ? 'started' : ''}">${doneSets ? `${doneSets}/${totalSets}` : place}</span>
           <div class="collapsed-text">
             <div class="ex-name">${ssTag}${escapeHtml(ex.name)}${ex.swapped ? '<span class="ex-tag">Alt</span>' : ''}</div>
-            <div class="ex-meta">${isNow ? '<span class="now-tag">Logging now</span> · ' : ''}${pair ? `Superset with ${escapeHtml(allExercises[pair.partner].name)} · ` : ''}${totalSets} × ${escapeHtml(ex.repTarget)}${goal ? ` · <span class="preview-goal">goal ${goalLabel(goal)}</span>` : lastTop ? ` · last ${lastTop.weight > 0 ? fmtSetLine(lastTop) : `BW × ${lastTop.reps}`}` : ''}</div>
+            <div class="ex-meta">${isNow ? '<span class="now-tag">Logging now</span> · ' : ''}${pair ? `Superset with ${escapeHtml(allExercises[pair.partner].name)} · ` : ''}${escapeHtml(sidePlan(ex) ? setsText(ex) : `${totalSets} × ${ex.repTarget}`)}${goal ? ` · <span class="preview-goal">goal ${goalLabel(goal)}</span>` : lastTop ? ` · last ${lastTop.weight > 0 ? fmtSetLine(lastTop) : `BW × ${lastTop.reps}`}` : ''}</div>
           </div>
           <span class="chevron">${icon('chevron')}</span>
         </div>`;
@@ -629,12 +632,12 @@ function renderWorkout() {
     const rest = getExerciseRest(currentDayIdx, exIdx, ex);
     const lastBest = last ? last.sets.reduce((a, b) => (b.weight > a.weight || (b.weight === a.weight && b.reps > a.reps)) ? b : a) : null;
     const lastRest = last ? avgRest(last.sets) : 0;
-    const tip = progressionTip(ex, lastSetFor(last, 1), lastRest || rest);
+    const tip = progressionTip(ex, lastFor(ex, last, exIdx, 1), lastRest || rest, last ? suggestFor(ex, last, exIdx, 1) || undefined : undefined);
     // Rest chip: change vs last time (or vs the plan before there is a last time); shorter is progress
     const restRef = lastRest ? roundRest(lastRest) : ex.rest;
     const restDiff = restDelta(rest, restRef);
     const showInfo = infoOpen.has(exStateKey(exIdx));
-    const suggestion1 = suggestSet(ex, lastSetFor(last, 1));
+    const suggestion1 = suggestFor(ex, last, exIdx, 1);
     // Warm-ups and the goal stay on the card whatever the state (they once vanished when the last set was ticked)
     const warmups = warmupSets(ex, exIdx, suggestion1);
     let firstOpenSet = 0;
@@ -652,10 +655,11 @@ function renderWorkout() {
           <button class="icon-btn plain ${showInfo ? 'on' : ''}" onclick="toggleExInfo(${exIdx})" aria-label="Exercise details" aria-expanded="${showInfo}">${icon('infoCircle', 1.8)}</button>
           <button class="icon-btn plain" onclick="openExerciseMenu(${exIdx})" aria-label="${escapeHtml(ex.name)} options: note, superset, later, skip">${icon('more', 2)}</button>
         </div>
-        <div class="ex-meta">${warmups.length ? `${warmups.length} warm-up + ` : ''}${totalSets} × ${escapeHtml(ex.repTarget)} · ${escapeHtml(ex.weightTarget)}</div>
+        <div class="ex-meta">${warmups.length ? `${warmups.length} warm-up + ` : ''}${escapeHtml(sidePlan(ex) ? setsText(ex) : `${totalSets} × ${ex.repTarget}`)} · ${escapeHtml(ex.weightTarget)}</div>
         ${gearLine(ex) ? `<div class="ex-gear">${gearLine(ex)}</div>` : ''}
         ${note ? `<button class="ex-note" onclick="editNote(${exIdx})" aria-label="Note: ${escapeHtml(note)}. Edit">${icon('pencil', 2)}<span>${escapeHtml(note)}</span></button>` : ''}
-        ${goalPanelHtml(ex, last, exIdx)}
+        ${sidePanelHtml(ex, history)}
+        ${sidePlan(ex) && !exerciseGoal(ex) ? '' : goalPanelHtml(ex, last, exIdx)}
         <div class="ex-chips">
           <button class="chip ${restDiff.startsWith('−') ? 'faster' : ''}" onclick="pickRest(${exIdx})" aria-label="Rest ${fmtClock(rest)}, change">${icon('clock', 2)}Rest ${fmtClock(rest)}${restDiff ? `<span class="chip-delta">· ${restDiff}</span>` : ''}</button>
           ${tip ? `<span class="chip tip">${icon('arrowUp', 2.4)}${tip}</span>` : ''}
@@ -675,7 +679,7 @@ function renderWorkout() {
             ${!ex.cue && !last && !ex.otherName && !ex.isCustom ? '<div class="ex-info-row">No details for this exercise yet.</div>' : ''}
           </div>` : ''}
         <div class="set-container">
-        ${warmups.length ? `<div class="sets-label">Working sets<span>${totalSets} × ${escapeHtml(ex.repTarget)}</span></div>` : ''}
+        ${warmups.length ? `<div class="sets-label">Working sets<span>${escapeHtml(sidePlan(ex) ? setsText(ex) : `${totalSets} × ${ex.repTarget}`)}</span></div>` : ''}
     `;
 
     // One coach tip at a time: rest after the first logged set, then drop sets once an exercise is done
@@ -702,10 +706,11 @@ function renderWorkout() {
       const valR = localStorage.getItem(rKey) || '';
       const isDone = localStorage.getItem(setKey(currentDayIdx, exIdx, s, 'done')) === 'true';
       const drops = getDrops(currentDayIdx, exIdx, s);
-      const suggestion = suggestSet(ex, lastSetFor(last, s));
+      const suggestion = suggestFor(ex, last, exIdx, s);
+      const label = setName(exIdx, s, ex);
       const canDelete = totalSets > 1;
       const swipe = canDelete ? `data-swipe="${exIdx},${s}"` : '';
-      const moreBtn = `<button class="set-more-btn" onclick="event.stopPropagation(); openSetMenu(${exIdx}, ${s})" aria-label="Set ${s} options">${icon('more', 2)}</button>`;
+      const moreBtn = `<button class="set-more-btn" onclick="event.stopPropagation(); openSetMenu(${exIdx}, ${s})" aria-label="${label} options">${icon('more', 2)}</button>`;
       // Always-visible line under the set: add a drop set, and the rest that follows it
       const setRest = getSetRest(currentDayIdx, exIdx, s, ex);
       // Gold when the set after this rest was a rest record (the rest before a set is what counts)
@@ -721,15 +726,15 @@ function renderWorkout() {
 
       if (isDone) {
         // Committed set: a solid, locked line. Tap to edit.
-        const shownW = parseFloat(valW) > 0 ? fmtNum(parseFloat(valW)) : null;
+        const shownW = parseFloat(valW) > 0 ? fmtKg(parseFloat(valW)) : null;
         const prType = localStorage.getItem(setKey(currentDayIdx, exIdx, s, 'pr'));
         html += `
           <div class="set-swipe" ${swipe}>
             <button class="swipe-delete" onclick="deleteSetWithUndo(${exIdx}, ${s})">Delete</button>
-            <div class="set-block completed ${prType ? 'pr' : ''} ${blockId === justCompletedBlock ? 'just-completed' : ''}" id="${blockId}" onclick="openSetEdit(${exIdx}, ${s})" role="button" aria-label="Set ${s}, ${shownW ? `${shownW} kg` : 'bodyweight'} × ${escapeHtml(valR)}. Edit">
+            <div class="set-block completed ${prType ? 'pr' : ''} ${blockId === justCompletedBlock ? 'just-completed' : ''}" id="${blockId}" onclick="openSetEdit(${exIdx}, ${s})" role="button" aria-label="${label}, ${shownW ? `${shownW} kg` : 'bodyweight'} × ${escapeHtml(valR)}. Edit">
               <div class="locked-row">
                 <span class="locked-num">${icon('check', 3)}</span>
-                <span class="locked-set">Set ${s}</span>
+                <span class="locked-set">${label}</span>
                 <span class="locked-val">${shownW ? `${shownW}<span class="locked-unit">kg</span>` : 'BW'}</span>
                 <span class="locked-x">×</span>
                 <span class="locked-val">${escapeHtml(valR || '–')}<span class="locked-unit">reps</span></span>
@@ -752,19 +757,19 @@ function renderWorkout() {
           <button class="swipe-delete" onclick="deleteSetWithUndo(${exIdx}, ${s})">Delete</button>
           <div class="set-block" id="${blockId}">
             <div class="set-row">
-              <span class="set-num">${s}</span>
+              <span class="set-num">${setShort(exIdx, s, ex)}</span>
               <label class="input-group">
-                <input type="text" id="${wKey}" inputmode="none" autocomplete="off" data-pad="w" placeholder="${suggestion ? fmtNum(suggestion.w) : '–'}" value="${escapeHtml(valW)}" onclick="openPad(this)" onkeydown="padKeydown(event)" oninput="saveVal('${wKey}', this.value)" onchange="pulse(this)" aria-label="Set ${s} weight in kg">
+                <input type="text" id="${wKey}" inputmode="none" autocomplete="off" data-pad="w" placeholder="${suggestion ? fmtKg(suggestion.w) : '–'}" value="${escapeHtml(valW)}" onclick="openPad(this)" onkeydown="padKeydown(event)" oninput="saveVal('${wKey}', this.value)" onchange="pulse(this)" aria-label="${label} weight in kg">
                 <span class="unit-label">kg</span>
               </label>
               <label class="input-group">
-                <input type="text" id="${rKey}" inputmode="none" autocomplete="off" data-pad="r" placeholder="${suggestion ? suggestion.r : '–'}" value="${escapeHtml(valR)}" onclick="openPad(this)" onkeydown="padKeydown(event)" oninput="saveVal('${rKey}', this.value)" onchange="pulse(this)" aria-label="Set ${s} reps">
+                <input type="text" id="${rKey}" inputmode="none" autocomplete="off" data-pad="r" placeholder="${suggestion ? suggestion.r : '–'}" value="${escapeHtml(valR)}" onclick="openPad(this)" onkeydown="padKeydown(event)" oninput="saveVal('${rKey}', this.value)" onchange="pulse(this)" aria-label="${label} reps">
                 <span class="unit-label">reps</span>
               </label>
               ${moreBtn}
-              <button class="check-btn ${s === firstOpenSet ? 'next' : ''}" onclick="completeSet(${exIdx}, ${s})" aria-label="Complete set ${s}">${icon('check', 2.6)}</button>
+              <button class="check-btn ${s === firstOpenSet ? 'next' : ''}" onclick="completeSet(${exIdx}, ${s})" aria-label="Complete ${label.toLowerCase()}">${icon('check', 2.6)}</button>
             </div>
-            ${s === firstOpenSet ? setHintHtml(ex, last, s, suggestion, valW, valR) : ''}
+            ${s === firstOpenSet ? setHintHtml(ex, exIdx, last, s, suggestion, valW, valR) : ''}
             ${drops.map((drop, i) => `
               <div class="drop-row">
                 <span class="drop-label">↳ Drop ${i + 1}</span>
@@ -793,7 +798,7 @@ function renderWorkout() {
           <div class="ex-complete" id="complete-${exIdx}">
             <div class="ex-complete-text"><b>All ${totalSets} sets done</b><span>Call it, or push one more?</span></div>
             <div class="ex-complete-actions">
-              <button class="btn btn-secondary" id="add-set-${exIdx}" onclick="addSet(${exIdx})">+ 1 more set</button>
+              <button class="btn btn-secondary" id="add-set-${exIdx}" onclick="addSet(${exIdx})">+ 1 more ${sidePlan(ex) ? `${sideName(sidePlan(ex).lead).toLowerCase()} ` : ''}set</button>
               <button class="ex-complete-btn" onclick="askCompleteExercise(${exIdx})">${icon('check', 3)}Exercise complete</button>
             </div>
           </div>`
@@ -1016,7 +1021,7 @@ function restControlHtml(ex, exIdx, s, setRest, restPr) {
 async function restTakenInfo(exIdx, s) {
   const ex = getAllExercisesForDay(currentDayIdx)[exIdx];
   const taken = getSetRest(currentDayIdx, exIdx, s, ex);
-  const lastSet = lastSetFor(getLastPerformance(ex.name, getHistory()), s);
+  const lastSet = lastFor(ex, getLastPerformance(ex.name, getHistory()), exIdx, s);
   const lastRest = lastSet && lastSet.restSec > 0 ? Number(lastSet.restSec) : 0;
   haptic('light');
   const choice = await actionSheet(`Rest after set ${s}`, `${ex.name} · you rested ${fmtClock(taken)}. Pick what you actually took.`, restChoices(ex, taken, lastRest), { grid: true });
@@ -1032,9 +1037,10 @@ async function restTakenInfo(exIdx, s) {
 }
 
 /* The line under the next set: what you did last time, what to try, and that ✓ logs it as shown */
-function setHintHtml(ex, last, s, suggestion, valW, valR) {
-  const prev = lastSetFor(last, s);
-  const fmt = x => `${Number(x.weight) > 0 ? `${fmtNum(Number(x.weight))} kg` : 'BW'} × ${x.reps}`;
+function setHintHtml(ex, exIdx, last, s, suggestion, valW, valR) {
+  const prev = lastFor(ex, last, exIdx, s);
+  const fmt = x => `${Number(x.weight) > 0 ? `${fmtKg(Number(x.weight))} kg` : gearFor(ex).tare ? 'Empty' : 'BW'} × ${x.reps}`;
+  if (!prev && suggestion && suggestion.today) return `<div class="set-hint">Same as your last one: <b>${fmt({ weight: suggestion.w, reps: suggestion.r })}</b>${!valW && !valR ? ' · ✓ logs it' : ''}</div>`;
   if (!prev && suggestion && suggestion.rec) {
     // A starting weight from your other lifts, and why
     return `<div class="set-hint">${last ? 'New set' : 'First time'}: <b>try ${recLabel(suggestion.rec)}</b> · ${escapeHtml(suggestion.rec.why)}</div>`;
@@ -1043,7 +1049,7 @@ function setHintHtml(ex, last, s, suggestion, valW, valR) {
   const differs = suggestion && (suggestion.w !== Number(prev.weight) || suggestion.r !== Number(prev.reps));
   const empty = !valW && !valR;
   const felt = prev.effort ? ` · felt ${exEffortLabel(prev.effort).toLowerCase()}` : '';
-  return `<div class="set-hint">Last time ${fmt(prev)}${felt}${differs ? ` · <b>try ${fmt({ weight: suggestion.w, reps: suggestion.r })}</b>` : ''}${empty && suggestion ? ' · ✓ logs it' : ''}</div>`;
+  return `<div class="set-hint">Last time ${fmt(prev)}${felt}${differs ? ` · <b>try ${fmt({ weight: suggestion.w, reps: suggestion.r })}</b>` : ''}${suggestion && suggestion.why && !(prev.effort && /felt/.test(suggestion.why)) ? ` (${suggestion.why})` : ''}${empty && suggestion ? ' · ✓ logs it' : ''}</div>`;
 }
 
 /* Editing a ticked set: a small sheet; the set stays ticked (and keeps its place) */
@@ -1059,7 +1065,7 @@ function openSetEdit(exIdx, setNum) {
   if (!ex) return;
   setEditing = { exIdx, setNum };
   setEditLabels(false);
-  document.getElementById('set-edit-title').textContent = `Set ${setNum}`;
+  document.getElementById('set-edit-title').textContent = setName(exIdx, setNum);
   document.getElementById('set-edit-sub').textContent = ex.name;
   document.getElementById('set-edit-w').value = localStorage.getItem(setKey(currentDayIdx, exIdx, setNum, 'w')) || '';
   document.getElementById('set-edit-r').value = localStorage.getItem(setKey(currentDayIdx, exIdx, setNum, 'r')) || '';
@@ -1071,7 +1077,7 @@ function openSetEdit(exIdx, setNum) {
 function openWarmupRowEdit(exIdx, i) {
   const ex = getAllExercisesForDay(currentDayIdx)[exIdx];
   if (!ex) return;
-  const suggestion = suggestSet(ex, lastSetFor(getLastPerformance(ex.name, getHistory()), 1));
+  const suggestion = suggestFor(ex, getLastPerformance(ex.name, getHistory()), exIdx, 1);
   const ramp = warmupSets(ex, exIdx, suggestion).map(w => (w.kg > 0 ? { kg: w.kg, reps: w.reps } : { reps: w.reps }));
   if (!ramp[i]) return;
   setEditing = { warmup: true, exIdx, i, ramp, name: ex.name };
@@ -1129,7 +1135,7 @@ async function saveSetEdit() {
   haptic('success');
   anchorOn(`block_d${currentDayIdx}_e${exIdx}_s${setNum}`);
   renderWorkout();
-  showToast(`Set ${setNum} updated`);
+  showToast(`${setName(exIdx, setNum)} updated`);
 }
 
 function untickSetFromEdit() {
@@ -1195,7 +1201,7 @@ async function confirmUnusualWeight(exIdx, setNum, w, check) {
 function completeSet(exIdx, setNum, confirmed = false, switchOk = false) {
   const key = f => setKey(currentDayIdx, exIdx, setNum, f);
   const ex = getAllExercisesForDay(currentDayIdx)[exIdx];
-  const suggestion = suggestSet(ex, lastSetFor(getLastPerformance(ex.name, getHistory()), setNum));
+  const suggestion = suggestFor(ex, getLastPerformance(ex.name, getHistory()), exIdx, setNum);
 
   const wInput = document.getElementById(key('w'));
   const rInput = document.getElementById(key('r'));
@@ -1288,11 +1294,11 @@ function nextSetLabel(exIdx, setNum) {
   const isDone = (e, s) => localStorage.getItem(setKey(currentDayIdx, e, s, 'done')) === 'true';
   const label = (e, s) => {
     const ex = exercises[e];
-    const sug = suggestSet(ex, lastSetFor(getLastPerformance(ex.name, history), s));
+    const sug = suggestFor(ex, getLastPerformance(ex.name, history), e, s);
     const w = parseFloat(localStorage.getItem(setKey(currentDayIdx, e, s, 'w'))) || (sug ? sug.w : 0);
     const r = parseInt(localStorage.getItem(setKey(currentDayIdx, e, s, 'r')), 10) || (sug ? sug.r : 0);
     const target = r ? ` · ${w > 0 ? `${fmtNum(w)} kg` : 'BW'} × ${r}` : '';
-    return `Next: ${e === exIdx ? '' : `${ex.name} · `}Set ${s}${target}`;
+    return `Next: ${e === exIdx ? '' : `${ex.name} · `}${setName(e, s, ex)}${target}`;
   };
   // A superset: the pair's sets in turn (A1, B1, A2, B2…)
   const pair = supersetPartner(currentDayIdx, exIdx);
@@ -1336,7 +1342,17 @@ async function openSetMenu(exIdx, setNum) {
     { label: 'Edit warm-up', value: 'warmup' }
   ];
   if (count > 1) choices.push({ label: 'Delete set', value: 'delete', destructive: true });
-  const choice = await actionSheet(`Set ${setNum}`, ex.name, choices);
+  const side = sideOf(currentDayIdx, exIdx, setNum, ex);
+  if (side) choices.splice(-1, 0, { label: `It was the ${sideName(otherSide(side)).toLowerCase()} side`, value: 'side' });
+  const choice = await actionSheet(setName(exIdx, setNum), ex.name, choices);
+  if (choice === 'side') {
+    pinSides(currentDayIdx, exIdx, ex);
+    localStorage.setItem(setKey(currentDayIdx, exIdx, setNum, 'side'), otherSide(side));
+    refreshPrs(currentDayIdx, exIdx);
+    touchDraft();
+    renderWorkout();
+    showToast(`Now ${setName(exIdx, setNum).toLowerCase()}`);
+  }
   if (choice === 'drop') addDrop(exIdx, setNum);
   if (choice === 'undrop') {
     const all = getDrops(currentDayIdx, exIdx, setNum);
@@ -1388,6 +1404,7 @@ function haptic(type) {
 function addSet(exIdx) {
   const allExercises = getAllExercisesForDay(currentDayIdx);
   const currentCount = getSetCount(currentDayIdx, exIdx, allExercises[exIdx].sets);
+  pinSides(currentDayIdx, exIdx, allExercises[exIdx]);
   saveSetCount(currentDayIdx, exIdx, currentCount + 1);
   // The exercise you're adding to is the one you're on now (it would otherwise fold into a preview while
   // another one is open), and the button stays under your finger with the new set just above it
@@ -1402,7 +1419,8 @@ function removeSet(exIdx, setNum) {
   const currentCount = getSetCount(currentDayIdx, exIdx, allExercises[exIdx].sets);
   if (currentCount <= 1) return;
 
-  const fields = ['w', 'r', 'rest', 'restOver', 'done', 'drops', 'rested', 'pr'];
+  pinSides(currentDayIdx, exIdx, allExercises[exIdx]);
+  const fields = ['w', 'r', 'rest', 'restOver', 'done', 'drops', 'rested', 'pr', 'side'];
   const key = (s, f) => setKey(currentDayIdx, exIdx, s, f);
 
   // Shift later sets up one slot
@@ -1426,9 +1444,10 @@ function deleteSetWithUndo(exIdx, setNum) {
   const dayIdx = currentDayIdx;
   const pattern = new RegExp(`^(active_)?d${dayIdx}_e${exIdx}_`);
   const snapshot = Object.keys(localStorage).filter(k => pattern.test(k)).map(k => [k, localStorage.getItem(k)]);
+  const label = setName(exIdx, setNum);
   removeSet(exIdx, setNum);
   haptic('light');
-  showToast(`Set ${setNum} deleted`, {
+  showToast(`${label} deleted`, {
     actionLabel: 'Undo',
     onAction: () => {
       removeKeysMatching(pattern);

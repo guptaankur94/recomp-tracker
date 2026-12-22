@@ -253,9 +253,9 @@ function getAllExercisesForDay(dayIdx) {
   const withSwap = (ex, exIdx, extra) => {
     const alt = ex.alt && typeof ex.alt === 'object' && ex.alt.name ? ex.alt : null;
     const swapped = alt && localStorage.getItem(swapKey(dayIdx, exIdx)) === 'true';
-    return swapped
+    return withSides(swapped
       ? { ...alt, ...extra, swapped: true, otherName: ex.name }
-      : { ...ex, ...extra, swapped: false, otherName: alt ? alt.name : null };
+      : { ...ex, ...extra, swapped: false, otherName: alt ? alt.name : null });
   };
   const base = dayAt(dayIdx).exercises.map((ex, exIdx) => withSwap(ex, exIdx, {}));
   const customs = getCustomExercises(dayIdx).map((ex, j) =>

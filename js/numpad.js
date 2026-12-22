@@ -79,7 +79,7 @@ function renderPad() {
   const key = (label, action, cls = '', aria = label) => `<button class="pad-key ${cls}" data-act="${action}" aria-label="${aria}">${label}</button>`;
   document.getElementById('numpad').innerHTML = `
     <div class="pad-head">
-      <span class="pad-label">${pad.wu !== null ? `Warm-up ${pad.wu + 1}` : `Set ${pad.setNum}`} · <b>${isW ? 'Weight, kg' : 'Reps'}</b></span>
+      <span class="pad-label">${pad.wu !== null ? `Warm-up ${pad.wu + 1}` : setName(pad.exIdx, pad.setNum)} · <b>${isW ? 'Weight, kg' : 'Reps'}</b></span>
       <span class="pad-ex">${ex ? escapeHtml(ex.name) : ''}</span>
       <button class="pad-hide" data-act="hide" aria-label="Hide number pad">${icon('chevron', 2.4)}</button>
     </div>

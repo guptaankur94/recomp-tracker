@@ -42,6 +42,7 @@ async function openApp(browser, url, { profile = { name: 'Test' }, time, reduced
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, reducedMotion });
   const page = await ctx.newPage();
   page.errors = [];
+  page.setDefaultTimeout(6000);
   page.on('pageerror', e => page.errors.push(e.message));
   page.on('dialog', d => { page.errors.push(`native dialog: ${d.message()}`); d.dismiss(); });
   if (time) await page.clock.install({ time: new Date(time) });

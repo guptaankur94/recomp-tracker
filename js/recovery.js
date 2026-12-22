@@ -15,9 +15,9 @@ function muscleFatigue(history = getHistory(), now = Date.now()) {
       const muscle = exerciseMuscle(e.name);
       if (!muscle) return;
       const m = out[muscle] || (out[muscle] = { left: 0, lastAt: 0, sets: 0 });
-      m.left += e.sets.length * weight * 2 ** (-Math.max(0, hours) / RECOVERY_HALF_LIFE_H);
+      m.left += setUnits(e.sets) * weight * 2 ** (-Math.max(0, hours) / RECOVERY_HALF_LIFE_H);
       if (s.id > m.lastAt) { m.lastAt = s.id; m.sets = 0; }
-      if (s.id === m.lastAt) m.sets += e.sets.length;
+      if (s.id === m.lastAt) m.sets += setUnits(e.sets);
     });
     // Leg-heavy cardio: some fatigue, counted in sets
     Object.entries(cardioFatigue(s)).forEach(([muscle, sets]) => {

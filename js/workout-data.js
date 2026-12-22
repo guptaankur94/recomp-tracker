@@ -88,6 +88,8 @@ function clearDayDraft(dayIdx) {
   localStorage.removeItem(`custom_ex_d${dayIdx}`);
   localStorage.removeItem(`active_d${dayIdx}_order`);
   localStorage.removeItem(quickKey(dayIdx));
+  // Next time the day opens on its first exercise, not the one last tapped
+  delete focusChoice[dayIdx];
 }
 
 async function discardDraft() {
@@ -153,7 +155,7 @@ function dropSuggestion(exIdx, setNum) {
 async function addDrop(exIdx, setNum) {
   if (!canDrop(exIdx, setNum)) {
     haptic('error');
-    showToast(localStorage.getItem(setKey(currentDayIdx, exIdx, setNum, 'done')) === 'true' ? `Set ${setNum} has ${MAX_DROPS} drops already, the most.` : `Tick set ${setNum} first: a drop set comes straight after it.`, { type: 'error', duration: 3000 });
+    showToast(localStorage.getItem(setKey(currentDayIdx, exIdx, setNum, 'done')) === 'true' ? `${setName(exIdx, setNum)} has ${MAX_DROPS} drops already, the most.` : `Tick set ${setNum} first: a drop set comes straight after it.`, { type: 'error', duration: 3000 });
     return;
   }
   const ex = getAllExercisesForDay(currentDayIdx)[exIdx];
@@ -165,7 +167,7 @@ async function addDrop(exIdx, setNum) {
   }
   const sug = dropSuggestion(exIdx, setNum);
   dropFor = { exIdx, setNum };
-  document.getElementById('drop-title').textContent = `Drop ${sug.n} · Set ${setNum}`;
+  document.getElementById('drop-title').textContent = `Drop ${sug.n} · ${setName(exIdx, setNum)}`;
   document.getElementById('drop-sub').textContent = `${ex.name} · from ${sug.n === 1 ? `${fmtNum(setWeight(exIdx, setNum))} kg` : 'your last drop'}`;
   document.getElementById('drop-w').value = sug.w > 0 ? String(sug.w) : '';
   document.getElementById('drop-r').value = '';
@@ -231,7 +233,7 @@ function setVolume(set) {
 }
 
 function fmtSetLine(set) {
-  return `${fmtNum(set.weight)} kg × ${set.reps}`;
+  return `${set.side ? `${sideName(set.side)} ` : ''}${fmtKg(set.weight)} kg × ${set.reps}`;
 }
 
 /* Warm-up sets: a short ramp to the working weight before the working sets. They are ticked off, not
@@ -306,7 +308,7 @@ function keepTypedWarmup(exIdx, i) {
   localStorage.removeItem(rKey);
   if (!wText && !rText) return;
   const ex = getAllExercisesForDay(currentDayIdx)[exIdx];
-  const suggestion = suggestSet(ex, lastSetFor(getLastPerformance(ex.name, getHistory()), 1));
+  const suggestion = suggestFor(ex, getLastPerformance(ex.name, getHistory()), exIdx, 1);
   const list = warmupSets(ex, exIdx, suggestion).map(w => (w.kg > 0 ? { kg: w.kg, reps: w.reps } : { reps: w.reps }));
   if (!list[i]) return;
   const kg = wText ? parseFloat(wText) : list[i].kg || 0;
@@ -335,7 +337,7 @@ function toggleWarmup(exIdx, i, switchOk = false) {
   renderWorkout();
   if (done) return;
   const ex = getAllExercisesForDay(currentDayIdx)[exIdx];
-  const suggestion = suggestSet(ex, lastSetFor(getLastPerformance(ex.name, getHistory()), 1));
+  const suggestion = suggestFor(ex, getLastPerformance(ex.name, getHistory()), exIdx, 1);
   const ramp = warmupSets(ex, exIdx, suggestion);
   const nextIdx = ramp.findIndex((_, j) => j > i && localStorage.getItem(warmupKey(currentDayIdx, exIdx, j)) !== 'true');
   if (pref('autoRest')) startRestTimer(60, nextIdx !== -1 ? `Next: warm-up ${nextIdx + 1} · ${ramp[nextIdx].label}` : nextSetLabel(exIdx, 0));
@@ -442,7 +444,10 @@ function getExerciseRest(dayIdx, exIdx, ex) {
 
 function getSetRest(dayIdx, exIdx, setNum, ex) {
   const v = parseInt(localStorage.getItem(setKey(dayIdx, exIdx, setNum, 'rest')), 10);
-  return v > 0 ? v : getExerciseRest(dayIdx, exIdx, ex);
+  if (v > 0) return v;
+  const rest = getExerciseRest(dayIdx, exIdx, ex);
+  // One side at a time: a breather before the other side, the full rest after both
+  return sidePairNext(dayIdx, exIdx, setNum, ex) ? Math.min(SIDE_REST, rest) : rest;
 }
 
 function fmtClock(sec) {
@@ -459,7 +464,9 @@ function roundRest(sec) {
 
 // Average rest chosen across a list of saved sets (sets from before rest was logged are skipped)
 function avgRest(sets) {
-  const rests = (sets || []).map(x => Number(x.restSec)).filter(v => v > 0);
+  // (the breather between the two sides isn't a rest between sets)
+  const full = (sets || []).filter(x => !(x.side && Number(x.restSec) <= SIDE_REST));
+  const rests = full.map(x => Number(x.restSec)).filter(v => v > 0);
   return rests.length ? Math.round(rests.reduce((a, b) => a + b, 0) / rests.length) : 0;
 }
 
@@ -500,10 +507,10 @@ async function pickSetRest(exIdx, setNum) {
   if (localStorage.getItem(setKey(currentDayIdx, exIdx, setNum, 'restOver')) === 'true') return restTakenInfo(exIdx, setNum);
   const ex = getAllExercisesForDay(currentDayIdx)[exIdx];
   const current = getSetRest(currentDayIdx, exIdx, setNum, ex);
-  const lastSet = lastSetFor(getLastPerformance(ex.name, getHistory()), setNum);
+  const lastSet = lastFor(ex, getLastPerformance(ex.name, getHistory()), exIdx, setNum);
   const lastRest = lastSet && lastSet.restSec > 0 ? Number(lastSet.restSec) : 0;
   const live = restIsLive(currentDayIdx, exIdx, setNum);
-  const choice = await actionSheet(`Rest after set ${setNum}`, live ? `${ex.name} · running now: the timer changes too` : ex.name, restChoices(ex, live ? restLengthSec() : current, lastRest), { grid: true });
+  const choice = await actionSheet(`Rest after ${setName(exIdx, setNum).toLowerCase()}`, live ? `${ex.name} · running now: the timer changes too` : ex.name, restChoices(ex, live ? restLengthSec() : current, lastRest), { grid: true });
   if (!choice) return;
   if (live && restIsLive(currentDayIdx, exIdx, setNum)) setRestLength(choice);
   else setSetRest(exIdx, setNum, choice);
@@ -557,10 +564,10 @@ function lastSetFor(last, setNum) {
 
 // What to aim for in a set, based on the same set last time. Used for the placeholders and
 // as the values a set takes when ✓ is tapped with empty fields.
-function suggestSet(ex, lastSet) {
+function suggestSet(ex, lastSet, side = null) {
   // Never done (or a set you didn't do last time): a starting weight worked out from your other lifts
   if (!lastSet) {
-    const rec = recommendSet(ex);
+    const rec = recommendSet(ex, side);
     return rec ? { w: rec.w, r: rec.r, rec } : null;
   }
   const range = repRange(ex);
@@ -586,12 +593,12 @@ function suggestSet(ex, lastSet) {
 }
 
 // At the top of the rep range: add load, or keep it and cut 15 s of rest
-function progressionTip(ex, lastSet, lastRest) {
+function progressionTip(ex, lastSet, lastRest, next = suggestSet(ex, lastSet)) {
   const range = repRange(ex);
+  if (next && /^(held|lighter)/.test(next.why || '')) return '';
   if (!range || !lastSet || !(lastSet.weight > 0 || gearFor(ex).tare) || lastSet.reps < range[1]) return '';
   const cut = lastRest - 15 >= 30 ? ` or cut rest to ${fmtClock(roundRest(lastRest) - 15)}` : '';
   if (isDumbbellExercise(ex) && !gearFor(ex).step) return `Go heavier, slower${cut}`;
-  const next = suggestSet(ex, lastSet);
   return next.w !== lastSet.weight ? `Try ${fmtKg(next.w)} kg${cut}` : `Try ${next.r} reps${cut}`;
 }
 
@@ -649,6 +656,8 @@ function collectDaySets(dayIdx) {
         .filter(d => d.reps > 0);
       if (repsVal > 0 || weightVal > 0 || drops.length > 0) {
         const setObj = { set: s, weight: weightVal, reps: repsVal, restSec: getSetRest(dayIdx, exIdx, s, ex) };
+        const side = sideOf(dayIdx, exIdx, s, ex);
+        if (side) setObj.side = side;
         if (drops.length) setObj.drops = drops;
         const pr = localStorage.getItem(setKey(dayIdx, exIdx, s, 'pr'));
         if (pr && localStorage.getItem(setKey(dayIdx, exIdx, s, 'done')) === 'true') setObj.pr = pr;
@@ -657,7 +666,8 @@ function collectDaySets(dayIdx) {
     }
     // A custom workout stays custom: its exercises never count toward a plan day or the rotation
     const effort = Number(localStorage.getItem(`active_d${dayIdx}_e${exIdx}_effort`)) || 0;
-    if (performedSets.length) logged.push({ name: ex.name, day: isCustomDay(dayIdx) ? dayData.day : (ex.fromDay || dayData.day), sets: performedSets, ...(effort ? { effort } : {}) });
+    const pain = localStorage.getItem(painKey(dayIdx, exIdx));
+    if (performedSets.length) logged.push({ name: ex.name, day: isCustomDay(dayIdx) ? dayData.day : (ex.fromDay || dayData.day), sets: performedSets, ...(effort ? { effort } : {}), ...(pain !== null ? { pain: Number(pain) || 0 } : {}) });
   });
   return logged;
 }
@@ -694,6 +704,7 @@ function saveDayToLog(dayIdx) {
         const offset = Math.max(0, ...target.sets.map(s => s.set));
         ex.sets.forEach((s, i) => target.sets.push({ ...s, set: offset + i + 1 }));
         if (ex.effort) target.effort = ex.effort;
+        if (ex.pain !== undefined) target.pain = Math.max(target.pain || 0, ex.pain);
       } else {
         session.exercises.push(ex);
       }

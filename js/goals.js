@@ -29,7 +29,7 @@ function goalLabel(goal) {
 // Where you are against the goal, from your best set last time: { pct, reached, toGo } (null before the first time)
 function goalProgress(goal, last) {
   if (!goal || !last || !last.sets || !last.sets.length) return null;
-  const best = last.sets.reduce((a, s) => (Number(s.weight) > Number(a.weight) || (Number(s.weight) === Number(a.weight) && Number(s.reps) > Number(a.reps)) ? s : a));
+  const best = trackedSets(last.sets).reduce((a, s) => (Number(s.weight) > Number(a.weight) || (Number(s.weight) === Number(a.weight) && Number(s.reps) > Number(a.reps)) ? s : a));
   const w = Number(best.weight) || 0;
   const r = Number(best.reps) || 0;
   let pct;

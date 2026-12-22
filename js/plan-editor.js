@@ -16,7 +16,7 @@ function exerciseFromTemplate(t) {
   };
   if (t.cue) ex.cue = t.cue;
   if (t.warmup !== undefined) ex.warmup = t.warmup;
-  ['key', 'step', 'tare', 'assist'].forEach(k => { if (t[k] !== undefined) ex[k] = t[k]; });
+  PLAN_EXTRAS.forEach(k => { if (t[k] !== undefined) ex[k] = t[k]; });
   if (t.alt && typeof t.alt === 'object' && t.alt.name) {
     ex.alt = { name: t.alt.name, repTarget: t.alt.repTarget, weightTarget: t.alt.weightTarget, rest: t.alt.rest, sets: t.alt.sets };
     if (t.alt.warmup !== undefined) ex.alt.warmup = t.alt.warmup;
@@ -66,7 +66,7 @@ function editorMove(list, i, delta) {
 }
 
 function exerciseSummary(ex) {
-  return `${ex.warmup ? `${ex.warmup} warm-up + ` : ''}${ex.sets} × ${ex.repTarget} · rest ${fmtClock(ex.rest)}${ex.alt ? ` · alt ${ex.alt.name}` : ''}`;
+  return `${ex.warmup ? `${ex.warmup} warm-up + ` : ''}${setsText(ex)} · rest ${fmtClock(ex.rest)}${ex.alt ? ` · alt ${ex.alt.name}` : ''}`;
 }
 
 function moveButtons(onUp, onDown, first, last) {
@@ -154,7 +154,7 @@ function renderEditor() {
     body.innerHTML = `
       <label class="ed-field">Name<input type="text" value="${escapeHtml(ex.name)}" oninput="${path}.name = this.value; editor.dirty = true"></label>
       <div class="form-grid">
-        <label>Working sets
+        <label>${ex.sides ? `Sets, ${sideName(ex.sides).toLowerCase()} side` : 'Working sets'}
           <select onchange="${path}.sets = +this.value; editor.dirty = true">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option ${n === ex.sets ? 'selected' : ''}>${n}</option>`).join('')}</select>
         </label>
         <label>Reps<input type="text" value="${escapeHtml(ex.repTarget)}" onchange="${path}.repTarget = normalizeReps(this.value); editor.dirty = true"></label>

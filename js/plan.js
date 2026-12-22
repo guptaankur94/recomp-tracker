@@ -19,19 +19,17 @@ function loadActivePlan() {
   if (currentDayIdx > programData.length) currentDayIdx = 0;
 }
 
+// Optional exercise fields kept through copies, edits and backups
+const PLAN_EXTRAS = ['key', 'step', 'tare', 'assist', 'sides', 'extra'];
+
 function planExerciseOut(ex) {
   const out = { name: ex.name, warmup: ex.warmup, sets: ex.sets, reps: ex.repTarget, weight: ex.weightTarget, rest: ex.rest };
   if (out.warmup === undefined) delete out.warmup;
   if (ex.goal) out.goal = ex.goal;
   if (ex.superset) out.superset = true;
   if (ex.cue) out.cue = ex.cue;
-  ['key', 'step', 'tare', 'assist'].forEach(k => { if (ex[k] !== undefined) out[k] = ex[k]; });
+  PLAN_EXTRAS.forEach(k => { if (ex[k] !== undefined) out[k] = ex[k]; });
   return out;
-}
-
-// "3 × 8–10 reps"
-function setsText(ex) {
-  return `${ex.sets} × ${ex.repTarget}`;
 }
 
 // "aim for 5 days, 4 keeps the week"
@@ -62,8 +60,12 @@ function setActivePlan(plan) {
   removeKeysMatching(/^active_d\d+_(meta|quick)$/);
   removeKeysMatching(/^custom_ex_d\d+$/);
   removeKeysMatching(/^swap_d\d+_e\d+$/);
-  if (plan) localStorage.setItem(PLAN_KEY, JSON.stringify(plan));
-  else localStorage.removeItem(PLAN_KEY);
+  if (plan) {
+    // A joint to look after can come with the plan; it's kept apart from it, on this phone
+    const { care, ...rest } = plan;
+    if (care && !getCare()) saveCare({ ...care, log: [] });
+    localStorage.setItem(PLAN_KEY, JSON.stringify(rest));
+  } else localStorage.removeItem(PLAN_KEY);
   currentDayIdx = 0;
   loadActivePlan();
   currentDayIdx = initialDayIdx();
@@ -94,7 +96,7 @@ function renderPlanSummary() {
 
 /* Plan tab: the active plan, each day, and ways to start a different one */
 function dayMinutes(day) {
-  const sec = day.exercises.reduce((t, ex) => t + (parseInt(ex.sets, 10) || 3) * ((parseInt(ex.rest, 10) || 90) + 40) + (parseInt(ex.warmup, 10) || 0) * 60, 0);
+  const sec = day.exercises.reduce((t, ex) => t + (sidePlan(ex) ? sidePlan(ex).nLead * ((parseInt(ex.rest, 10) || 90) + 100) : (parseInt(ex.sets, 10) || 3) * ((parseInt(ex.rest, 10) || 90) + 40)) + (parseInt(ex.warmup, 10) || 0) * 60, 0);
   return Math.max(10, Math.round(sec / 60 / 5) * 5);
 }
 

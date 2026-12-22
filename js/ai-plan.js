@@ -158,6 +158,13 @@ function normalizePlan(data) {
     // One of the day's key exercises (a quick workout keeps these), and what the machine is like (js/gear.js)
     if (raw.key === true) ex.key = true;
     Object.assign(ex, cleanGear(raw));
+    // One side at a time, this (weaker) side first; extra = how many more sets it does than the other
+    const side = text(raw.sides).charAt(0).toUpperCase();
+    if (side === 'L' || side === 'R') {
+      ex.sides = side;
+      if (int(raw.extra, 0, 3, 0) > 0) ex.extra = int(raw.extra, 0, 3, 0);
+      delete ex.superset;
+    }
     const warmup = raw.warmup ?? raw.warmupSets ?? raw.warmups;
     if (warmup !== undefined && warmup !== null && !Number.isNaN(parseInt(warmup, 10))) ex.warmup = int(warmup, 0, 3, 0);
     // The goal for the end of the program: { weight, reps } or text like "60 kg × 8" / "15 reps"
@@ -196,6 +203,9 @@ function normalizePlan(data) {
   // The fewest days that still keep the week (the aim stays every day of the plan)
   const min = data.week && parseInt(data.week.min, 10);
   if (min >= 1 && min <= days.length) plan.week = { min };
+  // A joint to look after: { part: 'Knee', side: 'L' } (js/care.js)
+  const care = data.care;
+  if (care && CARE_PARTS[care.part]) plan.care = { part: care.part, side: ['L', 'R'].includes(care.side) ? care.side : '' };
   // A program already under way (kept through backups)
   const program = data.program;
   if (program && Number.isInteger(program.weeks) && program.weeks >= 1 && program.weeks <= 52 && /^\d{4}-\d{2}-\d{2}$/.test(program.startDate || '')) {

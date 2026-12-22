@@ -152,7 +152,7 @@ function strengthRefs() {
       if (seen.has(e.name)) return;
       const st = strengthOf(e.name);
       if (!st || !found[st.ref]) return;
-      const e1 = strengthE1rm(e.sets, e.effort);
+      const e1 = strengthE1rm(trackedSets(e.sets), e.effort); // the weaker side's, when logged separately
       if (!e1) return;
       seen.add(e.name);
       found[st.ref].push({ v: e1 / st.ratio, from: `your ${e.name}` });
@@ -203,7 +203,7 @@ function roundLoad(w, name, equipment) {
 }
 
 /* { w, r, perHand, why, own } for the bottom of the exercise's rep range, or null (bodyweight exercises, no data) */
-function recommendSet(ex) {
+function recommendSet(ex, side = null) {
   if (!ex || !ex.name) return null;
   const st = strengthOf(ex.name);
   if (!st) return null;
@@ -219,7 +219,7 @@ function recommendSet(ex) {
   }
   // Your own last session of it (a set number you didn't do last time), else the reference
   const last = getLastPerformance(ex.name, strengthCache.history);
-  const ownE1 = last ? strengthE1rm(last.sets, last.effort) : 0;
+  const ownE1 = last ? strengthE1rm(side ? last.sets.filter(x => x.side === side) : last.sets, last.effort) : 0;
   const ref = refs[st.ref];
   if (!ownE1 && !ref) return null;
   const e1 = ownE1 || ref.v * st.ratio;

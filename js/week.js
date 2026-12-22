@@ -91,7 +91,12 @@ function nextDayByWeek(history = getHistory()) {
   const monday = startOfWeek(new Date()).getTime();
   const doneThisWeek = i => (last[labels[i]] || 0) >= monday;
   const longestAgo = (a, b) => (last[labels[a]] || 0) - (last[labels[b]] || 0) || a - b;
-  const all = labels.map((_, i) => i);
+  let all = labels.map((_, i) => i);
+  // A joint that's resting: the days that load it wait, if another day can go
+  if (careRestUntil()) {
+    const calm = all.filter(i => !careDay(i));
+    if (calm.some(i => !doneThisWeek(i))) all = calm;
+  }
   const core = all.filter(i => i < min && !doneThisWeek(i)).sort(longestAgo);
   if (core.length) return core[0];
   const rest = all.filter(i => i >= min && !doneThisWeek(i));

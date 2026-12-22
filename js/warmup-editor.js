@@ -6,7 +6,7 @@ let wuEdit = null;
 function openWarmupEditor(exIdx) {
   const ex = getAllExercisesForDay(currentDayIdx)[exIdx];
   if (!ex) return;
-  const suggestion = suggestSet(ex, lastSetFor(getLastPerformance(ex.name, getHistory()), 1));
+  const suggestion = suggestFor(ex, getLastPerformance(ex.name, getHistory()), exIdx, 1);
   // Start from what's shown now (your own sets, or the automatic ones worked out in kg)
   const rows = warmupSets(ex, exIdx, suggestion).map(w => ({ kg: w.kg > 0 ? String(w.kg) : '', reps: String(w.reps) }));
   wuEdit = { name: ex.name, own: !!customWarmup(ex.name), rows };
