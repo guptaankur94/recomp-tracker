@@ -8,7 +8,7 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const out = path.resolve(process.argv[2] || path.join(root, 'dist-ui-preview'));
 fs.rmSync(out, { recursive: true, force: true });
-for (const p of ['js', 'styles', 'images/icons']) fs.cpSync(path.join(root, p), path.join(out, p), { recursive: true });
+for (const p of ['js', 'styles', 'fonts', 'images/icons']) fs.cpSync(path.join(root, p), path.join(out, p), { recursive: true });
 
 const isolate = `<script>
     /* Try-out copy: its own storage, so the real app's data can't be read or changed from here */

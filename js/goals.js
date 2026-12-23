@@ -104,16 +104,14 @@ function goalPanelHtml(ex, last, exIdx) {
     : `Now ${now} · ${prog.toGo}`;
   return `
     <div class="goal-panel ${prog && prog.reached ? 'reached' : ''}" ${ex.isCustom ? '' : `onclick="editGoal(${exIdx})" role="button"`} aria-label="${label}: ${goalLabel(goal)}. ${sub}${ex.isCustom ? '' : '. Change goal'}">
-      <div class="goal-head">
-        <span class="goal-label">${label}</span>
-        ${status && !status.ended ? `<span class="goal-week">Week ${status.week} of ${status.weeks}</span>` : ''}
-      </div>
-      <div class="goal-row">
+      <div class="goal-main">
         <span class="goal-value">${prog && prog.reached ? icon('check', 3) : ''}${escapeHtml(goalLabel(goal))}</span>
-        ${prog ? `<span class="goal-pct">${pct}%</span>` : ''}
+        <span class="goal-label">${label}</span>
       </div>
-      <div class="goal-track"><div class="goal-fill" style="width:${pct}%"></div></div>
-      <div class="goal-sub">${escapeHtml(sub)}</div>
+      <div class="goal-side">
+        <div class="goal-row"><div class="goal-track"><div class="goal-fill" style="width:${pct}%"></div></div>${prog ? `<span class="goal-pct">${pct}%</span>` : ''}</div>
+        <div class="goal-sub">${escapeHtml(sub)}</div>
+      </div>
     </div>`;
 }
 

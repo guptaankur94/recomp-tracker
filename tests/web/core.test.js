@@ -83,7 +83,7 @@ const { sideScroll } = require('./helpers');
   await page.evaluate(() => closeSummary()); await page.waitForTimeout(300);
 
   // Every tab in every theme: no errors, no sideways scroll
-  for (const t of ['calm-dark', 'calm-light']) {
+  for (const t of ['vivid-dark', 'vivid-light']) {
     await page.evaluate(id => localStorage.setItem('recomp_theme', id), t);
     await page.reload(); await page.waitForTimeout(500);
     for (const v of ['workout', 'plan', 'history', 'progress', 'settings']) {

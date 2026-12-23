@@ -1,16 +1,16 @@
-/* Appearance: Calm Dark (default) and Calm Light, both daisyUI themes defined in ui/app.css. This file remembers the
-   choice and draws the picker in Settings → Appearance. A theme saved by an older version reads as dark. */
+/* Appearance: dark (default) and light, both daisyUI themes defined in ui/app.css. This file remembers the choice and
+   draws the picker in Settings → Appearance. A name saved by an older version reads as light if it says so, else dark. */
 
 const THEME_KEY = 'recomp_theme';
 
 const THEMES = [
-  { id: 'calm-dark', name: 'Dark', tagline: 'Easy on the eyes in the gym', bar: '#0E0F11' },
-  { id: 'calm-light', name: 'Light', tagline: 'For daylight', bar: '#F3F3F0' }
+  { id: 'vivid-dark', name: 'Dark', tagline: 'Easy on the eyes in the gym', bar: '#0B0C0E' },
+  { id: 'vivid-light', name: 'Light', tagline: 'For daylight', bar: '#F3F1EC' }
 ];
 
 function currentThemeId() {
   const id = localStorage.getItem(THEME_KEY);
-  return THEMES.some(t => t.id === id) ? id : 'calm-dark';
+  return /light$/.test(id || '') ? 'vivid-light' : 'vivid-dark';
 }
 
 // Sets the theme on the page (the head script already did this before the first paint) and the browser bar colour

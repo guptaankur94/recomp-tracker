@@ -280,19 +280,20 @@ function renderCoach() {
   const history = getHistory();
   coachShown = { tips: coachTips(history), suggestions: coachSuggestions(history) };
   const { tips, suggestions } = coachShown;
-  // The two that matter most first (warnings, then advice, then good news); the rest behind "Show more"
+  // The one that matters most first (warnings, then advice, then good news); the rest behind "Show more"
   const rank = { warn: 0, info: 1, good: 2 };
   const order = tips.map((t, i) => i).sort((a, b) => (rank[tips[a].tone] ?? 1) - (rank[tips[b].tone] ?? 1) || a - b);
-  const shown = coachExpanded ? order : order.slice(0, 2);
+  const shown = coachExpanded ? order : order.slice(0, 1);
+  const more = order.length - shown.length + (shown.length ? suggestions.length : 0);
   box.innerHTML = `
     ${checkinLineHtml()}
     ${shown.map(i => coachItemHtml(tips[i], i, 'tip')).join('')}
-    ${order.length > 2 ? `<button class="btn btn-ghost cc-more" onclick="coachExpanded = !coachExpanded; renderCoach()" aria-expanded="${coachExpanded}">${coachExpanded ? 'Show fewer' : `Show ${order.length - 2} more tip${order.length - 2 === 1 ? '' : 's'}`}</button>` : ''}
-    ${suggestions.length ? `<div class="cc-group">From your habits</div>${suggestions.map((s, i) => coachItemHtml(s, i, 'suggestion')).join('')}` : ''}
+    ${suggestions.length && (coachExpanded || !shown.length) ? `<div class="cc-group">From your habits</div>${suggestions.map((s, i) => coachItemHtml(s, i, 'suggestion')).join('')}` : ''}
     ${!tips.length && !suggestions.length ? `<div class="cc-empty">${history.length < 5
       ? 'Tips appear after about two weeks of workouts and a few weigh-ins.'
       : 'Nothing to change right now. Keep logging.'}</div>` : ''}
-    ${forecastCheckHtml(history)}
+    ${coachExpanded ? forecastCheckHtml(history) : ''}
+    ${more > 0 || coachExpanded ? `<button class="btn btn-ghost cc-more" onclick="coachExpanded = !coachExpanded; renderCoach()" aria-expanded="${coachExpanded}">${coachExpanded ? 'Show fewer' : `Show ${more} more tip${more === 1 ? '' : 's'}`}</button>` : ''}
     <button class="btn btn-secondary cc-ask" onclick="askAiCoach()">${ROW_ICONS.ai}Ask an AI coach about your training</button>
     <div class="cc-ask-hint">Copies your recent training and the tips above, ready to paste into Claude or ChatGPT.</div>`;
 }

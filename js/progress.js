@@ -202,7 +202,7 @@ function renderLiftCards() {
   const history = getHistory();
   const counts = new Map();
   history.forEach(s => s.exercises.forEach(e => counts.set(e.name, (counts.get(e.name) || 0) + 1)));
-  const top = [...counts.entries()].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name]) => name);
+  const top = [...counts.entries()].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name]) => name);
   const box = document.getElementById('lift-cards');
   document.getElementById('lifts-card').hidden = !top.length;
   if (!top.length) return;
@@ -210,19 +210,43 @@ function renderLiftCards() {
     const rows = exerciseSessions(name, history);
     const usesWeight = rows.some(r => r.ex.sets.some(s => s.weight > 0));
     const vals = rows.map(r => usesWeight ? METRICS.e1rm.calc(r.ex.sets) : METRICS.reps.calc(r.ex.sets));
-    const latest = rows[rows.length - 1].ex.sets.reduce((a, b) => (b.weight > a.weight || (b.weight === a.weight && b.reps > a.reps)) ? b : a);
     const change = vals[vals.length - 1] - vals[0];
-    const lo = Math.min(...vals);
-    const hi = Math.max(...vals);
-    const pts = vals.map((v, i) => `${(i / Math.max(1, vals.length - 1) * 96 + 2).toFixed(1)},${(hi === lo ? 14 : 26 - (v - lo) / (hi - lo) * 22).toFixed(1)}`).join(' ');
+    const now = vals[vals.length - 1];
     return `
-      <button class="lift-card ${name === progressExercise ? 'active' : ''}" onclick="selectProgressExercise(${escapeHtml(JSON.stringify(name))}); document.getElementById('ex-card').scrollIntoView({ behavior: 'smooth', block: 'start' })">
-        <span class="lift-name">${escapeHtml(name)}</span>
-        <svg class="lift-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"/></svg>
-        <span class="lift-val">${latest.weight > 0 ? `${fmtNum(latest.weight)}<small>kg</small> × ${latest.reps}` : `${latest.reps}<small>reps</small>`}</span>
-        <span class="lift-change ${change > 0.05 ? 'up' : ''}">${Math.abs(change) < 0.05 ? 'No change yet' : `${change > 0 ? '↑' : '↓'} ${fmtNum(Math.abs(change))} ${usesWeight ? 'kg est. 1RM' : 'reps'}`}</span>
+      <button class="lift-card ${famClass(FAMILY[exerciseMuscle(name)])} ${name === progressExercise ? 'active' : ''}" onclick="selectProgressExercise(${escapeHtml(JSON.stringify(name))}); jumpTo('ex-card')">
+        <span class="lift-text"><span class="lift-name">${escapeHtml(name)}</span>
+        <span class="lift-change ${change > 0.05 ? 'up' : ''}">${Math.abs(change) < 0.05 ? 'No change yet' : `${change > 0 ? '↑' : '↓'} ${fmtNum(Math.abs(change))} ${usesWeight ? 'kg' : 'reps'}`} · ${rows.length} times</span></span>
+        ${sparkSvg(vals.slice(-12), 76, 30)}
+        <span class="lift-val"><b>${fmtNum(now)}</b><small>${usesWeight ? 'kg' : 'reps'}</small></span>
       </button>`;
   }).join('');
+}
+
+// A tiny trend line: no axis, the last point marked
+function sparkSvg(vals, w = 80, h = 28) {
+  if (vals.length < 2) return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><circle cx="${w - 5}" cy="${h / 2}" r="3"/></svg>`;
+  const lo = Math.min(...vals);
+  const hi = Math.max(...vals);
+  const at = (v, i) => [4 + i / (vals.length - 1) * (w - 9), hi === lo ? h / 2 : h - 5 - (v - lo) / (hi - lo) * (h - 10)].map(n => n.toFixed(1));
+  const pts = vals.map(at);
+  const end = pts[pts.length - 1];
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts.map(p => p.join(',')).join(' ')}"/><circle cx="${end[0]}" cy="${end[1]}" r="3"/></svg>`;
+}
+
+/* The range in four numbers */
+function renderProgressTiles() {
+  const box = document.getElementById('progress-tiles');
+  if (!box) return;
+  const list = getHistory().filter(s => s.id >= rangeStartMs());
+  const st = list.map(sessionStats);
+  const food = getFood();
+  const from = localDateStr(new Date(Math.max(0, rangeStartMs())));
+  const days = Object.keys(food.days).filter(d => d >= from).map(d => foodDay(d, food)).filter(foodDayCounts).map(foodTotals);
+  const tile = (cls, val, label, to) => `<button class="tile ${cls}" onclick="${to}"><b>${val}</b><span>${label}</span></button>`;
+  box.innerHTML = tile('fam-push', list.filter(s => s.exercises.length).length, 'Workouts', "switchView('history')")
+    + tile('fam-pull', st.reduce((n, s) => n + s.sets, 0).toLocaleString('en-US'), 'Sets', "jumpTo('recovery-card')")
+    + tile('fam-gold', st.reduce((n, s) => n + s.prs, 0), 'Records', "jumpTo('ex-card')")
+    + tile('fam-food', days.length ? `${Math.round(days.reduce((n, d) => n + d.p, 0) / days.length)} g` : '–', 'Protein', "jumpTo('food-progress-card')");
 }
 
 function renderExerciseProgress() {
@@ -282,6 +306,7 @@ function renderProgress() {
   document.getElementById('range-seg').innerHTML = Object.entries(RANGES).map(([key, r]) =>
     `<button class="tab seg-btn ${key === progressRange ? 'active' : ''}" onclick="selectRange('${key}')">${r.label}</button>`
   ).join('');
+  renderProgressTiles();
   renderCoach();
   renderRecovery();
   renderFoodProgress();
@@ -295,7 +320,7 @@ function renderProgress() {
 }
 
 /* Jump chips: one per section on screen, so a long Progress page is one tap from anywhere */
-const PROGRESS_SECTIONS = [['coach-card', 'Coach'], ['food-progress-card', 'Food'], ['recovery-card', 'Recovery'], ['cardio-progress-card', 'Cardio'], ['bw-card', 'Weight'], ['body-card', 'Body'], ['lifts-card', 'Lifts'], ['ex-card', 'Exercises']];
+const PROGRESS_SECTIONS = [['coach-card', 'Coach'], ['lifts-card', 'Lifts'], ['ex-card', 'Exercise'], ['bw-card', 'Weight'], ['recovery-card', 'Muscles'], ['food-progress-card', 'Food'], ['cardio-progress-card', 'Cardio'], ['body-card', 'Body']];
 
 function renderJumpChips() {
   const box = document.getElementById('progress-jump');

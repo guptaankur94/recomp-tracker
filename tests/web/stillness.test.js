@@ -34,7 +34,7 @@ const { serve, counter, openApp, seedHistory, launch } = require('./helpers');
   const place = (page, id, y) => page.evaluate(([id, y]) => { const el = document.getElementById(id); window.scrollBy(0, el.getBoundingClientRect().top - y); }, [id, y]);
   const fill = (page, e, s, w, r) => page.evaluate(([e, s, w, r]) => { for (const [f, v] of [['w', w], ['r', r]]) { const i = document.getElementById(setKey(0, e, s, f)); i.value = String(v); saveVal(i.id, i.value); } }, [e, s, w, r]);
 
-  for (const theme of ['calm-dark', 'calm-light']) {
+  for (const theme of ['vivid-dark', 'vivid-light']) {
     const { page, ctx } = await fresh(theme);
     // 0. Warm-ups: ticking one keeps the screen still; tapping a row edits it (kept for next time)
     await page.evaluate(() => document.querySelector('#ex-card-0 .wu-chk').scrollIntoView({ block: 'center' })); await page.evaluate(() => window.scrollBy(0, 40));

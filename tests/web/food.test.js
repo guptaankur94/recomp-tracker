@@ -80,7 +80,7 @@ const { serve, counter, openApp, launch, sideScroll } = require('./helpers');
   await page.tap('.food-same'); await page.waitForTimeout(150);
   ok(await page.evaluate(() => foodDay('2026-12-02').items.length === 5 && Math.round(foodTotals(foodDay('2026-12-02')).p) === 146), '5 "Same as the day before" copies it');
   // Another day
-  await page.tap('[aria-label="Day before"]'); await page.waitForTimeout(100);
+  await page.tap('#food-sheet [aria-label="Day before"]'); await page.waitForTimeout(100);
   ok(await text('#food-title') === 'Yesterday', '5 yesterday can be opened');
   await page.evaluate(() => addFood('banana')); await page.waitForTimeout(100);
   ok(await page.evaluate(() => foodDay('2026-12-01').items.some(i => i.id === 'banana') && !foodDay('2026-12-02').items.some(i => i.id === 'banana')), '5 adding there stays there');

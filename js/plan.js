@@ -158,7 +158,6 @@ function renderPlanView() {
       <div class="plan-hero-meta">${programData.length} day${programData.length === 1 ? '' : 's'} · ${total} exercises · ${schedule ? 'weekly schedule' : 'in order'}</div>
       <div class="plan-hero-week">${weekText().replace(/^a/, 'A')}</div>
       ${schedule ? `<div class="week-strip" aria-label="Weekly schedule">${week}</div>` : ''}
-      <div class="plan-own">${icon('pencil', 2.2)}<span>This plan is yours. Change any day, exercise, set or rest time. Your history is kept.</span></div>
       <button class="btn btn-primary" onclick="openPlanEditor()">Edit Plan</button>
     </div>
     ${programCardHtml()}
@@ -168,18 +167,18 @@ function renderPlanView() {
       const when = weekdaysFor(i, schedule);
       const names = d.exercises.map(e => escapeHtml(e.name));
       return `
-      <div class="card pday" onclick="openPlanEditor({ dayIdx: ${i} })" role="button" aria-label="Edit ${escapeHtml(d.day)} · ${escapeHtml(d.title)}">
+      <div class="card pday ${famClass(planFamily(i))}" onclick="openPlanEditor({ dayIdx: ${i} })" role="button" aria-label="Edit ${escapeHtml(d.day)} · ${escapeHtml(d.title)}">
         <div class="pday-head">
-          <span class="pday-num" style="background:${dayColor(d.day)}">${i + 1}</span>
+          <span class="pday-num">${i + 1}</span>
           <div class="pday-text">
             <div class="pday-title">${escapeHtml(d.title)}</div>
             <div class="pday-meta">${when.length ? `${when.join(', ')} · ` : ''}${d.exercises.length} exercise${d.exercises.length === 1 ? '' : 's'} · ~${dayMinutes(d)} min</div>
           </div>
           <button class="btn btn-secondary btn-inline pday-start" onclick="event.stopPropagation(); startPlanDay(${i})">Start</button>
         </div>
-        <div class="pday-ex">${names.slice(0, 4).join(' · ')}${names.length > 4 ? ` · +${names.length - 4} more` : ''}</div>
-        <div class="pday-edit">${icon('pencil', 2.2)}Edit day</div>
-      </div>`;
+        <div class="pday-ex">${names.join(' · ')}</div>
+        <div class="pday-edit">${icon('pencil', 2.2)}Tap to edit</div>
+              </div>`;
     }).join('')}
     ${programData.length < 7 ? '<button class="btn btn-secondary plan-add-day" onclick="addPlanDay()">+ Add Day</button>' : ''}
 

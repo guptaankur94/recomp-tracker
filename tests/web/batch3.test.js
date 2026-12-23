@@ -74,8 +74,8 @@ function png(w, h, rgb) {
   const pos = await page.evaluate(() => ({ card: document.getElementById('body-card').getBoundingClientRect().top, bar: document.querySelector('.progress-top').getBoundingClientRect().bottom }));
   ok(pos.card >= pos.bar - 2 && pos.card - pos.bar < 40, `3 "Body" scrolls its card to just under the sticky bar (${Math.round(pos.card)} vs ${Math.round(pos.bar)})`);
   const nTips = await page.evaluate(() => coachTips().length);
-  const shown = await page.locator('#coach-list .cc-item').count() - await page.evaluate(() => coachSuggestions().length);
-  ok(nTips <= 2 ? shown === nTips : shown === 2 && await page.isVisible('.cc-more'), `3 Coach shows its top 2 of ${nTips} with "Show more"`);
+  const shown = await page.locator('#coach-list .cc-item').count() - await page.locator('#coach-list .cc-group ~ .cc-item').count();
+  ok(nTips <= 1 ? shown === nTips : shown === 1 && await page.isVisible('.cc-more'), `3 Coach shows the one that matters most of ${nTips}, with "Show more"`);
   if (nTips > 2) {
     await page.click('.cc-more'); await page.waitForTimeout(300);
     ok(await page.locator('#coach-list .cc-item').count() - await page.evaluate(() => coachSuggestions().length) === nTips, '3 "Show more" shows them all');
@@ -109,7 +109,7 @@ function png(w, h, rgb) {
   ok(custom.isCustom && custom.exs.length === 2 && custom.exs[1] === `${names[1]}:2`, '5 mixed workout → one-off with the same exercises and set counts: ' + custom.exs.join(', '));
 
   // 6. Themes
-  for (const t of ['calm-dark', 'calm-light']) {
+  for (const t of ['vivid-dark', 'vivid-light']) {
     await page.evaluate(id => localStorage.setItem('recomp_theme', id), t);
     await page.reload(); await page.waitForTimeout(500);
     for (const v of ['progress', 'history']) {
