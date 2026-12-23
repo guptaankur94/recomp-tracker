@@ -444,3 +444,6 @@ input[type="text"], input[type="number"], input[type="date"], input[type="search
 .card .tabs.segmented { margin: 12px 0 16px; }
 .sheet .effort-row, .sheet .cal-row { padding: 0; background: none; margin: 16px 0; }
 .sheet .effort-row .fin-label { margin-left: 0; }
+
+/* One-line exercises are a row (the plain card rule made them stack) */
+.ex-card.preview, .ex-card.collapsed, .ex-card.skipped { display: flex; flex-direction: row; align-items: center; }
