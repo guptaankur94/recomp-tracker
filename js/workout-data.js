@@ -858,6 +858,7 @@ function openFinishSheet() {
     <div class="fin-actions">
       <button class="btn btn-success btn-xl btn-block finish-btn" onclick="confirmFinish()">${icon('check', 3)}Finish workout</button>
       <button class="btn btn-ghost" onclick="closeSheet('finish-sheet')">Keep training</button>
+      ${byDay.length || cardio.length ? '<button class="btn btn-error btn-soft" onclick="discardWorkout()">Throw this workout away</button>' : ''}
     </div>`;
   openSheet('finish-sheet');
 }

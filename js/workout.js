@@ -142,16 +142,20 @@ function livePanelHtml(clock) {
   const sets = byDay.reduce((n, x) => n + x.n, 0) + saved;
   // Every set on the days trained so far is done: Finish fills in green (until then it stays quiet)
   const cardioMin = cardioMinutes(getCardioDraft());
+  // Started by mistake: nothing logged yet, so the way out is Cancel
+  const empty = !byDay.length && !cardioMin && !saved;
   const ready = byDay.length > 0 && byDay.every(x => { const p = dayProgress(x.d); return p.total > 0 && p.done >= p.total; });
   return `
     <div class="live ${paused ? 'paused' : ''}" role="region" aria-label="Workout in progress">
       <div class="live-row">
         <div class="live-main">
           <div class="live-time" id="session-elapsed">${fmtClock(sessionElapsedSec())}</div>
-          <div class="live-sub">${paused ? 'Paused' : `Workout · ${sets} set${sets === 1 ? '' : 's'}${byDay.length ? ` · ${byDay.length} day${byDay.length === 1 ? '' : 's'}` : ''}${cardioMin ? ` · ${cardioMin} min cardio` : ''}`}</div>
+          <div class="live-sub">${paused ? 'Paused' : `${sets} set${sets === 1 ? '' : 's'}${byDay.length > 1 ? ` · ${byDay.length} days` : ''}${cardioMin ? ` · ${cardioMin} min cardio` : ''}`}</div>
         </div>
+        ${undoButtonHtml()}
         <button class="btn btn-secondary live-pause" onclick="${paused ? 'resumeWorkout()' : 'pauseWorkout()'}">${paused ? 'Resume' : 'Pause'}</button>
-        <button class="live-finish ${ready ? 'ready' : ''}" onclick="openFinishSheet()" aria-label="Finish workout">${ready ? icon('check', 3) : ''}Finish</button>
+        ${empty ? '<button class="live-finish live-cancel" onclick="discardWorkout()" aria-label="Cancel this workout">Cancel</button>'
+        : `<button class="live-finish ${ready ? 'ready' : ''}" onclick="openFinishSheet()" aria-label="Finish workout">${ready ? icon('check', 3) : ''}Finish</button>`}
       </div>
       <div class="live-days">${byDay.map(x => `<button class="live-day" onclick="selectDay(${x.d})">${dayShortLabel(x.d)} · ${x.n} set${x.n === 1 ? '' : 's'}</button>`).join('')}<button class="live-day live-cardio" onclick="openCardioSheet()">+ Cardio</button></div>
     </div>`;

@@ -299,6 +299,9 @@ function openSessionsModal(sessions) {
     const repeat = document.getElementById('modal-repeat-btn');
     repeat.hidden = !session.exercises.length;
     repeat.onclick = () => repeatWorkout(session.id);
+    const edit = document.getElementById('modal-edit-btn');
+    edit.hidden = !session.exercises.length;
+    edit.onclick = () => openSessionEdit(session.id);
   } else {
     document.getElementById('modal-title').innerText = `${sessions.length} Workouts`;
     document.getElementById('modal-date').innerText = when(sessions[0]);
@@ -311,6 +314,7 @@ function openSessionsModal(sessions) {
     `).join('');
     deleteBtn.hidden = true;
     document.getElementById('modal-repeat-btn').hidden = true;
+    document.getElementById('modal-edit-btn').hidden = true;
   }
 
   openSheet('detail-modal');

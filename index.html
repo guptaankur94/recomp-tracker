@@ -39,6 +39,7 @@
       <div class="header-kicker" id="header-kicker"></div>
       <h1 class="header-title" id="header-title">Workout</h1>
     </div>
+    <button class="btn btn-ghost btn-square icon-btn undo-btn" onclick="undoLast()" disabled aria-label="Nothing to undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9"/></svg></button>
     <button class="avatar-btn" id="header-avatar" onclick="switchView('settings')" aria-label="Profile and settings"></button>
   </header>
 
@@ -170,13 +171,15 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="sheet-head">
         <div class="sheet-grabber"></div>
-        <div class="sheet-title" id="modal-title">Session Details</div>
-        <div class="sheet-sub" id="modal-date"></div>
+        <div class="modal-head">
+          <div><div class="sheet-title" id="modal-title">Session Details</div><div class="sheet-sub" id="modal-date"></div></div>
+          <button class="btn tonal" id="modal-edit-btn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Edit</button>
+        </div>
       </div>
       <div id="modal-body"></div>
       <div class="sheet-actions">
         <button class="btn btn-primary" id="modal-repeat-btn" hidden>Repeat this workout</button>
-        <button class="btn btn-error btn-soft" id="modal-delete-action-btn">Delete Workout Session</button>
+        <button class="btn btn-error btn-soft" id="modal-delete-action-btn">Delete workout</button>
         <button class="btn btn-secondary" onclick="closeModal()">Close</button>
       </div>
     </div>
@@ -570,6 +573,35 @@
     </div>
   </div>
 
+  <!-- Correcting a saved workout -->
+  <div class="sheet-overlay" id="edit-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="edit-title">Edit workout</div>
+        <div class="sheet-sub" id="edit-sub"></div>
+      </div>
+      <div id="edit-body"></div>
+      <div class="sheet-actions" id="edit-foot">
+        <button class="btn btn-primary" onclick="saveSessionEdit()">Save changes</button>
+        <button class="btn btn-ghost" onclick="closeSheet('edit-sheet')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Everything you changed, newest first -->
+  <div class="sheet-overlay" id="undo-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="undo-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="undo-title">Recent changes</div>
+        <div class="sheet-sub">Undoing an older one takes back what came after it too. You can always redo.</div>
+      </div>
+      <div id="undo-body"></div>
+      <div class="sheet-actions"><button class="btn btn-ghost" onclick="closeSheet('undo-sheet')">Close</button></div>
+    </div>
+  </div>
+
   <!-- Free workout: which way today -->
   <div class="sheet-overlay" id="free-sheet">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="free-title">
@@ -810,7 +842,7 @@
 
   <script>
     // Shown in Settings and compared by the update check; bump with every change
-    const APP_VERSION = '2026.12.23e';
+    const APP_VERSION = '2026.12.23f';
   </script>
   <script src="js/data/default-plan.js"></script>
   <script src="js/data/exercises.js"></script>
@@ -821,6 +853,7 @@
   <script src="js/preferences.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/undo.js"></script>
   <script src="js/strength.js"></script>
   <script src="js/workout-data.js"></script>
   <script src="js/goals.js"></script>
@@ -845,6 +878,7 @@
   <script src="js/free.js"></script>
   <script src="js/remind.js"></script>
   <script src="js/history.js"></script>
+  <script src="js/edit.js"></script>
   <script src="js/progress.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/body.js"></script>

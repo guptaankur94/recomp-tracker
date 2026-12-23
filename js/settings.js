@@ -83,6 +83,7 @@ function renderSettings() {
     <div class="group-label">Logging</div>
     <div class="group">
       ${settingsRow({ iconName: icon('clock', 2.2), color: '#0a84ff', title: 'Reminders', sub: remindersSub(), onclick: 'openReminders()' })}
+      ${settingsRow({ iconName: icon('undo', 2.2), color: '#0a84ff', title: 'Recent changes', sub: 'Undo or redo what you logged or changed', onclick: 'openUndoSheet()' })}
     </div>
 
     <div class="group-label">During a workout</div>

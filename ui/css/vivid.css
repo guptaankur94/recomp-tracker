@@ -292,3 +292,27 @@ body { padding-left: 14px; padding-right: 14px; }
 .free-pick { justify-content: center; }
 .free-pick:has(b) { justify-content: space-between; text-align: left; font-size: var(--t-caption); }
 .free-pick b { flex: none; display: inline; font-family: var(--font-numbers); }
+
+/* Undo, and correcting a saved workout */
+.app-header .undo-btn { margin-left: auto; }
+.undo-btn { width: 48px; margin: 0; color: var(--text); }
+.undo-btn:disabled { background: none; opacity: 0.35; }
+.live-row .undo-btn { margin-left: auto; }
+.live-row .live-pause, .live-row .live-finish { padding: 0 14px; }
+.live-cancel { background: var(--surface-3); color: var(--text); }
+.undo-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--separator); background: none; color: var(--text); text-align: left; }
+.undo-row.gone b { color: var(--text-2); font-weight: 400; }
+.undo-empty { padding: 20px 0; }
+.edit-ex { margin: 0 0 12px; padding: 6px 12px 4px; border-radius: var(--r-md); background: var(--surface-2); }
+.edit-ex-head { display: flex; align-items: center; justify-content: space-between; margin-right: -8px; }
+.edit-set { display: grid; grid-template-columns: 24px 1fr 1fr 48px; align-items: center; gap: 8px; margin-bottom: 6px; margin-right: -8px; }
+.edit-n { font-size: var(--t-caption); color: var(--text-2); text-align: center; }
+.edit-field { position: relative; display: block; }
+.edit-field input { width: 100%; height: 48px; padding: 0 44px 0 12px; border: 1px solid transparent; border-radius: var(--radius-field); background: var(--surface-3); color: var(--text); font-family: var(--font-numbers); font-size: var(--t-body); font-weight: 700; }
+.edit-field input.invalid { border-color: var(--danger); }
+.edit-field span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: var(--t-caption); color: var(--text-2); pointer-events: none; }
+.edit-ex .free-more { padding: 0 4px; }
+#edit-foot { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); margin: 12px -20px 0; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--separator); }
+.live-row .btn { margin-top: 0; }
+.modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.modal-head .btn { flex: none; width: auto; padding: 0 16px; }

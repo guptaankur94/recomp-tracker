@@ -80,3 +80,5 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 
 // Which day the newest progress photo is from, for the list of what's due
 noteLastPhoto();
+
+showUndoState();

@@ -19,6 +19,7 @@ const ICON_PATHS = {
   dumbbell: '<path d="M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10"/>',
   bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
   run: '<path d="M3 13h4l3-7 4 12 3-7h4"/>',
+  undo: '<path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9"/>',
   more: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3.2"/>'
 };
 
@@ -32,6 +33,7 @@ let toastTimer = null;
 let toastAction = null;
 
 function showToast(message, { type = 'success', actionLabel = null, onAction = null, duration } = {}) {
+  undoToast(message, type);
   const toast = document.getElementById('toast');
   const actionBtn = document.getElementById('toast-action');
   document.getElementById('toast-icon').innerHTML = type === 'pr'
@@ -68,6 +70,8 @@ function openSheet(id) {
   const overlay = document.getElementById(id);
   if (openSheets.includes(overlay)) return;
   overlay.style.display = 'flex';
+  // The one opened last is on top, wherever it is in the page (questions stay above everything)
+  overlay.style.zIndex = overlay.classList.contains('dialog') ? '' : String(1000 + openSheets.length);
   overlay.querySelector('.sheet').scrollTop = 0;
   void overlay.offsetWidth;
   overlay.classList.add('open');
@@ -183,6 +187,7 @@ document.querySelectorAll('.sheet-overlay').forEach(overlay => {
   let startY = null;
   let dy = 0;
   head.addEventListener('pointerdown', e => {
+    if (e.target.closest('button, input, a')) return; // a button in the header is a button, not a handle
     startY = e.clientY;
     dy = 0;
     sheet.classList.add('dragging');

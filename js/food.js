@@ -88,7 +88,7 @@ function itemProtein(item) {
 /* Changing a day */
 function changeFood(dateStr, fn) {
   const food = getFood();
-  const before = JSON.stringify(food);
+  const before = localStorage.getItem(FOOD_KEY);
   const day = { ...foodDay(dateStr, food) };
   day.items = day.items.map(i => ({ ...i }));
   fn(day, food);
@@ -96,7 +96,7 @@ function changeFood(dateStr, fn) {
   else delete food.days[dateStr];
   saveFood(food);
   renderFoodSpots();
-  return () => { localStorage.setItem(FOOD_KEY, before); renderFoodSpots(); };
+  return () => { if (before === null) localStorage.removeItem(FOOD_KEY); else localStorage.setItem(FOOD_KEY, before); renderFoodSpots(); };
 }
 
 function addFood(id, q = null, dateStr = foodDate) {
