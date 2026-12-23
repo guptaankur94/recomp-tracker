@@ -2,13 +2,17 @@
 // Each request also refreshes the cache in the background. When a newer index.html arrives, every
 // file the app needs is fetched again before open pages are told they can reload, so a reload never
 // mixes old and new files.
-const CACHE = 'recomp-v25';
+const CACHE = 'recomp-v26';
 // Every file the app needs offline. Add new files here.
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './styles/app.css',
+  './fonts/CormorantGaramond_600SemiBold.woff2',
+  './fonts/SpaceGrotesk_400Regular.woff2',
+  './fonts/SpaceGrotesk_700Bold.woff2',
+  './fonts/JetBrainsMono_700Bold.woff2',
   './js/data/default-plan.js',
   './js/data/exercises.js',
   './js/data/plans.js',
@@ -38,6 +42,7 @@ const ASSETS = [
   './js/sound.js',
   './js/records.js',
   './js/navigation.js',
+  './js/diary.js',
   './js/history.js',
   './js/progress.js',
   './js/charts.js',

@@ -44,31 +44,51 @@ function updateStats() {
   }
 
   const day = dayAt(currentDayIdx);
-  const n = getAllExercisesForDay(currentDayIdx).length;
+  const exs = getAllExercisesForDay(currentDayIdx);
+  const sets = exs.reduce((k, e, x) => k + getSetCount(currentDayIdx, x, e.sets), 0);
+  const names = exs.map(e => escapeHtml(e.name));
   hero.innerHTML = `
-    <section class="card home-card" aria-label="Next workout">
-      <div class="home-line"><span>${n ? `${n} exercise${n === 1 ? '' : 's'}, about ${dayMinutes({ exercises: getAllExercisesForDay(currentDayIdx) })} min` : 'Add exercises as you go'}</span><span class="muted">${escapeHtml(day.day)}</span></div>
-      <button class="btn btn-primary btn-xl btn-block hero-start" onclick="startWorkout()">Start workout</button>
-      <div class="hero-alt">
-        <button class="btn btn-secondary" onclick="openQuickSheet()">Quick 30 min</button>
-        <button class="btn btn-secondary" onclick="openCardioSheet()">Log cardio</button>
-      </div>
-    </section>
-    ${checkinCardHtml()}
-    <section class="card home-card home-week" aria-label="This week">
-      <div class="home-line"><h2 class="section-title">This week</h2><span class="muted hero-ring-num">${thisWeek}<span> of ${target}</span></span></div>
-      <progress class="progress progress-primary" value="${Math.min(thisWeek, target)}" max="${target}" aria-label="${thisWeek} of ${target} workouts"></progress>
+    <section class="card home-week" aria-label="This week">
+      <div class="home-line"><h2 class="section-title">This week</h2><span class="hero-ring-num"><b>${thisWeek}</b><span> of ${target}</span></span></div>
+      ${weekStripHtml()}
       <div class="hero-heading">${week.title}</div>
       ${week.sub ? `<div class="hero-sub">${week.sub}</div>` : ''}
-      <div class="hero-stats">
-        <div class="hero-stat"><div class="hero-val">${weeksKept(history)}</div><div class="hero-lbl">Weeks kept</div></div>
-        <div class="hero-stat"><div class="hero-val">${history.length}</div><div class="hero-lbl">Workouts</div></div>
-        <button class="hero-stat tappable" onclick="switchView('progress')"><span class="hero-val">${latest ? `${fmtNum(latest.kg)} kg` : '–'}</span><span class="hero-lbl ${trendClass}">${weightLbl}</span></button>
+    </section>
+    ${checkinCardHtml()}
+    <section class="card home-card tint ${famClass(familyOf(exs))}" aria-label="Next workout">
+      <div class="home-day">
+        <span class="ico-tile">${icon('dumbbell', 2.4)}</span>
+        <div><h2 class="section-title">${escapeHtml(day.title)}</h2><div class="muted">${exs.length ? `${exs.length} exercise${exs.length === 1 ? '' : 's'} · ${sets} sets · ~${dayMinutes({ exercises: exs })} min` : 'Add exercises as you go'}</div></div>
       </div>
-      ${profileLink}
+      ${names.length ? `<div class="home-names">${names.slice(0, 3).join(' · ')}${names.length > 3 ? ` · +${names.length - 3}` : ''}</div>` : ''}
+      <button class="btn btn-primary btn-xl btn-block hero-start" onclick="startWorkout()">Start workout</button>
+      <div class="hero-alt">
+        <button class="btn tonal" onclick="openQuickSheet()">${icon('bolt', 2.2)}Quick 30 min</button>
+        <button class="btn tonal fam-cardio" onclick="openCardioSheet()">${icon('run', 2.4)}Cardio</button>
+      </div>
     </section>
     ${foodCardHtml()}
+    ${homeTilesHtml(history, latest, weightLbl, trendClass, bw)}
+    ${profileLink}
     ${backupBannerHtml()}`;
+}
+
+/* Three trends on Home: bodyweight, the lift you train most, and records. Each opens Progress */
+function homeTilesHtml(history, latest, weightLbl, trendClass, bw) {
+  const counts = new Map();
+  history.forEach(s => s.exercises.forEach(e => { if (e.sets.some(x => Number(x.weight) > 0)) counts.set(e.name, (counts.get(e.name) || 0) + 1); }));
+  const lift = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+  const vals = lift ? exerciseSessions(lift[0], history).filter(r => trackedSets(r.ex.sets).length).map(r => METRICS.e1rm.calc(r.ex.sets)) : [];
+  const months = Array.from({ length: 6 }, (_, k) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + k); return localDateStr(d).slice(0, 7); });
+  const prs = months.map(m => history.filter(s => sessionDateStr(s).startsWith(m)).reduce((n, s) => n + sessionStats(s).prs, 0));
+  const tile = (cls, label, val, unit, spark, foot = '') => `<button class="home-tile ${cls}" onclick="switchView('progress')"><span class="home-tile-label">${label}</span><span class="home-tile-val"><b>${val}</b>${unit}</span>${spark}${foot}</button>`;
+  return `
+    <div class="home-tiles">
+      ${tile('fam-body', latest ? 'Weight' : 'Log weight', latest ? fmtNum(latest.kg) : '–', latest ? 'kg' : '', sparkSvg(bw.slice(-10).map(e => e.kg)), latest ? `<span class="home-tile-foot ${trendClass}">${weightLbl}</span>` : '')}
+      ${tile(lift ? famClass(FAMILY[exerciseMuscle(lift[0])]) : 'fam-push', lift ? escapeHtml(lift[0]) : 'Top lift', vals.length ? fmtNum(vals[vals.length - 1]) : '–', vals.length ? 'kg' : '', sparkSvg(vals.slice(-10)), '<span class="home-tile-foot">est. max</span>')}
+      ${tile('fam-gold', 'Records', prs[5], '', sparkSvg(prs), `<span class="home-tile-foot">this month</span>`)}
+    </div>
+    <div class="home-foot">${weeksKept(history)} week${weeksKept(history) === 1 ? '' : 's'} kept · ${history.length} workout${history.length === 1 ? '' : 's'} logged</div>`;
 }
 
 // Today's ticked sets, by day of the plan (unsaved, started today)
@@ -663,7 +683,7 @@ function renderWorkout() {
           <button class="btn btn-ghost btn-square icon-btn plain ${showInfo ? 'on' : ''}" onclick="toggleExInfo(${exIdx})" aria-label="Exercise details" aria-expanded="${showInfo}">${icon('infoCircle', 1.8)}</button>
           <button class="btn btn-ghost btn-square icon-btn plain" onclick="openExerciseMenu(${exIdx})" aria-label="${escapeHtml(ex.name)} options: note, superset, later, skip">${icon('more', 2)}</button>
         </div>
-        <div class="ex-meta">${warmups.length ? `${warmups.length} warm-up + ` : ''}${escapeHtml(sidePlan(ex) ? setsText(ex) : `${totalSets} × ${ex.repTarget}`)} · ${escapeHtml(ex.weightTarget)}</div>
+        <div class="ex-meta">${exerciseMuscle(ex.name) ? `<span class="tag ${famClass(FAMILY[exerciseMuscle(ex.name)])}">${exerciseMuscle(ex.name)}</span>` : ''}${warmups.length ? `${warmups.length} warm-up + ` : ''}${escapeHtml(sidePlan(ex) ? setsText(ex) : `${totalSets} × ${ex.repTarget}`)} · ${escapeHtml(ex.weightTarget)}</div>
         ${gearLine(ex) ? `<div class="ex-gear">${gearLine(ex)}</div>` : ''}
         ${note ? `<button class="ex-note" onclick="editNote(${exIdx})" aria-label="Note: ${escapeHtml(note)}. Edit">${icon('pencil', 2)}<span>${escapeHtml(note)}</span></button>` : ''}
         ${sidePanelHtml(ex, history)}
@@ -750,7 +770,7 @@ function renderWorkout() {
                 <span class="locked-val">${shownW ? `${shownW}<span class="locked-unit">kg</span>` : gearFor(ex).tare ? 'Empty' : 'BW'}</span>
                 <span class="locked-x">×</span>
                 <span class="locked-val">${escapeHtml(valR || '–')}<span class="locked-unit">reps</span></span>
-                ${prType ? `<span class="pr-badge" title="${PR_LABELS[prType] || 'Personal record'}">PR</span>` : ''}
+                ${prType ? `<span class="pr-badge" title="${PR_LABELS[prType] || 'Personal record'}">PR</span>` : setDeltaHtml(ex, lastFor(ex, last, exIdx, s), valW, valR)}
                 ${moreBtn}
               </div>
               ${drops.filter(d => d.r).map((drop, i) => `
@@ -768,6 +788,8 @@ function renderWorkout() {
       if (s !== currentSet) {
         const w = valW || (suggestion ? fmtKg(suggestion.w) : '');
         const r = valR || (suggestion ? suggestion.r : '');
+        const prev = lastFor(ex, last, exIdx, s);
+        const prevShort = prev ? `${Number(prev.weight) > 0 ? `${fmtKg(Number(prev.weight))} × ` : ''}${prev.reps}` : '';
         html += `
         <div class="set-swipe" ${swipe}>
           <button class="swipe-delete" onclick="deleteSetWithUndo(${exIdx}, ${s})">Delete</button>
@@ -775,6 +797,7 @@ function renderWorkout() {
             <div class="locked-row">
               <span class="set-num">${setShort(exIdx, s, ex)}</span>
               <span class="upcoming-val ${valW || valR ? 'typed' : ''}">${r ? `${w && !(isBodyweightExercise(ex) && !Number(w)) ? `${w} kg × ` : ''}${r} reps` : label}</span>
+              ${prevShort ? `<span class="upcoming-last">last ${prevShort}</span>` : ''}
               ${moreBtn}
             </div>
           </div>
@@ -784,13 +807,10 @@ function renderWorkout() {
       }
 
       const stepper = (id, field, text, value, hint, aria) => `
-            <div class="num-row">
-              <label for="${id}">${text}</label>
-              <div class="join num-step">
-                <button class="btn btn-secondary btn-square join-item" onclick="stepSet('${id}', -1)" aria-label="Less ${aria}">${icon('minus', 2.4)}</button>
-                <input class="join-item" type="text" id="${id}" inputmode="none" autocomplete="off" data-pad="${field}" placeholder="${hint}" value="${escapeHtml(value)}" onclick="openPad(this)" onkeydown="padKeydown(event)" oninput="saveVal('${id}', this.value)" onchange="pulse(this)" aria-label="${label} ${field === 'w' ? 'weight in kg' : 'reps'}">
-                <button class="btn btn-secondary btn-square join-item" onclick="stepSet('${id}', 1)" aria-label="More ${aria}">${icon('plus', 2.4)}</button>
-              </div>
+            <div class="set-step">
+              <button class="step-btn" onclick="stepSet('${id}', -1)" aria-label="Less ${aria}">${icon('minus', 2.6)}</button>
+              <span class="step-mid"><input type="text" id="${id}" inputmode="none" autocomplete="off" data-pad="${field}" placeholder="${hint}" value="${escapeHtml(value)}" onclick="openPad(this)" onkeydown="padKeydown(event)" oninput="saveVal('${id}', this.value)" onchange="pulse(this)" aria-label="${label} ${field === 'w' ? 'weight in kg' : 'reps'}"><label for="${id}">${text}</label></span>
+              <button class="step-btn" onclick="stepSet('${id}', 1)" aria-label="More ${aria}">${icon('plus', 2.6)}</button>
             </div>`;
       html += `
         <div class="set-swipe" ${swipe}>
@@ -798,8 +818,10 @@ function renderWorkout() {
           <div class="set-block set-now" id="${blockId}">
             <div class="set-now-head"><span class="set-now-name">${label}</span>${moreBtn}</div>
             ${setHintHtml(ex, exIdx, last, s, suggestion, valW, valR)}
-            ${stepper(wKey, 'w', 'Weight, kg', valW, suggestion ? fmtKg(suggestion.w) : '–', 'weight')}
-            ${stepper(rKey, 'r', /\d\s*(s|sec|secs|seconds)\b/i.test(ex.repTarget || '') ? 'Seconds' : 'Reps', valR, suggestion ? suggestion.r : '–', 'reps')}
+            <div class="set-steps">
+            ${stepper(wKey, 'w', 'kg', valW, suggestion ? fmtKg(suggestion.w) : '–', 'weight')}
+            ${stepper(rKey, 'r', /\d\s*(s|sec|secs|seconds)\b/i.test(ex.repTarget || '') ? 'seconds' : 'reps', valR, suggestion ? suggestion.r : '–', 'reps')}
+            </div>
             <button class="btn btn-primary btn-xl btn-block check-btn next" onclick="completeSet(${exIdx}, ${s})" aria-label="Complete ${label.toLowerCase()}">${icon('check', 2.6)}Log ${label.toLowerCase()}</button>
             ${drops.map((drop, i) => `
               <div class="drop-row">
@@ -1072,6 +1094,17 @@ async function restTakenInfo(exIdx, s) {
 }
 
 /* The line under the next set: what you did last time, what to try, and that ✓ logs it as shown */
+// A ticked set against the same set last time: "+2.5 kg", "+1 rep"
+function setDeltaHtml(ex, prev, w, r) {
+  if (!prev) return '';
+  const dw = Math.round(((parseFloat(w) || 0) - (Number(prev.weight) || 0)) * 100) / 100;
+  const dr = (parseInt(r, 10) || 0) - (Number(prev.reps) || 0);
+  const d = dw || dr;
+  if (!d) return '<span class="set-delta">same</span>';
+  const better = dw && gearFor(ex).assist ? dw < 0 : d > 0;
+  return `<span class="set-delta ${better ? 'up' : ''}">${d > 0 ? '+' : '−'}${dw ? `${fmtKg(Math.abs(dw))} kg` : `${Math.abs(dr)} rep${Math.abs(dr) === 1 ? '' : 's'}`}</span>`;
+}
+
 function setHintHtml(ex, exIdx, last, s, suggestion, valW, valR) {
   const prev = lastFor(ex, last, exIdx, s);
   const fmt = x => `${Number(x.weight) > 0 ? `${fmtKg(Number(x.weight))} kg` : gearFor(ex).tare ? 'Empty' : 'BW'} × ${x.reps}`;

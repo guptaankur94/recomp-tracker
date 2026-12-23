@@ -1,6 +1,6 @@
-/* The calm layer: the last word on every screen. Rules of the look:
-   - surfaces differ by tone, not by borders, shadows or coloured edges; one accent, for the one main action
-   - four text sizes; sentence case; numbers in the same typeface, aligned
+/* The last word on every screen, with vivid.css after it. Rules of the look:
+   - mostly neutral surfaces that differ by tone; one accent, for the one main action
+   - four text sizes; sentence case; numbers in the number typeface
    - everything you tap is at least 48 px (--tap); 16 px between things, 20 px inside cards */
 
 html { font-size: 16px; -webkit-text-size-adjust: 100%; }

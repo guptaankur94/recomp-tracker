@@ -53,21 +53,25 @@ function planMuscles() {
   return MUSCLES.filter(m => programData.some(d => d.exercises.some(e => exerciseMuscle(e.name) === m)));
 }
 
-/* Progress tab: one bar per muscle the plan trains, least recovered first */
+/* Progress tab, one row per muscle the plan trains: sets in the last 7 days against the plan (the bar), and how
+   rested it is (the word) */
 function renderRecovery() {
   const box = document.getElementById('recovery-list');
   if (!box) return;
   const fatigue = muscleFatigue();
-  const rows = planMuscles().map(m => ({ m, f: fatigue[m], pct: recoveryPct(fatigue[m]) })).sort((a, b) => a.pct - b.pct);
+  const plan = plannedSetsByMuscle();
+  const done = {};
+  getHistory().filter(s => Date.now() - s.id < 7 * DAY_MS).forEach(s => s.exercises.forEach(e => { const m = exerciseMuscle(e.name); if (m) done[m] = (done[m] || 0) + setUnits(e.sets); }));
+  const rows = planMuscles().map(m => ({ m, f: fatigue[m], pct: recoveryPct(fatigue[m]), sets: Math.round(done[m] || 0), aim: Math.round(plan[m] || 0) }));
   document.getElementById('recovery-card').hidden = !rows.length;
-  box.innerHTML = rows.map(({ m, f, pct }) => {
+  box.innerHTML = rows.map(({ m, f, pct, sets, aim }) => {
     const st = recoveryState(pct);
     return `
-      <div class="rec-row ${st.key}">
+      <div class="rec-row ${st.key} ${famClass(FAMILY[m])}">
         <span class="rec-name">${m}</span>
-        <span class="rec-bar" role="img" aria-label="${m} ${pct}% recovered, ${st.label}"><span style="width:${pct}%"></span></span>
-        <span class="rec-pct">${pct}%</span>
-        <span class="rec-sub">${st.label}${f && f.lastAt ? ` · ${f.sets} set${f.sets === 1 ? '' : 's'} ${agoLabel(f.lastAt)}` : ' · not trained this week'}</span>
+        <span class="rec-bar" role="img" aria-label="${m}: ${sets} of ${aim} sets"><span style="width:${aim ? Math.min(100, sets / aim * 100) : 0}%"></span></span>
+        <span class="rec-pct"><b>${sets}</b> of ${aim}</span>
+        ${f && f.lastAt ? `<span class="rec-sub">${st.label}${st.key === 'ready' ? '' : ` ${pct}%`} · ${agoLabel(f.lastAt)}</span>` : ''}
       </div>`;
   }).join('');
 }

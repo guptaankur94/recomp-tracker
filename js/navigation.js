@@ -44,22 +44,24 @@ function renderViewContent(viewName) {
 }
 
 function shiftCalendarMonth(delta) {
+  if (calendarMonthOffset + delta > 0) return;
   calendarMonthOffset += delta;
   renderCalendarAndHistory();
 }
 
 let currentView = 'workout';
 
-// Large title per tab; the Workout tab greets you, with the date, and names the workout.
+// Large title per tab; the Workout tab greets you, with the date and the week of your program.
 function updateHeader() {
   const profile = getProfile();
   const goal = getGoalKg();
   const now = new Date();
   const hour = now.getHours();
   const part = hour < 5 ? 'evening' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  const program = programStatus(getProgram());
   const name = profile && profile.name ? profile.name.split(' ')[0] : '';
   const views = {
-    workout: { kicker: `Good ${part}${name ? `, ${name}` : ''} · ${now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}`, title: dayAt(currentDayIdx).title },
+    workout: { kicker: `${now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}${program && !program.ended ? ` · Week ${program.week} of ${program.weeks}` : ''}`, title: `Good ${part}${name ? `, ${name}` : ''}` },
     plan: { kicker: 'Yours to change', title: 'Your Plan' },
     history: { kicker: getPlanName(), title: 'History' },
     progress: { kicker: goal ? `Goal ${fmtNum(goal)} kg` : 'Your trends', title: 'Progress' },

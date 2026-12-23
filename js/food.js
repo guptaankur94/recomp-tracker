@@ -243,7 +243,8 @@ function renderFoodSpots() {
   const card = document.getElementById('food-card');
   if (card) card.outerHTML = foodCardHtml();
   if (openSheets.includes(document.getElementById('food-sheet'))) renderFoodSheet();
-  if (currentView === 'progress') renderFoodProgress();
+  if (currentView === 'progress') { renderFoodProgress(); renderProgressTiles(); }
+  renderDiarySpots();
 }
 
 /* The Food sheet: one day, its foods, and everything you can add */

@@ -67,7 +67,7 @@ const { sideScroll } = require('./helpers');
   ok(!(await page.isVisible('.backup-banner')) && await page.evaluate(() => !document.getElementById('tab-nav-settings').classList.contains('badged')), '7 reminder off: no banner, no badge');
 
   // 8. Settings fits in both themes
-  for (const t of ['calm-dark', 'calm-light']) {
+  for (const t of ['vivid-dark', 'vivid-light']) {
     await page.evaluate(id => localStorage.setItem('recomp_theme', id), t);
     await page.reload(); await page.waitForTimeout(500);
     await page.evaluate(() => switchView('settings')); await page.waitForTimeout(300);

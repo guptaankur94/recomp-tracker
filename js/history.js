@@ -1,12 +1,12 @@
 /* History: calendar, session details, deleting sessions. */
 
-/* One colour per program day (validated categorical slots for the dark surface); a legend names them. */
-const DAY_COLORS = ['#7FA6C9', '#C99A7F', '#7FB894', '#B9AC78', '#BC8FAE', '#8E9BA6', '#A49AC9'];
-
+/* A day of the plan has the colour of its kind (push, pull, legs); a day from an older plan is grey */
 function dayColor(dayLabel) {
-  const m = String(dayLabel).match(/(\d+)/);
-  return m ? DAY_COLORS[(parseInt(m[1], 10) - 1) % DAY_COLORS.length] : 'var(--text-2)';
+  const i = programData.findIndex(d => d.day === dayLabel);
+  return i < 0 ? 'var(--text-2)' : `var(--${planFamily(i)})`;
 }
+
+const sessionFam = s => (s.exercises.length ? famClass(familyOf(s.exercises)) : 'fam-cardio');
 
 function fmtVolume(kg) {
   return kg >= 10000 ? `${fmtNum(kg / 1000)} t` : `${fmtNum(Math.round(kg))} kg`;
@@ -51,7 +51,7 @@ function historySearchHtml(history, query) {
     }).join('');
     rows.push(`
       <div class="history-card" onclick="openSessionModal(${s.id})">
-        <span class="day-dots">${sessionDayLabels(s).map(d => `<span class="day-dot" style="background:${dayColor(d)}"></span>`).join('')}</span>
+        <span class="hist-bar ${sessionFam(s)}"></span>
         <div class="history-main">
           <div class="history-info-title">${escapeHtml(s.day)} · ${escapeHtml(s.title)}</div>
           <div class="history-info-date">${new Date(s.id).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</div>
@@ -111,37 +111,39 @@ function renderCalendarAndHistory() {
   const shown = new Date(now.getFullYear(), now.getMonth() + calendarMonthOffset, 1);
   const year = shown.getFullYear();
   const month = shown.getMonth();
-  const todayStr = localDateStr(now);
+  const data = diaryData();
+  const thisMonth = calendarMonthOffset === 0;
+  const { target, min } = weekRule();
+  document.getElementById('calendar-month-title').textContent = `${shown.toLocaleString('en-US', { month: 'long' })} ${year}`;
+  document.getElementById('month-score').innerHTML = monthScoreHtml(year, month, data);
+  document.getElementById('cal-next').disabled = calendarMonthOffset >= 0;
 
-  const dateMap = {};
-  history.forEach(h => {
-    const key = sessionDateStr(h);
-    (dateMap[key] = dateMap[key] || []).push(h);
-  });
-  const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
-  const monthCount = history.filter(h => sessionDateStr(h).startsWith(monthPrefix)).length;
-  document.getElementById('calendar-month-title').innerHTML =
-    `${shown.toLocaleString('en-US', { month: 'long' })} ${year}<span class="cal-month-sub">${monthCount ? `${monthCount} workout${monthCount === 1 ? '' : 's'}` : 'No workouts'}</span>`;
-
-  // Monday-first, matching how week streaks are counted
-  let calHtml = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<div class="cal-day-head">${d}</div>`).join('');
+  // Monday first; the last column is the week against the plan. Days of the next and last month stay empty
+  let calHtml = ['M', 'T', 'W', 'T', 'F', 'S', 'S', 'Week'].map(d => `<div class="cal-day-head">${d}</div>`).join('');
   const lead = (new Date(year, month, 1).getDay() + 6) % 7;
-  for (let i = 0; i < lead; i++) calHtml += '<div></div>';
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  for (let d = 1; d <= daysInMonth; d++) {
-    const dStr = `${monthPrefix}${String(d).padStart(2, '0')}`;
-    const sessions = dateMap[dStr];
-    const label = sessions ? `${d}: ${sessions.map(s => `${s.day} ${s.title}`).join(', ')}` : '';
-    calHtml += `
-      <div class="cal-date ${sessions ? 'active-logged' : ''} ${dStr === todayStr ? 'today' : ''}" ${sessions ? `onclick="openDateSessions('${dStr}')" role="button" aria-label="${escapeHtml(label)}"` : ''}>
-        <span>${d}</span>
-        ${sessions ? `<span class="cal-dots">${sessions.flatMap(sessionDayLabels).slice(0, 3).map(d => `<i style="background:${dayColor(d)}"></i>`).join('')}</span>` : ''}
-      </div>`;
+  const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
+  for (let cell = 0; cell < lead + daysInMonth || cell % 7; cell++) {
+    const d = cell - lead + 1;
+    if (d < 1 || d > daysInMonth) calHtml += '<div></div>';
+    else {
+      const dStr = `${monthPrefix}${String(d).padStart(2, '0')}`;
+      const f = dayFacts(dStr, data);
+      calHtml += f.future ? `<div class="cal-date future"><span>${d}</span></div>` : `
+      <button class="cal-date ${f.size !== 'none' ? 'active-logged' : ''} ${f.isToday ? 'today' : ''}" onclick="openDay('${dStr}')" aria-label="${d}: ${dayWords(f, data.t)}"><span>${d}</span>${dayGlyph(f, 36)}</button>`;
+    }
+    if (cell % 7 === 6) {
+      const monday = new Date(year, month, 1 - lead + cell - 6);
+      const { n } = weekCount(monday.getTime(), history);
+      const began = data.firstLift && data.firstLift < localDateStr(new Date(monday.getTime() + 7 * 864e5));
+      const now2 = startOfWeek(now).getTime();
+      const cls = n >= min ? 'ok' : monday.getTime() < now2 ? 'gap' : '';
+      calHtml += monday.getTime() > now2 || !began ? '<div></div>' : `<div class="cal-week ${cls}" aria-label="${n} of ${target} workouts that week"><b>${n}</b>/${target}</div>`;
+    }
   }
   document.getElementById('calendar-grid').innerHTML = calHtml;
-  document.getElementById('cal-legend').innerHTML = programData.map(d =>
-    `<span class="cal-legend-item"><i style="background:${dayColor(d.day)}"></i>${escapeHtml(d.day.replace('Day ', 'D'))} ${escapeHtml(shortDayTitle(d.title))}</span>`
-  ).join('');
+  document.getElementById('cal-legend').innerHTML = diaryKeyHtml(data);
+  document.getElementById('diary-today').innerHTML = thisMonth ? diaryTodayHtml(data) : '';
 
   // Session list, grouped by week (Monday to Sunday), newest first
   const container = document.getElementById('history-list-container');
@@ -193,7 +195,7 @@ function renderCalendarAndHistory() {
           ].filter(Boolean).join(' · ');
           return `
             <div class="history-card" onclick="openSessionModal(${item.id})">
-              <span class="day-dots">${sessionDayLabels(item).map(d => `<span class="day-dot" style="background:${dayColor(d)}"></span>`).join('')}</span>
+              <span class="hist-bar ${sessionFam(item)}"></span>
               <div class="history-main">
                 <div class="history-info-title">${escapeHtml(item.day)} · ${escapeHtml(item.title)}</div>
                 <div class="history-info-date">${meta}</div>
@@ -223,11 +225,6 @@ function renderCalendarAndHistory() {
   });
   grid.addEventListener('pointercancel', () => { start = null; });
 })();
-
-function openDateSessions(dStr) {
-  const sessions = getHistory().filter(s => sessionDateStr(s) === dStr).reverse();
-  if (sessions.length) openSessionsModal(sessions);
-}
 
 function openSessionModal(sessionId) {
   const session = getHistory().find(s => s.id === sessionId);
@@ -305,7 +302,7 @@ function openSessionsModal(sessions) {
     document.getElementById('modal-date').innerText = when(sessions[0]);
     document.getElementById('modal-body').innerHTML = sessions.map(session => `
       <div class="session-block-head">
-        <span><span class="day-dot" style="background:${dayColor(session.day)}"></span>${escapeHtml(session.day)} · ${escapeHtml(session.title)}</span>
+        <span><span class="day-dot ${sessionFam(session)}"></span>${escapeHtml(session.day)} · ${escapeHtml(session.title)}</span>
         <button class="btn btn-error btn-soft btn-inline" onclick="deleteSession(${session.id})">Delete</button>
       </div>
       ${sessionDetailHtml(session)}
@@ -325,6 +322,7 @@ function deleteSession(sessionId) {
   saveHistory(history.filter(s => s.id !== sessionId));
   closeModal();
   renderCalendarAndHistory();
+  renderDiarySpots();
   haptic('light');
   showToast('Workout deleted', {
     actionLabel: 'Undo',
@@ -333,6 +331,7 @@ function deleteSession(sessionId) {
       if (!current.some(s => s.id === removed.id)) current.push(removed);
       saveHistory(current.sort((a, b) => b.id - a.id));
       renderCalendarAndHistory();
+      renderDiarySpots();
     }
   });
 }

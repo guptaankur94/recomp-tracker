@@ -1,11 +1,11 @@
-// The calm look: everything you tap is at least 48 px high, only four text sizes (plus the timer's numerals), text is
+// The look: everything you tap is at least 48 px high, only four text sizes (plus the timer's numerals), text is
 // readable in both themes, the − / + controls move in the machine's step, and the rest timer sits at the top.
 const { serve, counter, openApp, seedHistory, logSet, launch, sideScroll } = require('./helpers');
 
 (async () => {
   const server = await serve();
   const browser = await launch();
-  const { ok, done } = counter('calm');
+  const { ok, done } = counter('look');
 
   const audit = page => page.evaluate(() => {
     const small = [], sizes = {}, faint = [], cut = [];
@@ -46,7 +46,7 @@ const { serve, counter, openApp, seedHistory, logSet, launch, sideScroll } = req
     ok(!a.cut.length, `${where}: no button label is cut off${a.cut.length ? ` · ${a.cut.join(' ; ')}` : ''}`);
   };
 
-  await Promise.all(['calm-dark', 'calm-light'].map(async theme => {
+  await Promise.all(['vivid-dark', 'vivid-light'].map(async theme => {
     const { page } = await openApp(browser, server.url, { theme, time: '2026-12-20T18:00:00' });
     await seedHistory(page, [2, 9, 16].map((daysAgo, i) => ({ daysAgo, day: 0, sets: { 0: [[50 - i, 8], [50 - i, 8]], 1: [[20, 12]] } })));
     await page.evaluate(() => { localStorage.setItem('recomp_bodyweight', JSON.stringify([9, 6, 3].map(k => ({ dateStr: localDateStr(new Date(Date.now() - k * 864e5)), kg: 80 - k / 10 })))); });
@@ -67,13 +67,15 @@ const { serve, counter, openApp, seedHistory, logSet, launch, sideScroll } = req
     // Logging
     await page.evaluate(() => { switchView('workout'); selectDay(0); startWorkout(); }); await page.waitForTimeout(500);
     await check(page, `${theme} logging`);
+    ok(await page.evaluate(() => [...document.querySelectorAll('.ex-card.preview')].every(c => { const n = c.querySelector('.preview-num').getBoundingClientRect(), t = c.querySelector('.ex-name').getBoundingClientRect(); return n.right <= t.left && n.top < t.bottom + 20; })), `${theme} exercises still to come are one row: number, then name`);
+    ok(await page.evaluate(() => [...document.querySelectorAll('.wu-in input')].every(i => { const c = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(i); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; return c.measureText(i.value || i.placeholder).width + (i.value || i.placeholder).length * parseFloat(cs.letterSpacing || 0) <= i.clientWidth - 4; })), `${theme} warm-up fields show their whole value`);
     const w = '#active_d0_e0_s1_w', r = '#active_d0_e0_s1_r';
     const step = await page.evaluate(() => padStep('w', 0));
     await page.tap(`#block_d0_e0_s1 [aria-label="More weight"]`);
     ok(Number(await page.inputValue(w)) === 50 + step, `${theme} + from last time's 50 kg goes one step: ${await page.inputValue(w)}`);
     await page.tap(`#block_d0_e0_s1 [aria-label="Less weight"]`); await page.tap(`#block_d0_e0_s1 [aria-label="More reps"]`);
     ok(await page.inputValue(w) === '50' && await page.inputValue(r) === '9' && await page.evaluate(() => localStorage.getItem('active_d0_e0_s1_r')) === '9', `${theme} − goes back, reps + adds one, saved at once`);
-    ok(await page.evaluate(() => [...document.querySelectorAll('#block_d0_e0_s1 .num-step .btn')].every(b => b.offsetWidth >= 48 && b.offsetHeight >= 48)), `${theme} − and + are at least 48 × 48`);
+    ok(await page.evaluate(() => [...document.querySelectorAll('#block_d0_e0_s1 .step-btn')].every(b => b.offsetWidth >= 48 && b.offsetHeight >= 48)), `${theme} − and + are at least 48 × 48`);
     // A later set opens with a tap, and can be logged ahead
     await page.tap('#block_d0_e0_s2 .upcoming-val'); await page.waitForTimeout(200);
     ok(await page.isVisible('#active_d0_e0_s2_w') && await page.evaluate(() => document.getElementById('block_d0_e0_s1').textContent.includes('50 kg × 9')), `${theme} tapping set 2 opens it; set 1 keeps what was typed`);
@@ -91,7 +93,7 @@ const { serve, counter, openApp, seedHistory, logSet, launch, sideScroll } = req
   }));
   // A theme saved by an older version opens as dark
   const { page } = await openApp(browser, server.url, { theme: 'neon' });
-  ok(await page.evaluate(() => document.documentElement.dataset.theme) === 'calm-dark', "an old theme's name reads as dark");
+  ok(await page.evaluate(() => document.documentElement.dataset.theme) === 'vivid-dark', "an old theme's name reads as dark");
   await browser.close();
   server.stop();
   process.exit(done() ? 1 : 0);

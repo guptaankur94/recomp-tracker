@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Recomp">
-  <meta name="theme-color" content="#0E0F11">
+  <meta name="theme-color" content="#0B0C0E">
   <link rel="apple-touch-icon" href="images/icons/icon-180.png">
   <link rel="icon" type="image/png" href="images/icons/icon-192.png">
   <link rel="manifest" href="manifest.json">
@@ -27,7 +27,7 @@
   <link rel="apple-touch-startup-image" href="images/splash/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
   <script>
     // The chosen theme, set before anything draws (js/themes.js has the list); dark unless light was picked
-    try { document.documentElement.dataset.theme = localStorage.getItem('recomp_theme') === 'calm-light' ? 'calm-light' : 'calm-dark'; } catch (e) { document.documentElement.dataset.theme = 'calm-dark'; }
+    try { document.documentElement.dataset.theme = /light$/.test(localStorage.getItem('recomp_theme') || '') ? 'vivid-light' : 'vivid-dark'; } catch (e) { document.documentElement.dataset.theme = 'vivid-dark'; }
   </script>
   <!-- Built from ui/ (daisyUI + Tailwind): npm run build there after changing the look -->
   <link rel="stylesheet" href="styles/app.css">
@@ -59,11 +59,13 @@
       <div class="cal-header">
         <button class="btn btn-ghost btn-square icon-btn" onclick="shiftCalendarMonth(-1)" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
         <div class="cal-month" id="calendar-month-title">Calendar</div>
-        <button class="btn btn-ghost btn-square icon-btn" onclick="shiftCalendarMonth(1)" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button class="btn btn-ghost btn-square icon-btn" id="cal-next" onclick="shiftCalendarMonth(1)" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
+      <div class="month-score" id="month-score"></div>
       <div class="calendar-grid" id="calendar-grid"></div>
       <div class="cal-legend" id="cal-legend"></div>
     </div>
+    <div id="diary-today"></div>
     <div class="history-search"><input type="search" id="history-search" placeholder="Search exercises or workouts" oninput="searchHistory(this.value)" aria-label="Search history" autocomplete="off"></div>
     <div id="history-list-container"></div>
   </div>
@@ -74,27 +76,28 @@
       <nav class="jump-chips" id="progress-jump" aria-label="Jump to a section"></nav>
     </div>
 
+    <div class="tiles" id="progress-tiles"></div>
+
     <div class="card" id="coach-card">
       <div class="section-title">Coach</div>
-      <div class="section-meta lead">Worked out on this phone from your workouts and weigh-ins. Each tip shows why.</div>
+      <div class="section-meta lead">The one thing that matters most right now, and why.</div>
       <div id="coach-list"></div>
     </div>
 
-    <div class="card" id="food-progress-card">
-      <div class="section-title">Food</div>
-      <div id="food-progress"></div>
+    <div class="card" id="lifts-card" hidden>
+      <div class="section-title">Key lifts</div>
+      <div class="section-meta lead">Estimated one-rep max, and the change since you started. Tap one for its chart.</div>
+      <div class="lift-cards" id="lift-cards"></div>
     </div>
 
-    <div class="card" id="recovery-card" hidden>
-      <div class="section-title">Muscle recovery</div>
-      <div class="section-meta lead">A rough guide from your last week of workouts: muscles usually need 48–72 hours after hard training. How you feel wins.</div>
-      <div id="recovery-list"></div>
-    </div>
-
-    <div class="card" id="cardio-progress-card" hidden>
-      <div class="section-title">Cardio</div>
-      <div class="section-meta lead">Moderate-equivalent minutes (hard counts double, easy half) against the WHO aim of 150 a week.</div>
-      <div id="cardio-progress"></div>
+    <div class="card" id="ex-card">
+      <div class="section-title">One exercise</div>
+      <select id="progress-ex-select" onchange="selectProgressExercise(this.value)" aria-label="Exercise"></select>
+      <div class="tabs tabs-box segmented" id="metric-seg"></div>
+      <div id="progress-tip"></div>
+      <div id="ex-chart"></div>
+      <button class="btn btn-ghost entries-btn" id="ex-entries-btn" onclick="toggleEntries('ex')" hidden></button>
+      <div id="ex-table"></div>
     </div>
 
     <div class="card" id="bw-card">
@@ -110,6 +113,23 @@
       <div id="bw-list"></div>
     </div>
 
+    <div class="card" id="recovery-card" hidden>
+      <div class="section-title">Muscles</div>
+      <div class="section-meta lead">Sets in the last 7 days against your plan, and how rested each one is. How you feel wins.</div>
+      <div id="recovery-list"></div>
+    </div>
+
+    <div class="card" id="food-progress-card">
+      <div class="section-title">Food</div>
+      <div id="food-progress"></div>
+    </div>
+
+    <div class="card" id="cardio-progress-card" hidden>
+      <div class="section-title">Cardio</div>
+      <div class="section-meta lead">Hard minutes count double, easy ones half. The aim is 150 a week.</div>
+      <div id="cardio-progress"></div>
+    </div>
+
     <div class="card" id="body-card">
       <div class="section-title">Body</div>
       <div class="section-meta lead">Waist and other measurements, and progress photos. On a recomp these show change the scale hides.</div>
@@ -121,22 +141,6 @@
       <div class="photo-strip" id="photo-strip"></div>
       <input type="file" id="photo-file" accept="image/*" hidden>
     </div>
-
-    <div class="card" id="lifts-card" hidden>
-      <div class="section-title">Main Lifts</div>
-      <div class="section-meta lead">Latest best set and change in estimated 1RM since you started.</div>
-      <div class="lift-cards" id="lift-cards"></div>
-    </div>
-
-    <div class="card" id="ex-card">
-      <div class="section-title">Exercise Progress</div>
-      <select id="progress-ex-select" onchange="selectProgressExercise(this.value)" aria-label="Exercise"></select>
-      <div class="tabs tabs-box segmented" id="metric-seg"></div>
-      <div id="progress-tip"></div>
-      <div id="ex-chart"></div>
-      <button class="btn btn-ghost entries-btn" id="ex-entries-btn" onclick="toggleEntries('ex')" hidden></button>
-      <div id="ex-table"></div>
-    </div>
   </div>
 
   <div id="view-settings" class="view" hidden>
@@ -146,6 +150,22 @@
   </div>
 
   <!-- Session detail sheet -->
+  <!-- One day of the diary: the workout and the food together -->
+  <div class="sheet-overlay" id="day-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="day-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="day-nav">
+          <button class="btn btn-ghost btn-square icon-btn" onclick="shiftDay(-1)" aria-label="Day before"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <div><div class="sheet-title" id="day-title">Day</div><div class="sheet-sub" id="day-sub"></div></div>
+          <button class="btn btn-ghost btn-square icon-btn" id="day-next" onclick="shiftDay(1)" aria-label="Day after"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+      </div>
+      <div id="day-body"></div>
+      <div class="sheet-actions"><button class="btn btn-ghost" onclick="closeSheet('day-sheet')">Close</button></div>
+    </div>
+  </div>
+
   <div class="sheet-overlay" id="detail-modal">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="sheet-head">
@@ -763,7 +783,7 @@
 
   <script>
     // Shown in Settings and compared by the update check; bump with every change
-    const APP_VERSION = '2026.12.23b';
+    const APP_VERSION = '2026.12.23c';
   </script>
   <script src="js/data/default-plan.js"></script>
   <script src="js/data/exercises.js"></script>
@@ -794,6 +814,7 @@
   <script src="js/sound.js"></script>
   <script src="js/records.js"></script>
   <script src="js/navigation.js"></script>
+  <script src="js/diary.js"></script>
   <script src="js/history.js"></script>
   <script src="js/progress.js"></script>
   <script src="js/charts.js"></script>
