@@ -16,6 +16,9 @@ const ICON_PATHS = {
   arrowDown: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   minus: '<path d="M6 12h12"/>',
   plus: '<path d="M12 6v12M6 12h12"/>',
+  dumbbell: '<path d="M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10"/>',
+  bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+  run: '<path d="M3 13h4l3-7 4 12 3-7h4"/>',
   more: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3.2"/>'
 };
 
