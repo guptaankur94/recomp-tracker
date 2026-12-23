@@ -245,6 +245,7 @@ function renderFoodSpots() {
   if (openSheets.includes(document.getElementById('food-sheet'))) renderFoodSheet();
   if (currentView === 'progress') { renderFoodProgress(); renderProgressTiles(); }
   renderDiarySpots();
+  renderDueCard();
 }
 
 /* The Food sheet: one day, its foods, and everything you can add */

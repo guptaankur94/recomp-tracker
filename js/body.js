@@ -87,6 +87,7 @@ function saveMeasureSheet() {
   closeSheet('measure-sheet');
   haptic('success');
   renderBody();
+  renderDueCard();
   showToast('Measurements saved');
 }
 
@@ -152,8 +153,11 @@ async function addPhotoFromInput(input) {
     if (!pose) return;
     await idbRequest((await photoStore('readwrite')).add({ dateStr: localDateStr(new Date()), pose, blob }));
     haptic('success');
+    localStorage.setItem(LAST_PHOTO_KEY, localDateStr(new Date()));
     showToast('Photo saved on this phone');
     renderPhotos();
+    renderDueCard();
+    checkinPhotos();
   } catch (e) {
     haptic('error');
     showToast('Couldn\'t save that photo', { type: 'error' });
@@ -211,6 +215,7 @@ async function deletePhoto(id) {
   await idbRequest((await photoStore('readwrite')).delete(id));
   closeSheet('photo-sheet');
   renderPhotos();
+  noteLastPhoto();
   showToast('Photo deleted');
 }
 
@@ -246,20 +251,51 @@ function renderBody() {
   renderPhotos();
 }
 
-/* Coach: the recomp signal, waist against weight over the same weeks */
+// Bodyweight around a day (the average of weigh-ins within 4 days), or null
+function weightNear(ms) {
+  const e = getBodyweight().filter(x => Math.abs(bwDateMs(x.dateStr) - ms) <= 4 * 864e5);
+  return e.length ? e.reduce((s, x) => s + x.kg, 0) / e.length : null;
+}
+
+/* How much the waist grew beyond what the scale explains: about 1 cm per kg gained is expected (men in a one-year
+   study: 1.07 cm per kg). Needs a fresh reading, one at least two weeks older, and weigh-ins near both.
+   { cm, dW, waist } or null. A tape is only good to about 1 cm, so it takes WAIST_EXTRA to say anything. */
+const WAIST_EXTRA = 1.5;
+
+function waistExcess(now = Date.now()) {
+  const waist = measureChange('waist');
+  if (!waist || waist.days < 14 || now - waist.to.x > 21 * 864e5) return null;
+  const w0 = weightNear(waist.from.x);
+  const w1 = weightNear(waist.to.x);
+  if (w0 == null || w1 == null) return null;
+  const dW = Math.round((w1 - w0) * 10) / 10;
+  return { cm: Math.round((waist.delta - Math.max(0, dW)) * 10) / 10, dW, waist };
+}
+
+const signed = n => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${fmtNum(Math.abs(n))}`;
+
+/* Arm or chest over about 8 weeks: { key, label, y, change, days, flat } or null. A tape held by the same person only
+   shows changes of about 2%, so it takes 3 readings over 8 weeks, a line through all of them, and under 1% to be flat */
+const SIZE_MUSCLES = { arm: ['Biceps', 'Triceps'], chest: ['Chest'] };
+
+function sizeTrend(key, now = Date.now()) {
+  const s = measureSeries(key).filter(p => now - p.x <= 84 * 864e5);
+  if (!s.length) return null;
+  const last = s[s.length - 1];
+  const days = Math.round((last.x - s[0].x) / 864e5);
+  const change = s.length > 1 ? Math.round(slopePerDay(s.map(p => ({ t: p.x, v: p.y }))) * days * 10) / 10 : 0;
+  return { key, label: MEASURES.find(m => m.key === key).label, y: last.y, change, days, flat: s.length >= 3 && days >= 54 && now - last.x <= 21 * 864e5 && change < last.y * 0.01 };
+}
+
+/* Coach: the waist against the weight over the same weeks */
 function bodyTips(now) {
   const waist = measureChange('waist');
   if (!waist || now - waist.to.x > 21 * 864e5) return [];
-  const bw = getBodyweight();
-  const near = t => {
-    const e = bw.filter(x => Math.abs(bwDateMs(x.dateStr) - t) <= 4 * 864e5);
-    return e.length ? e.reduce((s, x) => s + x.kg, 0) / e.length : null;
-  };
-  const w0 = near(waist.from.x);
-  const w1 = near(waist.to.x);
+  const w0 = weightNear(waist.from.x);
+  const w1 = weightNear(waist.to.x);
   const dW = w0 != null && w1 != null ? Math.round((w1 - w0) * 10) / 10 : null;
   const goal = (getProfile() || {}).goalType || 'recomp';
-  const wtxt = dW == null ? '' : `, weight ${dW > 0 ? '+' : dW < 0 ? '−' : '±'}${fmtNum(Math.abs(dW))} kg`;
+  const wtxt = dW == null ? '' : `, weight ${signed(dW)} kg`;
   if (waist.delta <= -1 && dW != null && dW > -1) {
     return [{
       id: `body:recomp:${waist.to.x}`, tone: 'good',
@@ -267,6 +303,19 @@ function bodyTips(now) {
       body: 'A smaller waist at about the same weight usually means less fat and more muscle. Keep doing what you\'re doing.',
       why: `Waist ${fmtNum(waist.delta)} cm${wtxt} over ${waist.days} days.`,
       source: ''
+    }];
+  }
+  // Gaining on purpose: some waist comes with the weight. More than that is mostly fat, so eat a little less
+  const extra = waistExcess(now);
+  if (goal === 'gain' && extra && extra.cm >= WAIST_EXTRA && !kcalChangedLately(now)) {
+    const kcal = trimmedKcal();
+    return [{
+      id: `body:extra:${waist.to.x}`, tone: 'warn',
+      title: 'Your waist is growing faster than your weight explains',
+      body: `Eat about 150 kcal less a day${kcal ? ` (${kcal.toLocaleString('en-US')})` : ''}, from oil, rice or snacks, never from protein. Measure again in two weeks.`,
+      why: `Waist ${signed(waist.delta)} cm${wtxt} over ${waist.days} days. About ${fmtNum(Math.max(0, extra.dW))} cm of that goes with the weight.`,
+      source: '',
+      ...(kcal ? { action: { label: `Use ${kcal.toLocaleString('en-US')} kcal`, run: () => setKcalTarget(kcal) } } : {})
     }];
   }
   if (waist.delta >= 1 && goal !== 'gain') {

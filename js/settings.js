@@ -80,6 +80,11 @@ function renderSettings() {
       ${settingsRow({ iconName: icon('plus', 2.6), color: '#c2454c', title: 'Look after a joint', sub: careSettingSub(), onclick: 'openCareSheet()' })}
     </div>
 
+    <div class="group-label">Logging</div>
+    <div class="group">
+      ${settingsRow({ iconName: icon('clock', 2.2), color: '#0a84ff', title: 'Reminders', sub: remindersSub(), onclick: 'openReminders()' })}
+    </div>
+
     <div class="group-label">During a workout</div>
     <div class="group">
       ${switchRow({ iconName: icon('clock', 2.2), color: '#0a84ff', title: 'Start rest timer after each set', sub: 'Off: time your rest yourself', on: pref('autoRest'), onclick: "togglePref('autoRest')" })}

@@ -16,6 +16,7 @@ function logBodyweight() {
   input.value = '';
   input.blur();
   renderProgress();
+  updateStats();
   haptic('success');
   showToast(`${fmtNum(kg)} kg logged for ${shortDate(bwDateMs(dateStr))}`);
 }

@@ -569,6 +569,19 @@
     </div>
   </div>
 
+  <!-- What to log and when -->
+  <div class="sheet-overlay" id="remind-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="remind-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="remind-title">Reminders</div>
+        <div class="sheet-sub">Home lists what's due, one tap to log it.</div>
+      </div>
+      <div id="remind-body"></div>
+      <div class="sheet-actions"><button class="btn btn-ghost" onclick="closeSheet('remind-sheet')">Close</button></div>
+    </div>
+  </div>
+
   <!-- Quick workout: today's 3 key exercises -->
   <div class="sheet-overlay" id="quick-sheet">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="quick-title">
@@ -783,7 +796,7 @@
 
   <script>
     // Shown in Settings and compared by the update check; bump with every change
-    const APP_VERSION = '2026.12.23c';
+    const APP_VERSION = '2026.12.23d';
   </script>
   <script src="js/data/default-plan.js"></script>
   <script src="js/data/exercises.js"></script>
@@ -815,6 +828,7 @@
   <script src="js/records.js"></script>
   <script src="js/navigation.js"></script>
   <script src="js/diary.js"></script>
+  <script src="js/remind.js"></script>
   <script src="js/history.js"></script>
   <script src="js/progress.js"></script>
   <script src="js/charts.js"></script>

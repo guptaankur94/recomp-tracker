@@ -33,6 +33,27 @@ function changeInPlan(name, change) {
   planSpots(name).forEach(({ d, i }) => editPlanDay(d, exs => { exs[i] = { ...exs[i], ...change(exs[i]) }; }));
 }
 
+/* ---- Calories: one change at a time, then two weeks to see what it did ---- */
+function setKcalTarget(kcal) {
+  return withUndo([PROFILE_KEY, LADDER_KEY], () => {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...(getProfile() || {}), kcalG: kcal }));
+    noteLadder('#kcal', 'kcal');
+  });
+}
+
+function changedWithin(name, days, now = Date.now()) {
+  const l = getLadder()[name];
+  return !!l && now - l.at < days * DAY_MS;
+}
+
+const kcalChangedLately = (now = Date.now()) => changedWithin('#kcal', 14, now);
+
+// 150 less than now, or 0 when there's no target or it's already low
+function trimmedKcal() {
+  const t = nutritionTargets(getProfile() || {});
+  return t && t.calories >= 1650 ? Math.round((t.calories - 150) / 50) * 50 : 0;
+}
+
 /* ---- Away for a while ---- */
 // The longest gap between workouts since a session (to now), in days
 function daysAway(sinceId, history = getHistory()) {
@@ -269,6 +290,43 @@ function milestoneNow(now = new Date()) {
   return plan.milestones.find(m => m.week >= status.week) || plan.milestones[plan.milestones.length - 1] || null;
 }
 
+/* How lifts moved: the best of the last 2 weeks against the best of the 4 weeks before */
+function liftMoves(names, history, now) {
+  let up = 0; let down = 0; let all = 0;
+  names.forEach(name => {
+    const { points } = liftSeries(name, history);
+    const a = points.filter(p => now - p.t <= 14 * DAY_MS).map(p => p.v);
+    const b = points.filter(p => now - p.t > 14 * DAY_MS && now - p.t <= 42 * DAY_MS).map(p => p.v);
+    const base = b.length ? Math.max(...b) : a.length >= 2 ? a[0] : null;
+    if (!a.length || !base) return;
+    all++;
+    const ch = Math.max(...(b.length ? a : a.slice(1))) / base - 1;
+    if (ch > 0.005) up++;
+    else if (ch < -0.05) down++;
+  });
+  return { up, down, all };
+}
+
+/* Arm or chest flat for 8 weeks while its lifts aren't climbing either: one more set for the muscle that gets the
+   least, at most once every 6 weeks. { size, d, i, ex } or null. */
+function growthStall(history = getHistory(), now = Date.now()) {
+  const planned = plannedSetsByMuscle();
+  for (const key of Object.keys(SIZE_MUSCLES)) {
+    const size = sizeTrend(key, now);
+    if (!size || !size.flat || changedWithin(`#grow:${key}`, 42, now)) continue;
+    const muscles = SIZE_MUSCLES[key].filter(m => planned[m] > 0 && planned[m] < 20).sort((a, b) => planned[a] - planned[b]);
+    const moves = liftMoves(planNames().filter(n => SIZE_MUSCLES[key].includes(exerciseMuscle(n))), history, now);
+    if (moves.all && moves.up >= moves.all / 2) continue;
+    for (const m of muscles) {
+      for (let d = 0; d < programData.length; d++) {
+        const i = programData[d].exercises.findIndex(e => exerciseMuscle(e.name) === m && Number(e.sets) < 4 && !e.sides && !careLoads(e));
+        if (i >= 0) return { size, d, i, ex: programData[d].exercises[i], key };
+      }
+    }
+  }
+  return null;
+}
+
 /* The facts, each { key, label, value, state: good | ok | off | none, note } */
 function checkinFacts(history = getHistory(), now = Date.now()) {
   const profile = getProfile() || {};
@@ -290,20 +348,19 @@ function checkinFacts(history = getHistory(), now = Date.now()) {
   const w = measureChange('waist');
   const lastWaist = measureSeries('waist').pop();
   if (!lastWaist || now - lastWaist.x > 21 * DAY_MS) facts.waist = { label: 'Waist', value: 'Measure today', state: 'none', note: 'At the navel, breath out.', action: 'openMeasureSheet()' };
-  else facts.waist = { label: 'Waist', value: `${fmtNum(lastWaist.y)} cm${w ? ` (${w.delta > 0 ? '+' : w.delta < 0 ? '−' : '±'}${fmtNum(Math.abs(w.delta))})` : ''}`, state: !w ? 'ok' : goalType === 'gain' ? 'ok' : w.delta < 0 ? 'good' : w.delta >= 1 ? 'off' : 'ok', delta: w ? w.delta : null, note: m && m.waist ? `Aiming for ${fmtNum(m.waist)} by week ${m.week}` : '' };
+  else {
+    const extra = waistExcess(now);
+    const tooMuch = !!extra && extra.cm >= WAIST_EXTRA;
+    facts.waist = { label: 'Waist', extra: extra ? extra.cm : null, value: `${fmtNum(lastWaist.y)} cm${w ? ` (${w.delta > 0 ? '+' : w.delta < 0 ? '−' : '±'}${fmtNum(Math.abs(w.delta))})` : ''}`, state: !w ? 'ok' : goalType === 'gain' ? (tooMuch ? 'off' : 'ok') : w.delta < 0 ? 'good' : w.delta >= 1 ? 'off' : 'ok', delta: w ? w.delta : null, note: goalType === 'gain' && tooMuch ? `${fmtNum(extra.cm)} cm more than your weight explains` : m && m.waist ? `Aiming for ${fmtNum(m.waist)} by week ${m.week}` : '' };
+  }
+  // Arm and chest: only a long, flat line says anything
+  const sizes = Object.keys(SIZE_MUSCLES).map(k => sizeTrend(k, now)).filter(Boolean);
+  if (sizes.length) {
+    const label = sizes.map(x => x.label).join(' and ').toLowerCase();
+    facts.size = { label: label.charAt(0).toUpperCase() + label.slice(1), value: `${sizes.map(x => fmtNum(x.y)).join(' · ')} cm`, state: sizes.some(x => x.flat) ? 'off' : sizes.some(x => x.change >= x.y * 0.01) ? 'good' : 'ok', note: sizes.some(x => x.days >= 14) ? sizes.filter(x => x.days >= 14).map(x => `${sizes.length > 1 ? `${x.label} ` : ''}${signed(x.change)}`).join(', ') + ` in ${Math.round(Math.max(...sizes.map(x => x.days)) / 7)} weeks` : 'Measure again in two weeks' };
+  }
   // Lifts: each one's best of the last 2 weeks against its best of the 4 weeks before
-  let up = 0; let down = 0; let all = 0;
-  planNames().forEach(name => {
-    const { points } = liftSeries(name, history);
-    const a = points.filter(p => now - p.t <= 14 * DAY_MS).map(p => p.v);
-    const b = points.filter(p => now - p.t > 14 * DAY_MS && now - p.t <= 42 * DAY_MS).map(p => p.v);
-    const base = b.length ? Math.max(...b) : a.length >= 2 ? a[0] : null;
-    if (!a.length || !base) return;
-    all++;
-    const ch = Math.max(...(b.length ? a : a.slice(1))) / base - 1;
-    if (ch > 0.005) up++;
-    else if (ch < -0.05) down++;
-  });
+  const { up, down, all } = liftMoves(planNames(), history, now);
   facts.lifts = all ? { label: 'Lifts going up', value: `${up} of ${all}`, state: up >= all / 2 ? 'good' : recentBreak(history, now) ? 'ok' : down >= 3 || up < all / 4 ? 'off' : 'ok', up, down, all, note: down ? (recentBreak(history, now) ? 'Coming back after the break' : `${down} lower than before`) : '' } : { label: 'Lifts', value: 'Too early to say', state: 'none', note: '' };
   // Turning up: the last two full weeks (or this one, early on)
   const { target, min } = weekRule();
@@ -326,8 +383,8 @@ function checkinFacts(history = getHistory(), now = Date.now()) {
   return facts;
 }
 
-/* One change, by priority. sleep: 0 good, 1 so-so, 2 bad. */
-function checkinAdvice(facts, sleep, history = getHistory(), now = Date.now()) {
+/* One change, by priority. sleep: 0 good, 1 so-so, 2 bad. look: what you saw in the photos (leaner, same, softer) */
+function checkinAdvice(facts, sleep, history = getHistory(), now = Date.now(), look = null) {
   const f = facts;
   const t = foodTargets();
   if (f.joint && f.joint.bad >= 2) {
@@ -350,23 +407,32 @@ function checkinAdvice(facts, sleep, history = getHistory(), now = Date.now()) {
   }
   // Weight and waist together: the scale alone never decides on a recomp
   const targets = nutritionTargets(getProfile() || {});
-  if (targets && f.weight.state !== 'none') {
+  if (targets && f.weight.state !== 'none' && !kcalChangedLately(now)) {
     const goalType = (getProfile() || {}).goalType || 'recomp';
     const setKcal = (kcal, title, why) => ({
       key: 'kcal', title, why, body: `${kcal > targets.calories ? 'Add it from rice, roti or fruit around training.' : 'Take it from oil, rice or snacks, never from protein.'} New target: ${kcal.toLocaleString('en-US')} kcal.`,
-      action: { label: `Use ${kcal.toLocaleString('en-US')} kcal`, run: () => withUndo([PROFILE_KEY], () => localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...(getProfile() || {}), kcalG: kcal }))) }
+      action: { label: `Use ${kcal.toLocaleString('en-US')} kcal`, run: () => setKcalTarget(kcal) }
     });
     const round = n => Math.round(n / 50) * 50;
     if (goalType !== 'gain' && f.weight.pct < (goalType === 'lose' ? -1 : -0.7)) return setKcal(round(targets.calories + 200), 'Eat a little more: 200 kcal', `You're losing ${fmtNum(Math.abs(Math.round(f.weight.rate * 100) / 100))} kg a week. That fast costs muscle.`);
+    // Gaining: the waist may follow the weight, not run ahead of it. Your own eyes count as half the proof
+    const extra = f.waist.extra;
+    if (goalType === 'gain' && extra != null && trimmedKcal() && (extra >= WAIST_EXTRA || (look === 'softer' && extra >= 0.5))) return setKcal(trimmedKcal(), 'Trim 150 kcal a day', `Your waist grew ${fmtNum(extra)} cm more than your weight explains${look === 'softer' ? ', and you look softer in the photos' : ''}.`);
     const waistFalling = f.waist.delta != null && f.waist.delta <= -0.5;
     const span = getBodyweight().length ? now - bwDateMs(getBodyweight()[0].dateStr) : 0;
-    if (goalType !== 'gain' && f.weight.rate > -0.1 && !waistFalling && span >= 21 * DAY_MS && f.waist.state !== 'none' && targets.calories >= 1650) return setKcal(round(targets.calories - 150), 'Trim 150 kcal a day', `Weight ${f.weight.value}, waist ${f.waist.value}. Neither is moving down.`);
+    if (goalType !== 'gain' && f.weight.rate > -0.1 && !waistFalling && look !== 'leaner' && span >= 21 * DAY_MS && f.waist.state !== 'none' && targets.calories >= 1650) return setKcal(round(targets.calories - 150), 'Trim 150 kcal a day', `Weight ${f.weight.value}, waist ${f.waist.value}. Neither is moving down.`);
     if (goalType === 'gain' && f.weight.pct < 0.1) return setKcal(round(targets.calories + 150), 'Eat 150 kcal more', 'Your weight isn\'t going up.');
   }
   const stall = stalledLifts(history, now).find(s => !s.waiting);
   if (stall) {
     const fix = ladderStep(stall);
     if (fix) return { key: 'stall', title: `${escapeHtml(stall.name)}: ${fix.title.charAt(0).toLowerCase()}${fix.title.slice(1)}`, body: fix.body, why: 'No new best in 3 sessions, while food and turning up are fine.', action: { label: fix.label, blocked: fix.blocked || '', run: () => runLadder(stall, fix) } };
+  }
+  const grow = growthStall(history, now);
+  if (grow) {
+    const { size, d, i, ex } = grow;
+    return { key: 'grow', title: `One more set of ${escapeHtml(ex.name)}: ${Number(ex.sets) + 1} instead of ${ex.sets}`, body: 'A little more work for the muscle that gets the least. Give it 6 weeks before you judge it.', why: `${size.label} ${fmtNum(size.y)} cm: no real change in ${Math.round(size.days / 7)} weeks, and its lifts aren't climbing. Protein is fine, so it's the training.`,
+      action: { label: 'Add a set', run: () => withUndo([PLAN_KEY, LADDER_KEY], () => { editPlanDay(d, exs => { exs[i] = { ...exs[i], sets: Number(exs[i].sets) + 1 }; }); noteLadder(`#grow:${grow.key}`, 'set'); }) } };
   }
   return { key: 'none', title: 'Change nothing', body: 'It\'s working. The next two weeks are the same again, a little heavier.', why: 'No signal is off.' };
 }
@@ -379,7 +445,7 @@ function checkinVerdict(facts) {
   return off === 0 ? { key: 'good', label: 'On track' } : off === 1 ? { key: 'near', label: 'Nearly there' } : { key: 'off', label: 'Time to adjust' };
 }
 
-let checkin = null; // { facts, sleep, advice }
+let checkin = null; // { facts, sleep, advice, look, photos: { then, now } | { now } | {} }
 
 function checkinCardHtml() {
   if (!checkinDue()) return '';
@@ -390,18 +456,64 @@ function checkinCardHtml() {
 }
 
 function openCheckin() {
-  checkin = { facts: checkinFacts(), sleep: null, advice: null };
+  checkin = { facts: checkinFacts(), sleep: null, advice: null, look: null, photos: null };
   haptic('light');
   renderCheckin();
   openSheet('checkin-sheet');
+  checkinPhotos();
 }
 
 function pickSleep(v) {
   checkin.sleep = v;
-  checkin.facts = checkinFacts();
-  checkin.advice = checkinAdvice(checkin.facts, v);
   haptic('light');
+  weighCheckin();
+}
+
+// What you see in the photos: one more signal, never the only one
+const LOOKS = { leaner: 'good', same: 'ok', softer: 'off' };
+
+function pickLook(v) {
+  checkin.look = v;
+  haptic('light');
+  weighCheckin();
+}
+
+function weighCheckin() {
+  const { sleep, look } = checkin;
+  checkin.facts = checkinFacts();
+  if (look) checkin.facts.photos = { label: 'Photos', value: look.charAt(0).toUpperCase() + look.slice(1), state: LOOKS[look], note: 'What you saw' };
+  checkin.advice = sleep === null ? null : checkinAdvice(checkin.facts, sleep, getHistory(), Date.now(), look);
   renderCheckin();
+}
+
+/* Then and now: the newest photo (up to 3 weeks old) beside the oldest of the same view, at least 2 weeks before it */
+let checkinUrls = [];
+
+async function checkinPhotos() {
+  if (!checkin || !openSheets.includes(document.getElementById('checkin-sheet'))) return;
+  const photos = await listPhotos();
+  if (!checkin) return;
+  checkinUrls.forEach(u => URL.revokeObjectURL(u));
+  checkinUrls = [];
+  const shot = p => { const url = URL.createObjectURL(p.blob); checkinUrls.push(url); return { url, date: shortDate(bwDateMs(p.dateStr)), pose: p.pose }; };
+  const fresh = photos.filter(p => Date.now() - bwDateMs(p.dateStr) <= 21 * DAY_MS);
+  const before = n => photos.filter(p => p.pose === n.pose && bwDateMs(n.dateStr) - bwDateMs(p.dateStr) >= 14 * DAY_MS).pop();
+  const now = fresh.find(before) || fresh[0];
+  const then = now && before(now);
+  checkin.photos = now ? { now: shot(now), ...(then ? { then: shot(then) } : {}) } : {};
+  renderCheckin();
+}
+
+function checkinPhotosHtml() {
+  const { photos, look } = checkin;
+  if (!photos) return '';
+  const fig = (p, label) => `<figure><img src="${p.url}" alt="${label}: ${p.pose} photo, ${p.date}"><figcaption>${label} · ${p.date}</figcaption></figure>`;
+  if (!photos.now) return `<div class="ck-photo-ask"><span>No photo from the last three weeks.</span><button class="btn btn-secondary btn-inline" onclick="pickPhoto()">Add one</button></div>`;
+  if (!photos.then) return '<div class="ck-photo-ask"><span>Photo saved. The next check-in shows it beside a new one.</span></div>';
+  return `
+    <div class="fin-label" id="look-label">Then and now: how do you look?</div>
+    <div class="photo-pair two ck-photos">${fig(photos.then, 'Then')}${fig(photos.now, 'Now')}</div>
+    <div class="care-btns" role="group" aria-labelledby="look-label">${Object.keys(LOOKS).map(l => `<button aria-pressed="${look === l}" onclick="pickLook('${l}')">${l.charAt(0).toUpperCase()}${l.slice(1)}</button>`).join('')}</div>`;
 }
 
 function renderCheckin() {
@@ -419,6 +531,7 @@ function renderCheckin() {
         ${f.action ? `<button class="ck-do" onclick="closeSheet('checkin-sheet'); ${f.action}">${f.value}</button>` : `<b>${f.value}</b>`}
       </div>`).join('')}
     </div>
+    ${checkinPhotosHtml()}
     <div class="fin-label" id="sleep-label">How have you slept?</div>
     <div class="care-btns" role="group" aria-labelledby="sleep-label">${['Well', 'So-so', 'Badly'].map((l, v) => `<button aria-pressed="${sleep === v}" onclick="pickSleep(${v})">${l}</button>`).join('')}</div>
     ${advice ? `
@@ -435,9 +548,9 @@ function renderCheckin() {
 }
 
 function acceptCheckin(yes) {
-  const { advice, sleep, facts } = checkin;
+  const { advice, sleep, facts, look } = checkin;
   const undo = yes && advice.action ? advice.action.run() : null;
-  const list = [...getCheckins(), { date: localDateStr(new Date()), verdict: checkinVerdict(facts).key, sleep, change: advice.key, title: advice.title.replace(/<[^>]+>/g, ''), accepted: !!yes }];
+  const list = [...getCheckins(), { date: localDateStr(new Date()), verdict: checkinVerdict(facts).key, sleep, ...(look ? { look } : {}), change: advice.key, title: advice.title.replace(/<[^>]+>/g, ''), accepted: !!yes }];
   localStorage.setItem(CHECKIN_KEY, JSON.stringify(list.slice(-60)));
   closeSheet('checkin-sheet');
   haptic('success');

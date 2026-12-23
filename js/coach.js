@@ -199,7 +199,8 @@ function weightTips(now) {
   const profile = getProfile();
   const entries = getBodyweight();
   const rate = weeklyRate(entries);
-  if (!profile || rate == null) return [];
+  // A calorie change gets two weeks to show before the next one
+  if (!profile || rate == null || kcalChangedLately(now)) return [];
   const last = entries[entries.length - 1];
   if (now - bwDateMs(last.dateStr) > 14 * DAY_MS) return [];
   const goalType = GOAL_TYPES[profile.goalType] ? profile.goalType : 'recomp';
@@ -234,7 +235,7 @@ function weightTips(now) {
     body: `Try about ${kcal > 0 ? `${kcal} kcal more` : `${-kcal} kcal less`} a day${t ? ` (around ${(t.calories + kcal).toLocaleString('en-US')} instead of ${t.calories.toLocaleString('en-US')})` : ''}, then check again in 2 weeks. The aim is to ${pace.label}.`,
     why: `${rate > 0 ? '+' : '−'}${fmtNum(Math.abs(Math.round(rate * 100) / 100))} kg a week (${fmtNum(Math.abs(Math.round(pct * 100) / 100))}% of ${fmtNum(Math.round(trend * 10) / 10)} kg) over the last 4 weeks of weigh-ins.`,
     source: pace.source,
-    ...(t && t.calories + kcal >= 1500 ? { action: { label: `Use ${(t.calories + kcal).toLocaleString('en-US')} kcal`, run: () => withUndo([PROFILE_KEY], () => localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...(getProfile() || {}), kcalG: t.calories + kcal }))) } } : {})
+    ...(t && t.calories + kcal >= 1500 ? { action: { label: `Use ${(t.calories + kcal).toLocaleString('en-US')} kcal`, run: () => setKcalTarget(t.calories + kcal) } } : {})
   }];
 }
 
