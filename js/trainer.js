@@ -107,7 +107,7 @@ function lightWeekHtml() {
   return `
     <div class="quick-banner">
       <div><b>Lighter week</b><span>Half the sets, a bit less weight, until ${day}. Progress restarts from here.</span></div>
-      <button class="btn btn-secondary btn-sm" onclick="endLightWeek()">End it</button>
+      <button class="btn btn-secondary btn-inline" onclick="endLightWeek()">End it</button>
     </div>`;
 }
 
@@ -429,8 +429,8 @@ function renderCheckin() {
         <div class="ck-text"><b>Why:</b> ${advice.why}</div>
       </div>
       <div class="sheet-actions">
-        ${advice.action && advice.action.blocked ? `<div class="cc-blocked">${advice.action.blocked}</div>` : `<button class="hero-start" onclick="acceptCheckin(true)">${advice.action ? advice.action.label : advice.key === 'none' ? 'Keep going' : 'I\'ll do that'}</button>`}
-        ${advice.key === 'none' ? '' : '<button class="btn btn-plain" onclick="acceptCheckin(false)">Not now</button>'}
+        ${advice.action && advice.action.blocked ? `<div class="cc-blocked">${advice.action.blocked}</div>` : `<button class="btn btn-primary btn-xl btn-block hero-start" onclick="acceptCheckin(true)">${advice.action ? advice.action.label : advice.key === 'none' ? 'Keep going' : 'I\'ll do that'}</button>`}
+        ${advice.key === 'none' ? '' : '<button class="btn btn-ghost" onclick="acceptCheckin(false)">Not now</button>'}
       </div>` : ''}`;
 }
 
@@ -452,5 +452,5 @@ function checkinLineHtml() {
   const names = { good: 'On track', near: 'Nearly there', off: 'Time to adjust', early: 'Early days' };
   const enough = getHistory().filter(s => s.exercises.length).length >= 4;
   if (!last && !enough) return '';
-  return `<div class="ck-line"><span>${last ? `<b>${shortDate(bwDateMs(last.date))}: ${names[last.verdict] || ''}</b>${escapeHtml(last.title)}${last.accepted ? '' : ' (not now)'}` : '<b>Check-in</b>Everything together, one change'}</span><button class="btn btn-secondary btn-sm" onclick="openCheckin()">Check in now</button></div>`;
+  return `<div class="ck-line"><span>${last ? `<b>${shortDate(bwDateMs(last.date))}: ${names[last.verdict] || ''}</b>${escapeHtml(last.title)}${last.accepted ? '' : ' (not now)'}` : '<b>Check-in</b>Everything together, one change'}</span><button class="btn btn-secondary btn-inline" onclick="openCheckin()">Check in now</button></div>`;
 }

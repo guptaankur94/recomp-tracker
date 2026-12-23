@@ -1,7 +1,7 @@
 /* History: calendar, session details, deleting sessions. */
 
 /* One colour per program day (validated categorical slots for the dark surface); a legend names them. */
-const DAY_COLORS = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9'];
+const DAY_COLORS = ['#7FA6C9', '#C99A7F', '#7FB894', '#B9AC78', '#BC8FAE', '#8E9BA6', '#A49AC9'];
 
 function dayColor(dayLabel) {
   const m = String(dayLabel).match(/(\d+)/);
@@ -150,7 +150,7 @@ function renderCalendarAndHistory() {
       <div class="empty-card">
         <div class="empty-title">Your workouts will appear here</div>
         <div class="empty-text">When you finish a workout it lands on the calendar with its sets, volume, duration and personal records.</div>
-        <button class="btn btn-primary btn-sm" onclick="switchView('workout')">Go to Today's Workout</button>
+        <button class="btn btn-primary btn-inline" onclick="switchView('workout')">Go to Today's Workout</button>
       </div>`;
     return;
   }
@@ -306,7 +306,7 @@ function openSessionsModal(sessions) {
     document.getElementById('modal-body').innerHTML = sessions.map(session => `
       <div class="session-block-head">
         <span><span class="day-dot" style="background:${dayColor(session.day)}"></span>${escapeHtml(session.day)} · ${escapeHtml(session.title)}</span>
-        <button class="btn btn-danger btn-sm" onclick="deleteSession(${session.id})">Delete</button>
+        <button class="btn btn-error btn-soft btn-inline" onclick="deleteSession(${session.id})">Delete</button>
       </div>
       ${sessionDetailHtml(session)}
     `).join('');

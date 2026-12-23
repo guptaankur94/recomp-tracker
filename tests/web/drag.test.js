@@ -46,15 +46,17 @@ const { serve, counter, openApp, seedHistory, logSet, launch } = require('./help
   await page.mouse.up(); await page.waitForTimeout(200);
 
   // 4. A set row or a field never starts it
-  await page.evaluate(() => focusExercise(0)); await page.waitForTimeout(300);
+  await page.evaluate(() => focusExercise(0)); await page.waitForTimeout(1200);
   const field = await center('active_d0_e0_s1_r');
   await page.mouse.move(field.x, field.y); await page.mouse.down(); await page.waitForTimeout(600);
   ok(!(await page.evaluate(() => !!document.querySelector('.ex-card.dragging'))), '4 holding a set field never starts a drag');
   await page.mouse.up(); await page.waitForTimeout(200);
+  await page.waitForTimeout(500); // the pad's opening scroll ends
   await page.evaluate(() => closePad());
 
   // 5. Holding the open exercise's title drags it; still no errors, still a working set log afterwards
   const head = await center('ex-card-0');
+  await page.evaluate(() => document.querySelector('#ex-card-0 .ex-name').scrollIntoView({ block: 'center' })); await page.waitForTimeout(150);
   const h = await page.evaluate(() => { const r = document.querySelector('#ex-card-0 .ex-name').getBoundingClientRect(); return { x: r.left + 20, y: r.top + r.height / 2 }; });
   await page.mouse.move(h.x, h.y); await page.mouse.down(); await page.waitForTimeout(600);
   ok(await page.evaluate(() => document.getElementById('ex-card-0').classList.contains('dragging')), '5 holding an open exercise\'s title lifts it');

@@ -31,7 +31,8 @@ const { sideScroll } = require('./helpers');
   ok(!(await page.isVisible('#numpad.open')) && await page.evaluate(() => !!restTimer), 'pad closes, rest starts');
   const links = await page.evaluate(() => document.querySelectorAll('#ex-card-0 .set-link').length);
   const sets = await page.evaluate(() => document.querySelectorAll('#ex-card-0 .set-swipe').length);
-  ok(links === sets, `"+ Drop set" under every set, consistently (${links} of ${sets})`);
+  const lines = await page.evaluate(() => document.querySelectorAll('#ex-card-0 .set-block.upcoming').length);
+  ok(links + lines === sets && links === 2, `"+ Drop set" under every ticked set and the one you're on; later sets are one line (${links} + ${lines} of ${sets})`);
 
   // Set checks
   await logSet(page, 0, 2, 525, 8); await page.waitForTimeout(300);
@@ -82,7 +83,7 @@ const { sideScroll } = require('./helpers');
   await page.evaluate(() => closeSummary()); await page.waitForTimeout(300);
 
   // Every tab in every theme: no errors, no sideways scroll
-  for (const t of ['vitruvian', 'neon', 'codex', 'classic']) {
+  for (const t of ['calm-dark', 'calm-light']) {
     await page.evaluate(id => localStorage.setItem('recomp_theme', id), t);
     await page.reload(); await page.waitForTimeout(500);
     for (const v of ['workout', 'plan', 'history', 'progress', 'settings']) {
@@ -91,7 +92,7 @@ const { sideScroll } = require('./helpers');
       if (w > 0) ok(false, `${t} ${v}: sideways scroll ${w}`);
     }
   }
-  ok(true, 'all tabs × 4 themes render');
+  ok(true, 'all tabs × both themes render');
   ok(page.errors.length === 0, 'no errors or native pop-ups ' + page.errors.join(' | '));
   await browser.close();
   server.stop();

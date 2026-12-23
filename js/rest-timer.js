@@ -33,8 +33,7 @@ function restRemainingMs() {
 }
 
 function setRing(el, fraction) {
-  const c = parseFloat(el.getAttribute('data-c'));
-  el.style.strokeDashoffset = String(c * (1 - Math.max(0, Math.min(1, fraction))));
+  el.style.setProperty('--value', String(Math.round(1000 * Math.max(0, Math.min(1, fraction))) / 10));
 }
 
 function tickRestTimer() {
@@ -46,7 +45,7 @@ function tickRestTimer() {
   document.getElementById('rest-time-full').textContent = fmtClock(sec);
   document.getElementById('rest-next').textContent = restTimer.next;
   document.getElementById('rest-next-full').textContent = restTimer.next;
-  document.querySelectorAll('#rest-pill .rest-ring-fg, #rest-full .rest-ring-fg').forEach(el => setRing(el, fraction));
+  document.querySelectorAll('#rest-ring, #rest-ring-full').forEach(el => setRing(el, fraction));
   document.getElementById('rest-pill').classList.toggle('ending', sec <= 3);
   const live = document.getElementById('rest-live');
   if (live) live.textContent = fmtClock(sec);

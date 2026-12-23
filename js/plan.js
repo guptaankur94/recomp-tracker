@@ -175,7 +175,7 @@ function renderPlanView() {
             <div class="pday-title">${escapeHtml(d.title)}</div>
             <div class="pday-meta">${when.length ? `${when.join(', ')} · ` : ''}${d.exercises.length} exercise${d.exercises.length === 1 ? '' : 's'} · ~${dayMinutes(d)} min</div>
           </div>
-          <button class="btn btn-secondary btn-sm pday-start" onclick="event.stopPropagation(); startPlanDay(${i})">Start</button>
+          <button class="btn btn-secondary btn-inline pday-start" onclick="event.stopPropagation(); startPlanDay(${i})">Start</button>
         </div>
         <div class="pday-ex">${names.slice(0, 4).join(' · ')}${names.length > 4 ? ` · +${names.length - 4} more` : ''}</div>
         <div class="pday-edit">${icon('pencil', 2.2)}Edit day</div>

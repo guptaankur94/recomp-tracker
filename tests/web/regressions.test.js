@@ -32,8 +32,15 @@ const { showDoneSets } = require('./helpers');
   }, n);
   ok(st.open && st.hasNew, `+ Add Set keeps the exercise open with set ${n + 1} ready (open: ${st.others.join(', ')})`);
   const after = await page.evaluate(() => document.querySelector('#ex-card-0 .add-set-btn').getBoundingClientRect().top);
-  ok(Math.abs(after - before) < 2, `+ Add Set stays under your finger (${Math.round(before)} → ${Math.round(after)})`);
-  ok(st.newTop !== null && st.newTop < after && after - st.newTop < 200, `the new set appears just above it (at ${Math.round(st.newTop)})`);
+  const panel = await page.evaluate(() => clearArea().top);
+  ok(st.newTop !== null && st.newTop < after && st.newTop >= panel - 1 && after < 844, `the new set opens in full above the button (${Math.round(st.newTop)} to ${Math.round(after)}, panel ends ${Math.round(panel)})`);
+  // Adding another now puts a one-line set above the button, which stays under your finger
+  await page.tap('#ex-card-0 .add-set-btn'); await page.waitForTimeout(500);
+  const again = await page.evaluate(() => document.querySelector('#ex-card-0 .add-set-btn').getBoundingClientRect().top);
+  await page.tap('#ex-card-0 .add-set-btn'); await page.waitForTimeout(500);
+  const third = await page.evaluate(() => document.querySelector('#ex-card-0 .add-set-btn').getBoundingClientRect().top);
+  ok(Math.abs(third - again) < 2, `+ Add Set stays under your finger (${Math.round(again)} → ${Math.round(third)})`);
+  await page.evaluate(n => { removeSet(0, n + 3); removeSet(0, n + 2); }, n); await page.waitForTimeout(300);
   await logSet(page, 0, n + 1, 50, 8);
   ok(await page.isVisible('#complete-0'), 'after the extra set: "Exercise complete" again');
   await completeExercise(page, 0);
@@ -47,7 +54,8 @@ const { showDoneSets } = require('./helpers');
   const b2 = await page.evaluate(() => document.querySelector('#ex-card-0 .add-set-btn').getBoundingClientRect().top);
   await page.tap('#ex-card-0 .add-set-btn'); await page.waitForTimeout(500);
   const a2 = await page.evaluate(() => ({ top: document.querySelector('#ex-card-0 .add-set-btn').getBoundingClientRect().top, open: !document.getElementById('ex-card-0').classList.contains('preview') && !document.getElementById('ex-card-0').classList.contains('collapsed') }));
-  ok(a2.open && Math.abs(a2.top - b2) < 2, `second time: open, button stays put (${Math.round(b2)} → ${Math.round(a2.top)})`);
+  const set2 = await page.evaluate(n => document.getElementById(`block_d0_e0_s${n + 2}`).getBoundingClientRect().top - clearArea().top, n);
+  ok(a2.open && set2 >= -1 && a2.top < 844, `second time: open, the new set in full view (button ${Math.round(b2)} → ${Math.round(a2.top)})`);
 
   // Drop sets: a finished exercise shown again offers them too, and asks to reopen first…
   await logSet(page, 0, n + 2, 50, 8);

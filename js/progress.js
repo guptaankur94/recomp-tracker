@@ -236,7 +236,7 @@ function renderExerciseProgress() {
   select.innerHTML = names.map(n => `<option value="${escapeHtml(n)}" ${n === progressExercise ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
   select.style.display = names.length ? 'block' : 'none';
   document.getElementById('metric-seg').innerHTML = Object.entries(METRICS).map(([key, m]) =>
-    `<button class="seg-btn ${key === progressMetric ? 'active' : ''}" onclick="selectProgressMetric('${key}')">${m.label}</button>`
+    `<button class="tab seg-btn ${key === progressMetric ? 'active' : ''}" onclick="selectProgressMetric('${key}')">${m.label}</button>`
   ).join('');
 
   document.getElementById('progress-tip').innerHTML = names.length && !tipSeen('records')
@@ -280,7 +280,7 @@ function renderExerciseProgress() {
 
 function renderProgress() {
   document.getElementById('range-seg').innerHTML = Object.entries(RANGES).map(([key, r]) =>
-    `<button class="seg-btn ${key === progressRange ? 'active' : ''}" onclick="selectRange('${key}')">${r.label}</button>`
+    `<button class="tab seg-btn ${key === progressRange ? 'active' : ''}" onclick="selectRange('${key}')">${r.label}</button>`
   ).join('');
   renderCoach();
   renderRecovery();
@@ -301,7 +301,7 @@ function renderJumpChips() {
   const box = document.getElementById('progress-jump');
   if (!box) return;
   box.innerHTML = PROGRESS_SECTIONS.filter(([id]) => { const el = document.getElementById(id); return el && !el.hidden; })
-    .map(([id, label]) => `<button class="jump-chip" onclick="jumpTo('${id}')">${label}</button>`).join('');
+    .map(([id, label]) => `<button class="btn btn-secondary jump-chip" onclick="jumpTo('${id}')">${label}</button>`).join('');
 }
 
 function jumpTo(id) {

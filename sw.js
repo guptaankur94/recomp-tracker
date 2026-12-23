@@ -2,29 +2,13 @@
 // Each request also refreshes the cache in the background. When a newer index.html arrives, every
 // file the app needs is fetched again before open pages are told they can reload, so a reload never
 // mixes old and new files.
-const CACHE = 'recomp-v23';
+const CACHE = 'recomp-v24';
 // Every file the app needs offline. Add new files here.
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './styles/base.css',
-  './styles/history-progress.css',
-  './styles/motion.css',
-  './styles/navigation.css',
-  './styles/setup-plan.css',
-  './styles/sheets.css',
-  './styles/trainer.css',
-  './styles/food.css',
-  './styles/themes/classic.css',
-  './styles/themes/themes.css',
-  // The default theme's fonts; other themes' fonts are cached the first time they're used
-  './fonts/CormorantGaramond_600SemiBold.woff2',
-  './fonts/SpaceGrotesk_400Regular.woff2',
-  './fonts/SpaceGrotesk_700Bold.woff2',
-  './fonts/JetBrainsMono_400Regular.woff2',
-  './fonts/JetBrainsMono_700Bold.woff2',
-  './styles/workout.css',
+  './styles/app.css',
   './js/data/default-plan.js',
   './js/data/exercises.js',
   './js/data/plans.js',

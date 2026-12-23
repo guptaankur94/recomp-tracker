@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Recomp">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#0E0F11">
   <link rel="apple-touch-icon" href="images/icons/icon-180.png">
   <link rel="icon" type="image/png" href="images/icons/icon-192.png">
   <link rel="manifest" href="manifest.json">
@@ -26,20 +26,11 @@
   <link rel="apple-touch-startup-image" href="images/splash/splash-1080x2340.png" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
   <link rel="apple-touch-startup-image" href="images/splash/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
   <script>
-    // The chosen theme, set before anything draws (js/themes.js has the list); Vitruvian Machine by default
-    try { document.documentElement.dataset.theme = localStorage.getItem('recomp_theme') || 'vitruvian'; } catch (e) { document.documentElement.dataset.theme = 'vitruvian'; }
+    // The chosen theme, set before anything draws (js/themes.js has the list); dark unless light was picked
+    try { document.documentElement.dataset.theme = localStorage.getItem('recomp_theme') === 'calm-light' ? 'calm-light' : 'calm-dark'; } catch (e) { document.documentElement.dataset.theme = 'calm-dark'; }
   </script>
-  <link rel="stylesheet" href="styles/themes/classic.css">
-  <link rel="stylesheet" href="styles/themes/themes.css">
-  <link rel="stylesheet" href="styles/base.css">
-  <link rel="stylesheet" href="styles/workout.css">
-  <link rel="stylesheet" href="styles/history-progress.css">
-  <link rel="stylesheet" href="styles/navigation.css">
-  <link rel="stylesheet" href="styles/sheets.css">
-  <link rel="stylesheet" href="styles/trainer.css">
-  <link rel="stylesheet" href="styles/food.css">
-  <link rel="stylesheet" href="styles/setup-plan.css">
-  <link rel="stylesheet" href="styles/motion.css">
+  <!-- Built from ui/ (daisyUI + Tailwind): npm run build there after changing the look -->
+  <link rel="stylesheet" href="styles/app.css">
 </head>
 <body>
 
@@ -66,9 +57,9 @@
   <div id="view-history" class="view" hidden>
     <div class="calendar-card">
       <div class="cal-header">
-        <button class="icon-btn" onclick="shiftCalendarMonth(-1)" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="btn btn-ghost btn-square icon-btn" onclick="shiftCalendarMonth(-1)" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
         <div class="cal-month" id="calendar-month-title">Calendar</div>
-        <button class="icon-btn" onclick="shiftCalendarMonth(1)" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button class="btn btn-ghost btn-square icon-btn" onclick="shiftCalendarMonth(1)" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
       <div class="calendar-grid" id="calendar-grid"></div>
       <div class="cal-legend" id="cal-legend"></div>
@@ -79,7 +70,7 @@
 
   <div id="view-progress" class="view" hidden>
     <div class="progress-top">
-      <div class="range-bar"><div class="segmented" id="range-seg" role="group" aria-label="Time range"></div></div>
+      <div class="range-bar"><div class="tabs tabs-box segmented" id="range-seg" role="group" aria-label="Time range"></div></div>
       <nav class="jump-chips" id="progress-jump" aria-label="Jump to a section"></nav>
     </div>
 
@@ -115,7 +106,7 @@
         <input type="date" id="bw-date" aria-label="Date">
         <button class="btn btn-primary" onclick="logBodyweight()">Log</button>
       </div>
-      <button class="btn btn-plain entries-btn" id="bw-entries-btn" onclick="toggleEntries('bw')" hidden></button>
+      <button class="btn btn-ghost entries-btn" id="bw-entries-btn" onclick="toggleEntries('bw')" hidden></button>
       <div id="bw-list"></div>
     </div>
 
@@ -140,10 +131,10 @@
     <div class="card" id="ex-card">
       <div class="section-title">Exercise Progress</div>
       <select id="progress-ex-select" onchange="selectProgressExercise(this.value)" aria-label="Exercise"></select>
-      <div class="segmented" id="metric-seg"></div>
+      <div class="tabs tabs-box segmented" id="metric-seg"></div>
       <div id="progress-tip"></div>
       <div id="ex-chart"></div>
-      <button class="btn btn-plain entries-btn" id="ex-entries-btn" onclick="toggleEntries('ex')" hidden></button>
+      <button class="btn btn-ghost entries-btn" id="ex-entries-btn" onclick="toggleEntries('ex')" hidden></button>
       <div id="ex-table"></div>
     </div>
   </div>
@@ -165,7 +156,7 @@
       <div id="modal-body"></div>
       <div class="sheet-actions">
         <button class="btn btn-primary" id="modal-repeat-btn" hidden>Repeat this workout</button>
-        <button class="btn btn-danger" id="modal-delete-action-btn">Delete Workout Session</button>
+        <button class="btn btn-error btn-soft" id="modal-delete-action-btn">Delete Workout Session</button>
         <button class="btn btn-secondary" onclick="closeModal()">Close</button>
       </div>
     </div>
@@ -232,7 +223,7 @@
         <button class="btn btn-secondary" onclick="openTemplatesSheet()">Browse Starter Plans</button>
         <button class="btn btn-secondary" onclick="closeSheet('plan-sheet'); buildOwnPlan(Math.max(1, programData.length))">Build My Own From Scratch</button>
         <button class="btn btn-secondary" onclick="closeSheet('plan-sheet'); openAiSheet()">Create a New Plan with AI</button>
-        <button class="btn btn-plain" onclick="copyCurrentPlan()">Copy Plan to Edit with AI</button>
+        <button class="btn btn-ghost" onclick="copyCurrentPlan()">Copy Plan to Edit with AI</button>
       </div>
     </div>
   </div>
@@ -279,9 +270,9 @@
         <div class="step-text">Copy it, then open your chatbot, paste it and send.</div>
         <button class="btn btn-primary" id="ai-copy-btn" onclick="copyAiPrompt()">Copy Prompt</button>
         <div class="chatbot-links">
-          <a class="chip" href="https://chatgpt.com/" target="_blank" rel="noopener" onclick="openChatbot(event, 'chatgpt')">Open ChatGPT</a>
-          <a class="chip" href="https://claude.ai/new" target="_blank" rel="noopener" onclick="openChatbot(event, 'claude')">Open Claude</a>
-          <a class="chip" href="https://gemini.google.com/app" target="_blank" rel="noopener" onclick="openChatbot(event, 'gemini')">Open Gemini</a>
+          <a class="btn btn-secondary chip" href="https://chatgpt.com/" target="_blank" rel="noopener" onclick="openChatbot(event, 'chatgpt')">Open ChatGPT</a>
+          <a class="btn btn-secondary chip" href="https://claude.ai/new" target="_blank" rel="noopener" onclick="openChatbot(event, 'claude')">Open Claude</a>
+          <a class="btn btn-secondary chip" href="https://gemini.google.com/app" target="_blank" rel="noopener" onclick="openChatbot(event, 'gemini')">Open Gemini</a>
         </div>
       </div>
 
@@ -302,7 +293,7 @@
       </div>
 
       <div class="sheet-actions">
-        <button class="btn btn-positive" id="ai-use-btn" onclick="useAiPlan()" disabled>Use This Plan</button>
+        <button class="btn btn-primary" id="ai-use-btn" onclick="useAiPlan()" disabled>Use This Plan</button>
       </div>
     </div>
   </div>
@@ -330,11 +321,10 @@
       <div class="sheet-head">
         <div class="sheet-grabber"></div>
         <div class="sheet-title" id="theme-sheet-title">Appearance</div>
-        <div class="sheet-sub">Pick a theme. Your workouts and layout stay the same; colours and type change.</div>
+        <div class="sheet-sub">Dark suits a dim gym; light is easier to read in daylight.</div>
       </div>
       <div class="theme-list" id="theme-list" role="radiogroup" aria-label="Theme"></div>
-      <div class="sheet-sub sheet-foot">More themes are on the way: Spartan HUD, Alchemist and Cubist.</div>
-    </div>
+          </div>
   </div>
 
   <div class="sheet-overlay" id="backup-sheet">
@@ -378,7 +368,7 @@
       <div class="sheet-head">
         <div class="sheet-grabber"></div>
         <div class="ed-head-row">
-          <button class="icon-btn plain" id="editor-back" onclick="editorBack()" aria-label="Back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button class="btn btn-ghost btn-square icon-btn plain" id="editor-back" onclick="editorBack()" aria-label="Back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
           <div class="sheet-title" id="editor-title">Edit Plan</div>
         </div>
       </div>
@@ -426,7 +416,7 @@
   <!-- First-launch setup -->
   <div class="onboarding" id="onboarding" hidden role="dialog" aria-modal="true" aria-label="Set up Recomp">
     <div class="onb-top">
-      <button class="icon-btn plain" id="onb-back" onclick="onbBack()" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="btn btn-ghost btn-square icon-btn plain" id="onb-back" onclick="onbBack()" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
       <div class="onb-dots" id="onb-dots"></div>
       <span class="onb-spacer"></span>
     </div>
@@ -444,7 +434,7 @@
       </div>
       <div id="tpl-list"></div>
       <div class="sheet-actions">
-        <button class="btn btn-positive" id="tpl-use" onclick="useTemplate()">Use This Plan</button>
+        <button class="btn btn-primary" id="tpl-use" onclick="useTemplate()">Use This Plan</button>
       </div>
     </div>
   </div>
@@ -466,7 +456,7 @@
     </div>
     <div class="summary-actions">
       <button class="btn btn-primary" onclick="closeSummary()">Done</button>
-      <button class="btn btn-plain" onclick="closeSummary('history')">View in History</button>
+      <button class="btn btn-ghost" onclick="closeSummary('history')">View in History</button>
     </div>
   </div>
 
@@ -492,12 +482,12 @@
         <div class="sheet-sub" id="wu-sub"></div>
       </div>
       <div id="wu-rows"></div>
-      <button class="btn btn-plain wu-add" id="wu-add" onclick="addWarmupRow()">+ Add warm-up set</button>
+      <button class="btn btn-ghost wu-add" id="wu-add" onclick="addWarmupRow()">+ Add warm-up set</button>
       <div class="wu-note">Used every time you do this exercise, on any day. Leave the weight empty for a light set. Warm-ups aren't logged, so they never count toward volume or records.</div>
       <div class="sheet-actions">
         <button class="btn btn-primary" onclick="saveWarmupEditor()">Save warm-up</button>
         <button class="btn btn-secondary" id="wu-auto" onclick="useAutomaticWarmup()">Use automatic warm-up</button>
-        <button class="btn btn-plain" onclick="closeSheet('warmup-sheet')">Cancel</button>
+        <button class="btn btn-ghost" onclick="closeSheet('warmup-sheet')">Cancel</button>
       </div>
     </div>
   </div>
@@ -508,10 +498,10 @@
       <div class="sheet-head">
         <div class="sheet-grabber"></div>
         <div class="food-nav">
-          <button class="icon-btn" onclick="shiftFoodDay(-1)" aria-label="Day before"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button class="btn btn-ghost btn-square icon-btn" onclick="shiftFoodDay(-1)" aria-label="Day before"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
           <div class="sheet-title" id="food-title">Food today</div>
-          <button class="icon-btn" id="food-next" onclick="shiftFoodDay(1)" aria-label="Day after"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-          <button class="btn btn-sm food-close" onclick="closeSheet('food-sheet')">Done</button>
+          <button class="btn btn-ghost btn-square icon-btn" id="food-next" onclick="shiftFoodDay(1)" aria-label="Day after"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="btn btn-secondary btn-inline food-close" onclick="closeSheet('food-sheet')">Done</button>
         </div>
       </div>
       <div id="food-sum"></div>
@@ -541,8 +531,8 @@
       </div>
       <div class="sheet-actions">
         <button class="btn btn-primary" onclick="saveOwnFood()">Save</button>
-        <button class="btn btn-danger" id="own-delete" onclick="deleteOwnFood()" hidden>Delete</button>
-        <button class="btn btn-plain" onclick="closeSheet('own-sheet')">Cancel</button>
+        <button class="btn btn-error btn-soft" id="own-delete" onclick="deleteOwnFood()" hidden>Delete</button>
+        <button class="btn btn-ghost" onclick="closeSheet('own-sheet')">Cancel</button>
       </div>
     </div>
   </div>
@@ -587,7 +577,7 @@
       <label class="gear-check"><input type="checkbox" id="gear-assist"><span>The weight helps me (assisted pull-ups, dips)</span></label>
       <div class="sheet-actions">
         <button class="btn btn-primary" onclick="saveGearSheet()">Save</button>
-        <button class="btn btn-plain" onclick="closeSheet('gear-sheet')">Cancel</button>
+        <button class="btn btn-ghost" onclick="closeSheet('gear-sheet')">Cancel</button>
       </div>
     </div>
   </div>
@@ -602,7 +592,7 @@
       <div id="reorder-list"></div>
       <div class="sheet-actions">
         <button class="btn btn-primary" onclick="closeSheet('reorder-sheet')">Done</button>
-        <button class="btn btn-plain" onclick="resetTodayOrder()">Back to the plan's order</button>
+        <button class="btn btn-ghost" onclick="resetTodayOrder()">Back to the plan's order</button>
       </div>
     </div>
   </div>
@@ -616,12 +606,12 @@
       </div>
       <div class="drop-coach" id="drop-coach">Straight on, no rest. Strip the weight and go close to failure; the rest timer starts again after.</div>
       <div class="set-edit-fields">
-        <label class="cardio-field"><span>Weight, kg</span><input type="text" inputmode="decimal" id="drop-w" autocomplete="off" placeholder="BW" aria-label="Drop weight in kg"></label>
-        <label class="cardio-field"><span>Reps</span><input type="text" inputmode="numeric" id="drop-r" autocomplete="off" aria-label="Drop reps"></label>
+        <div class="num-row"><label for="drop-w">Weight, kg</label><div class="join num-step"><button class="btn btn-secondary btn-square join-item" onclick="stepField('drop-w', -1)" aria-label="Less"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><input type="text" inputmode="decimal" id="drop-w" autocomplete="off" placeholder="BW" aria-label="Drop weight in kg"><button class="btn btn-secondary btn-square join-item" onclick="stepField('drop-w', 1)" aria-label="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div></div>
+        <div class="num-row"><label for="drop-r">Reps</label><div class="join num-step"><button class="btn btn-secondary btn-square join-item" onclick="stepField('drop-r', -1)" aria-label="Less"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><input type="text" inputmode="numeric" id="drop-r" autocomplete="off" aria-label="Drop reps"><button class="btn btn-secondary btn-square join-item" onclick="stepField('drop-r', 1)" aria-label="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div></div>
       </div>
       <div class="sheet-actions">
-        <button class="finish-btn" onclick="logDrop()">Log drop</button>
-        <button class="btn btn-plain" onclick="closeSheet('drop-sheet')">Cancel</button>
+        <button class="btn btn-success btn-xl btn-block finish-btn" onclick="logDrop()">Log drop</button>
+        <button class="btn btn-ghost" onclick="closeSheet('drop-sheet')">Cancel</button>
       </div>
     </div>
   </div>
@@ -648,7 +638,7 @@
       <div id="measure-fields"></div>
       <div class="sheet-actions">
         <button class="btn btn-primary" onclick="saveMeasureSheet()">Save</button>
-        <button class="btn btn-plain" onclick="closeSheet('measure-sheet')">Cancel</button>
+        <button class="btn btn-ghost" onclick="closeSheet('measure-sheet')">Cancel</button>
       </div>
     </div>
   </div>
@@ -657,7 +647,7 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-label="Progress photo">
       <div class="sheet-head"><div class="sheet-grabber"></div></div>
       <div id="photo-view"></div>
-      <div class="sheet-actions"><button class="btn btn-plain" onclick="closeSheet('photo-sheet')">Close</button></div>
+      <div class="sheet-actions"><button class="btn btn-ghost" onclick="closeSheet('photo-sheet')">Close</button></div>
     </div>
   </div>
 
@@ -669,13 +659,13 @@
         <div class="sheet-sub" id="set-edit-sub"></div>
       </div>
       <div class="set-edit-fields">
-        <label class="cardio-field"><span>Weight, kg</span><input type="text" inputmode="decimal" id="set-edit-w" autocomplete="off" placeholder="BW" aria-label="Weight in kg"></label>
-        <label class="cardio-field"><span>Reps</span><input type="text" inputmode="numeric" id="set-edit-r" autocomplete="off" aria-label="Reps"></label>
+        <div class="num-row"><label for="set-edit-w">Weight, kg</label><div class="join num-step"><button class="btn btn-secondary btn-square join-item" onclick="stepField('set-edit-w', -1)" aria-label="Less"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><input type="text" inputmode="decimal" id="set-edit-w" autocomplete="off" placeholder="BW" aria-label="Weight in kg"><button class="btn btn-secondary btn-square join-item" onclick="stepField('set-edit-w', 1)" aria-label="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div></div>
+        <div class="num-row"><label for="set-edit-r">Reps</label><div class="join num-step"><button class="btn btn-secondary btn-square join-item" onclick="stepField('set-edit-r', -1)" aria-label="Less"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button><input type="text" inputmode="numeric" id="set-edit-r" autocomplete="off" aria-label="Reps"><button class="btn btn-secondary btn-square join-item" onclick="stepField('set-edit-r', 1)" aria-label="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div></div>
       </div>
       <div class="sheet-actions">
         <button class="btn btn-primary" onclick="saveSetEdit()">Save changes</button>
         <button class="btn btn-secondary" id="set-edit-second" onclick="untickSetFromEdit()">Untick set</button>
-        <button class="btn btn-plain" onclick="closeSheet('set-edit-sheet')">Cancel</button>
+        <button class="btn btn-ghost" onclick="closeSheet('set-edit-sheet')">Cancel</button>
       </div>
     </div>
   </div>
@@ -690,8 +680,8 @@
       <div id="cardio-body"></div>
       <div class="sheet-actions">
         <button class="btn btn-primary" onclick="saveCardioSheet()">Save cardio</button>
-        <button class="btn btn-danger" id="cardio-delete" onclick="deleteCardioEntry()" hidden>Remove</button>
-        <button class="btn btn-plain" onclick="closeSheet('cardio-sheet')">Cancel</button>
+        <button class="btn btn-error btn-soft" id="cardio-delete" onclick="deleteCardioEntry()" hidden>Remove</button>
+        <button class="btn btn-ghost" onclick="closeSheet('cardio-sheet')">Cancel</button>
       </div>
     </div>
   </div>
@@ -712,100 +702,68 @@
     </div>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite">
+  <div class="app-toast alert" id="toast" role="status" aria-live="polite">
     <span class="toast-icon" id="toast-icon"></span>
     <span id="toast-msg"></span>
     <button class="toast-action" id="toast-action" hidden></button>
   </div>
 
   <!-- Rest timer: a floating pill that expands to a full-screen timer -->
-  <div class="rest-pill" id="rest-pill" hidden onclick="expandRestTimer()" role="timer" aria-live="off">
-    <svg class="rest-ring" viewBox="0 0 44 44" aria-hidden="true">
-      <circle class="rest-ring-bg" cx="22" cy="22" r="19"/>
-      <circle class="rest-ring-fg" cx="22" cy="22" r="19" data-c="119.38" stroke-dasharray="119.38"/>
-    </svg>
-    <div class="rest-pill-text">
-      <div class="rest-pill-time" id="rest-time">0:00</div>
-      <div class="rest-pill-next" id="rest-next"></div>
-    </div>
-    <button class="timer-ctrl-btn" onclick="event.stopPropagation(); adjustRestTimer(15)">+15</button>
-    <button class="timer-ctrl-btn" onclick="event.stopPropagation(); skipRestTimer()">Skip</button>
+  <div class="rest-pill" id="rest-pill" hidden role="timer" aria-live="off">
+    <button class="rest-open" onclick="expandRestTimer()" aria-label="Rest timer, open full screen">
+      <span class="radial-progress rest-ring" id="rest-ring" style="--value:100;--size:2.75rem;--thickness:5px" aria-hidden="true"></span>
+      <span class="rest-pill-text">
+        <span class="rest-pill-time" id="rest-time">0:00</span>
+        <span class="rest-pill-next" id="rest-next"></span>
+      </span>
+    </button>
+    <button class="btn btn-secondary timer-ctrl-btn" onclick="adjustRestTimer(15)" aria-label="15 seconds more">+15</button>
+    <button class="btn btn-ghost timer-ctrl-btn" onclick="skipRestTimer()" aria-label="Skip rest">Skip</button>
   </div>
 
   <div class="rest-full" id="rest-full" hidden>
-    <button class="icon-btn rest-full-close" onclick="collapseRestTimer()" aria-label="Minimise timer">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-    </button>
+    <button class="btn btn-ghost btn-circle rest-full-close" onclick="collapseRestTimer()" aria-label="Minimise timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="rest-full-label">Rest</div>
-    <div class="rest-full-ring">
-      <svg viewBox="0 0 240 240" aria-hidden="true">
-        <circle class="rest-ring-bg" cx="120" cy="120" r="108"/>
-        <circle class="rest-ring-fg" cx="120" cy="120" r="108" data-c="678.58" stroke-dasharray="678.58"/>
-      </svg>
+    <div class="radial-progress rest-full-ring" id="rest-ring-full" style="--value:100;--size:min(72vw,280px);--thickness:10px" role="presentation">
       <div class="rest-full-time" id="rest-time-full">0:00</div>
     </div>
     <div class="rest-full-next" id="rest-next-full"></div>
     <div class="rest-full-actions">
-      <button class="rest-adjust" onclick="adjustRestTimer(-15)">−15s</button>
-      <button class="rest-adjust" onclick="adjustRestTimer(15)">+15s</button>
+      <button class="btn btn-secondary btn-xl rest-adjust" onclick="adjustRestTimer(-15)">−15 s</button>
+      <button class="btn btn-secondary btn-xl rest-adjust" onclick="adjustRestTimer(15)">+15 s</button>
     </div>
-    <button class="btn btn-secondary rest-skip" onclick="skipRestTimer()">Skip Rest</button>
+    <button class="btn btn-ghost btn-xl rest-skip" onclick="skipRestTimer()">Skip rest</button>
   </div>
 
   <!-- Bottom tab bar -->
   <div class="numpad" id="numpad" hidden role="group" aria-label="Number pad"></div>
 
-  <nav class="bottom-tab-bar" aria-label="Sections">
-    <span class="nav-indicator" aria-hidden="true"></span>
-    <button class="nav-item" id="tab-nav-plan" onclick="switchView('plan')" aria-label="Plan">
-      <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="5" y="4.5" width="14" height="16.5" rx="2.6"/>
-        <rect class="fill-active" x="8.5" y="2.8" width="7" height="3.6" rx="1.2"/>
-        <path d="M8.5 11h7M8.5 14.5h7M8.5 18h4"/>
-      </svg></span>
-      Plan
+  <nav class="dock bottom-tab-bar" aria-label="Sections">
+    <button class="nav-item" id="tab-nav-plan" onclick="switchView('plan')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6.5h11M8 12h11M8 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></svg>
+      <span class="dock-label">Plan</span>
     </button>
-    <button class="nav-item" id="tab-nav-history" onclick="switchView('history')" aria-label="History">
-      <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="3.5" y="5" width="17" height="15.5" rx="3"/>
-        <path class="fill-active" d="M3.5 8a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v2h-17z"/>
-        <path d="M8 3v4M16 3v4M3.5 10h17"/>
-        <circle cx="8.5" cy="14.5" r="0.6"/><circle cx="12" cy="14.5" r="0.6"/><circle cx="15.5" cy="14.5" r="0.6"/>
-      </svg></span>
-      History
+    <button class="nav-item" id="tab-nav-history" onclick="switchView('history')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+      <span class="dock-label">History</span>
     </button>
-    <button class="nav-item center active" id="tab-nav-workout" onclick="switchView('workout')" aria-label="Workout">
-      <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="2.5" y="9" width="2.8" height="6" rx="1" fill="currentColor"/>
-        <rect x="5.3" y="6.5" width="3.4" height="11" rx="1.2" fill="currentColor"/>
-        <rect x="15.3" y="6.5" width="3.4" height="11" rx="1.2" fill="currentColor"/>
-        <rect x="18.7" y="9" width="2.8" height="6" rx="1" fill="currentColor"/>
-        <path d="M8.7 12h6.6" stroke-width="2.4"/>
-      </svg></span>
-      Workout
+    <button class="nav-item active dock-active" id="tab-nav-workout" onclick="switchView('workout')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10"/></svg>
+      <span class="dock-label">Workout</span>
     </button>
-    <button class="nav-item" id="tab-nav-progress" onclick="switchView('progress')" aria-label="Progress">
-      <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M3.5 20h17"/>
-        <rect class="fill-active" x="5" y="12.5" width="3.2" height="4.5" rx="1"/>
-        <rect class="fill-active" x="10.4" y="8.5" width="3.2" height="8.5" rx="1"/>
-        <rect class="fill-active" x="15.8" y="4.5" width="3.2" height="12.5" rx="1"/>
-      </svg></span>
-      Progress
+    <button class="nav-item" id="tab-nav-progress" onclick="switchView('progress')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19v-7M12 19V5M19 19v-9"/></svg>
+      <span class="dock-label">Progress</span>
     </button>
-    <button class="nav-item" id="tab-nav-settings" onclick="switchView('settings')" aria-label="Settings">
-      <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 7h9.5M18.5 7H20M4 17h3.5M12.5 17H20"/>
-        <circle class="fill-active" cx="16" cy="7" r="2.5"/>
-        <circle class="fill-active" cx="10" cy="17" r="2.5"/>
-      </svg></span>
-      Settings
+    <button class="nav-item" id="tab-nav-settings" onclick="switchView('settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9.5" cy="17" r="2.3"/></svg>
+      <span class="dock-label">Settings</span>
     </button>
   </nav>
 
   <script>
     // Shown in Settings and compared by the update check; bump with every change
-    const APP_VERSION = '2026.12.22e';
+    const APP_VERSION = '2026.12.23';
   </script>
   <script src="js/data/default-plan.js"></script>
   <script src="js/data/exercises.js"></script>

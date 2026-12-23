@@ -258,8 +258,8 @@ function coachAlertCount() {
 function coachItemHtml(item, i, kind) {
   const actions = kind === 'suggestion'
     ? `${item.blocked ? `<span class="cc-blocked">${item.blocked}</span>` : `<button class="btn btn-primary cc-act" onclick="acceptSuggestion(${i})">${item.actionLabel}</button>`}
-       <button class="btn btn-plain cc-later" onclick="snoozeCoach('${kind}', ${i})">Not now</button>`
-    : `${item.action ? (item.action.blocked ? `<span class="cc-blocked">${item.action.blocked}</span>` : `<button class="btn btn-primary cc-act" onclick="acceptTip(${i})">${item.action.label}</button>`) : ''}<button class="btn btn-plain cc-later" onclick="snoozeCoach('${kind}', ${i})">${item.action ? 'Not now' : item.tone === 'good' ? 'Hide' : 'Got it'}</button>`;
+       <button class="btn btn-ghost cc-later" onclick="snoozeCoach('${kind}', ${i})">Not now</button>`
+    : `${item.action ? (item.action.blocked ? `<span class="cc-blocked">${item.action.blocked}</span>` : `<button class="btn btn-primary cc-act" onclick="acceptTip(${i})">${item.action.label}</button>`) : ''}<button class="btn btn-ghost cc-later" onclick="snoozeCoach('${kind}', ${i})">${item.action ? 'Not now' : item.tone === 'good' ? 'Hide' : 'Got it'}</button>`;
   return `
     <div class="cc-item ${item.tone || 'habit'}">
       <div class="cc-title">${item.title}</div>
@@ -287,7 +287,7 @@ function renderCoach() {
   box.innerHTML = `
     ${checkinLineHtml()}
     ${shown.map(i => coachItemHtml(tips[i], i, 'tip')).join('')}
-    ${order.length > 2 ? `<button class="btn btn-plain cc-more" onclick="coachExpanded = !coachExpanded; renderCoach()" aria-expanded="${coachExpanded}">${coachExpanded ? 'Show fewer' : `Show ${order.length - 2} more tip${order.length - 2 === 1 ? '' : 's'}`}</button>` : ''}
+    ${order.length > 2 ? `<button class="btn btn-ghost cc-more" onclick="coachExpanded = !coachExpanded; renderCoach()" aria-expanded="${coachExpanded}">${coachExpanded ? 'Show fewer' : `Show ${order.length - 2} more tip${order.length - 2 === 1 ? '' : 's'}`}</button>` : ''}
     ${suggestions.length ? `<div class="cc-group">From your habits</div>${suggestions.map((s, i) => coachItemHtml(s, i, 'suggestion')).join('')}` : ''}
     ${!tips.length && !suggestions.length ? `<div class="cc-empty">${history.length < 5
       ? 'Tips appear after about two weeks of workouts and a few weigh-ins.'

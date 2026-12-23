@@ -193,7 +193,7 @@ async function openPhoto(id, compareId = null) {
     <div class="photo-pair ${other ? 'two' : ''}">${other ? shot(other) : ''}${shot(p)}</div>
     <div class="photo-actions">
       ${photos.length > 1 ? `<button class="btn btn-secondary" onclick="comparePhoto(${p.id})">${other ? 'Compare with another' : 'Compare with…'}</button>` : ''}
-      <button class="btn btn-danger" onclick="deletePhoto(${p.id})">Delete photo</button>
+      <button class="btn btn-error btn-soft" onclick="deletePhoto(${p.id})">Delete photo</button>
     </div>`;
   openSheet('photo-sheet');
 }

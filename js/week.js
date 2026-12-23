@@ -188,7 +188,7 @@ function openQuickSheet() {
     <ol class="quick-list">${picks.map(i => `<li><b>${escapeHtml(exs[i].name)}</b><span>${escapeHtml(setsText(capSets(exs[i], quickCap(d, picks))))}</span></li>`).join('')}</ol>
     ${note ? `<p class="quick-note">${note}</p>` : ''}
     <div class="sheet-actions">
-      <button class="hero-start" onclick="startQuick(${d})">Start ${quickMinutes(d, picks)}-minute workout</button>
+      <button class="btn btn-primary btn-xl btn-block hero-start" onclick="startQuick(${d})">Start ${quickMinutes(d, picks)}-minute workout</button>
       <button class="btn btn-secondary" onclick="closeSheet('quick-sheet'); startFull(${d})">I'll do the full one (${dayMinutes(dayAt(d))} min)</button>
     </div>`;
   document.getElementById('quick-title').textContent = `Quick: ${dayAt(d).title}`;
@@ -251,7 +251,7 @@ function quickBannerHtml() {
   return `
     <div class="quick-banner">
       <div><b>Quick workout</b><span>${q.picks.length} key exercise${q.picks.length === 1 ? '' : 's'}</span></div>
-      ${quickLeftOut().length ? '<button class="btn btn-secondary btn-sm" onclick="endQuick()">Do the full one</button>' : ''}
+      ${quickLeftOut().length ? '<button class="btn btn-secondary btn-inline" onclick="endQuick()">Do the full one</button>' : ''}
     </div>`;
 }
 

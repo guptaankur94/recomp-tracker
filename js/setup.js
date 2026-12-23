@@ -160,7 +160,7 @@ function renderOnboarding() {
       </div>`;
     foot.innerHTML = `
       <button class="btn btn-primary" onclick="onbGo(1)">Get Started</button>
-      <button class="btn btn-plain" onclick="finishOnboarding('skip')">Skip for now</button>`;
+      <button class="btn btn-ghost" onclick="finishOnboarding('skip')">Skip for now</button>`;
   } else if (onb.step === 1) {
     body.innerHTML = `
       <h2 class="onb-title">About you</h2>
@@ -215,7 +215,7 @@ function renderOnboarding() {
       <h2 class="onb-title">Ready-made plans</h2>
       <p class="onb-text">Every exercise has a swap if a machine is taken, plus warm-up sets and rest times. Nothing is locked: change it any time in the Plan tab.</p>
       ${templateListHtml({ picked: picked.id, rec, filter: onb.filter || 'all', pickFn: 'onbPickTemplate', filterFn: 'onbFilterTemplates' })}`;
-    foot.innerHTML = `<button class="btn btn-positive" onclick="finishOnboarding('sample')">Use ${escapeHtml(picked.name)}</button>`;
+    foot.innerHTML = `<button class="btn btn-primary" onclick="finishOnboarding('sample')">Use ${escapeHtml(picked.name)}</button>`;
   } else {
     // Finish: one calm screen with what to know, then the workout
     const days = programData.length;
@@ -244,7 +244,7 @@ function renderOnboarding() {
           <li>Tap <strong>Finish Workout</strong> at the bottom when you're done.</li>
         </ol>
       </div>`;
-    foot.innerHTML = `<button class="btn btn-positive" onclick="startTraining()">Start Training</button>`;
+    foot.innerHTML = `<button class="btn btn-primary" onclick="startTraining()">Start Training</button>`;
   }
 }
 

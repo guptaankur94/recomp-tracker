@@ -1,0 +1,93 @@
+/* The look: daisyUI 5 on Tailwind 4. Build with `npm run build` in ui/ → styles/app.css (committed, so the app
+   needs no build step). Layout lives in css/*.css as components; daisyUI's own classes win over it. */
+@import "tailwindcss" source(none);
+@source "../index.html";
+@source "../js/**/*.js";
+
+@plugin "daisyui" {
+  themes: false;
+  logs: false;
+  exclude: rootscrollgutter, rootscrolllock, hero, steps, footer, mask, stack, filter, fileinput, table, megamenu, mockup, carousel, chat, aura, hover3d, hovergallery, textrotate;
+}
+
+@plugin "daisyui/theme" {
+  name: "calm-dark";
+  default: true;
+  prefersdark: false;
+  color-scheme: dark;
+  --color-base-100: #17191C;
+  --color-base-200: #0E0F11;
+  --color-base-300: #25282C;
+  --color-base-content: #ECEBE7;
+  --color-primary: #7FD1C7;
+  --color-primary-content: #08211E;
+  --color-secondary: #25282C;
+  --color-secondary-content: #ECEBE7;
+  --color-accent: #7FD1C7;
+  --color-accent-content: #08211E;
+  --color-neutral: #25282C;
+  --color-neutral-content: #ECEBE7;
+  --color-info: #7FD1C7;
+  --color-info-content: #08211E;
+  --color-success: #86C98B;
+  --color-success-content: #0B1F0D;
+  --color-warning: #E3C36B;
+  --color-warning-content: #241B03;
+  --color-error: #EB9186;
+  --color-error-content: #2A0B07;
+  --radius-selector: 1rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.3rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "calm-light";
+  default: false;
+  prefersdark: false;
+  color-scheme: light;
+  --color-base-100: #FFFFFF;
+  --color-base-200: #F3F3F0;
+  --color-base-300: #E9E9E4;
+  --color-base-content: #1C1E20;
+  --color-primary: #1B756B;
+  --color-primary-content: #FFFFFF;
+  --color-secondary: #E9E9E4;
+  --color-secondary-content: #1C1E20;
+  --color-accent: #1B756B;
+  --color-accent-content: #FFFFFF;
+  --color-neutral: #E9E9E4;
+  --color-neutral-content: #1C1E20;
+  --color-info: #1B756B;
+  --color-info-content: #FFFFFF;
+  --color-success: #2C7438;
+  --color-success-content: #FFFFFF;
+  --color-warning: #7D5C00;
+  --color-warning-content: #FFFFFF;
+  --color-error: #AF392C;
+  --color-error-content: #FFFFFF;
+  --radius-selector: 1rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.3rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@import "./css/tokens.css";
+@import "./css/base.css" layer(components);
+@import "./css/workout.css" layer(components);
+@import "./css/history-progress.css" layer(components);
+@import "./css/navigation.css" layer(components);
+@import "./css/sheets.css" layer(components);
+@import "./css/trainer.css" layer(components);
+@import "./css/food.css" layer(components);
+@import "./css/setup-plan.css" layer(components);
+@import "./css/motion.css" layer(components);
+@import "./css/calm.css";

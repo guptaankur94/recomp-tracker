@@ -43,8 +43,7 @@ function openPad(input) {
     if (!block || !block.getBoundingClientRect().height) return;
     const padTop = window.innerHeight - el.getBoundingClientRect().height;
     const r = block.getBoundingClientRect();
-    const hint = block.querySelector('.set-hint');
-    const bottom = (hint || block).getBoundingClientRect().bottom;
+    const bottom = block.getBoundingClientRect().bottom;
     const { top } = clearArea();
     let delta = 0;
     if (bottom > padTop - 12) delta = bottom - (padTop - 12);
@@ -102,6 +101,31 @@ function updatePlates() {
   const kg = parseFloat(input.value) || parseFloat(input.placeholder) || 0;
   const plates = platesPerSide(kg);
   el.innerHTML = plates ? `<b>${Math.round(kg * 1000) / 1000} kg</b> · ${plates.text}` : `Bar ${BAR_KG} kg · type a weight to see the plates`;
+}
+
+/* The − / + controls. In a set they move the field without re-drawing anything: from what's typed, else the hint.
+   Tapping the number itself still opens the number pad for a big change. */
+function stepValue(input, delta) {
+  const base = parseFloat(String(input.value).replace(',', '.')) || parseFloat(input.placeholder) || 0;
+  return String(Math.max(0, Math.round((base + delta) * 100) / 100));
+}
+
+function stepSet(id, dir) {
+  const input = document.getElementById(id);
+  const m = id.match(/^active_d\d+_e(\d+)_s\d+_(w|r)$/);
+  if (!input || !m) return;
+  closePad();
+  input.value = stepValue(input, dir * padStep(m[2], Number(m[1])));
+  saveVal(id, input.value);
+  haptic('light');
+}
+
+// The same in the edit and drop sheets
+function stepField(id, dir) {
+  const input = document.getElementById(id);
+  const exIdx = setEditing ? setEditing.exIdx : dropFor ? dropFor.exIdx : null;
+  input.value = stepValue(input, dir * (id.endsWith('-w') && exIdx !== null ? padStep('w', exIdx) : 1));
+  haptic('light');
 }
 
 function setPadValue(value) {
