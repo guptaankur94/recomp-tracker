@@ -103,7 +103,7 @@ function showSummary({ session, previous }) {
   const prs = sessionPrs(session);
   const cardio = sessionCardio(session);
 
-  document.getElementById('summary-title').textContent = `${session.day} · ${session.title}`;
+  document.getElementById('summary-title').textContent = sessionName(session);
   document.getElementById('summary-date').textContent = new Date(session.id).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const tile = (val, lbl, cls = '') => `<div class="summary-tile ${cls}"><div class="summary-tile-val">${val}</div><div class="summary-tile-lbl">${lbl}</div></div>`;
   document.getElementById('summary-grid').innerHTML =
@@ -115,7 +115,7 @@ function showSummary({ session, previous }) {
     tile(prs.length, prs.length === 1 ? 'Personal record' : 'Personal records', prs.length ? 'gold' : '');
 
   let compare = '';
-  if (previous) {
+  if (previous && session.day !== FREE_DAY) {
     const prevVolume = previous.exercises.reduce((sum, e) => sum + e.sets.reduce((v, s) => v + setVolume(s), 0), 0);
     if (prevVolume > 0) {
       const pct = Math.round((volume - prevVolume) / prevVolume * 100);
@@ -125,6 +125,7 @@ function showSummary({ session, previous }) {
     }
   }
   document.getElementById('summary-week').innerHTML = weekSummaryHtml(session);
+  document.getElementById('summary-free').innerHTML = freeQuestionHtml(session);
   document.getElementById('summary-compare').innerHTML = compare;
   document.getElementById('summary-calories').innerHTML = effortRowHtml(session) + caloriesRowHtml(session);
 

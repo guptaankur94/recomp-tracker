@@ -63,8 +63,9 @@ function updateStats() {
       ${names.length ? `<div class="home-names">${names.slice(0, 3).join(' · ')}${names.length > 3 ? ` · +${names.length - 3}` : ''}</div>` : ''}
       <button class="btn btn-primary btn-xl btn-block hero-start" onclick="startWorkout()">Start workout</button>
       <div class="hero-alt">
-        <button class="btn tonal" onclick="openQuickSheet()">${icon('bolt', 2.2)}Quick 30 min</button>
-        <button class="btn tonal fam-cardio" onclick="openCardioSheet()">${icon('run', 2.4)}Cardio</button>
+        <button class="btn tonal" onclick="openQuickSheet()">${icon('bolt', 2.2)}<span>Quick 30 min</span></button>
+        <button class="btn tonal free-btn" onclick="openFreeSheet()">${icon('swap', 2.2)}<span>Free workout</span></button>
+        <button class="btn tonal fam-cardio" onclick="openCardioSheet()">${icon('run', 2.4)}<span>Cardio</span></button>
       </div>
     </section>
     ${dueCardHtml()}
@@ -103,7 +104,7 @@ function setsTodayByDay() {
 }
 
 function dayShortLabel(d) {
-  return d === programData.length ? 'Custom' : `D${d + 1}`;
+  return d === programData.length ? 'Free' : `D${d + 1}`;
 }
 
 // The live panel: the clock, Pause, and each day you've trained so far (tap one to go to it)
@@ -555,6 +556,7 @@ function renderWorkout() {
     </div>
     ${dayRecoveryHtml(currentDayIdx)}
     ${quickBannerHtml()}
+    ${freeCreditHtml(currentDayIdx)}
   `;
 
   // Unsaved sets left over from an earlier date (e.g. forgot to tap Finish)
@@ -580,7 +582,7 @@ function renderWorkout() {
     html += `
       <div class="empty-card">
         <div class="empty-title">Build today's workout</div>
-        <div class="empty-text">Add exercises from your plan, the library or your history. It saves to your history like any workout and doesn't change your plan.</div>
+        <div class="empty-text">Pick what you feel like, one at a time. The muscles your plan still needs this week come first. When you finish, the app sees which plan day it stood in for.</div>
         <button class="btn btn-primary btn-inline" onclick="addCustomExercise()">+ Add Exercise</button>
       </div>`;
   }
@@ -1020,7 +1022,7 @@ function foldInPlace(card, oldH, newH) {
 }
 
 function dayKicker() {
-  if (isCustomDay()) return 'One-off workout · not part of your plan';
+  if (isCustomDay()) return freeKicker();
   const schedule = getSchedule();
   const wd = weekdaysFor(currentDayIdx, schedule).map(w => WEEKDAY_NAMES[WEEKDAYS.indexOf(w)]);
   const isToday = schedule && scheduledDay(weekdayIdx(), schedule) === currentDayIdx;
@@ -1035,8 +1037,8 @@ function restDayCardHtml() {
   return `
     <div class="rest-card">
       <div class="rest-card-title">Rest day</div>
-      <div class="rest-card-text">Recovery is when muscle is built.${next ? ` Next up: <strong>${WEEKDAY_NAMES[next.w]} · ${escapeHtml(programData[next.dayIdx].title)}</strong>.` : ''} Training anyway? Pick any day above or start a custom workout.</div>
-      <button class="btn btn-secondary btn-inline" onclick="startCustomWorkout()">Start Custom Workout</button>
+      <div class="rest-card-text">Recovery is when muscle is built.${next ? ` Next up: <strong>${WEEKDAY_NAMES[next.w]} · ${escapeHtml(programData[next.dayIdx].title)}</strong>.` : ''} Training anyway? Pick any day above or go free.</div>
+      <button class="btn btn-secondary btn-inline" onclick="openFreeSheet()">Free workout</button>
     </div>`;
 }
 

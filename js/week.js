@@ -96,8 +96,7 @@ function nextDayByWeek(history = getHistory()) {
   const last = {};
   history.forEach(s => {
     if (!s.exercises.length) return;
-    const i = sessionPlanDay(s);
-    if (i >= 0 && !last[labels[i]]) last[labels[i]] = s.id;
+    [sessionPlanDay(s), s.counts && !s.counts.part ? countedDay(s) : -1].forEach(i => { if (i >= 0 && !last[labels[i]]) last[labels[i]] = s.id; });
   });
   const monday = startOfWeek(new Date()).getTime();
   const doneThisWeek = i => (last[labels[i]] || 0) >= monday;

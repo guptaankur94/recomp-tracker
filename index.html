@@ -469,6 +469,7 @@
       <div class="summary-date" id="summary-date"></div>
       <div class="summary-grid" id="summary-grid"></div>
       <div id="summary-week"></div>
+      <div id="summary-free"></div>
       <div class="summary-compare" id="summary-compare"></div>
       <div id="summary-calories"></div>
       <div id="summary-prs"></div>
@@ -566,6 +567,19 @@
         <div class="sheet-sub" id="checkin-sub"></div>
       </div>
       <div id="checkin-body"></div>
+    </div>
+  </div>
+
+  <!-- Free workout: which way today -->
+  <div class="sheet-overlay" id="free-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="free-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="free-title">Free workout</div>
+        <div class="sheet-sub">Pick a direction, then exercises as you go. It counts towards your week.</div>
+      </div>
+      <div id="free-body"></div>
+      <div class="sheet-actions"><button class="btn btn-ghost" onclick="closeSheet('free-sheet')">Cancel</button></div>
     </div>
   </div>
 
@@ -796,7 +810,7 @@
 
   <script>
     // Shown in Settings and compared by the update check; bump with every change
-    const APP_VERSION = '2026.12.23d';
+    const APP_VERSION = '2026.12.23e';
   </script>
   <script src="js/data/default-plan.js"></script>
   <script src="js/data/exercises.js"></script>
@@ -828,6 +842,7 @@
   <script src="js/records.js"></script>
   <script src="js/navigation.js"></script>
   <script src="js/diary.js"></script>
+  <script src="js/free.js"></script>
   <script src="js/remind.js"></script>
   <script src="js/history.js"></script>
   <script src="js/progress.js"></script>

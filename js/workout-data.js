@@ -88,6 +88,7 @@ function clearDayDraft(dayIdx) {
   localStorage.removeItem(`custom_ex_d${dayIdx}`);
   localStorage.removeItem(`active_d${dayIdx}_order`);
   localStorage.removeItem(quickKey(dayIdx));
+  if (isCustomDay(dayIdx)) localStorage.removeItem(freeKindKey());
   // Next time the day opens on its first exercise, not the one last tapped
   delete focusChoice[dayIdx];
   Object.keys(upcomingChoice).forEach(k => { if (k.startsWith(`${dayIdx}:`)) delete upcomingChoice[k]; });
@@ -96,7 +97,7 @@ function clearDayDraft(dayIdx) {
 async function discardDraft() {
   const dayIdx = currentDayIdx;
   if (!await confirmSheet('Clear unsaved sets?',
-    `All unsaved sets, drop sets and extra exercises for ${dayAt(dayIdx).day === 'Custom' ? 'your custom workout' : dayAt(dayIdx).day} will be removed. Saved workouts are not affected.`,
+    `All unsaved sets, drop sets and extra exercises for ${dayAt(dayIdx).day === 'Custom' ? 'your free workout' : dayAt(dayIdx).day} will be removed. Saved workouts are not affected.`,
     'Clear Sets', true)) return;
   clearDayDraft(dayIdx);
   initNav();
@@ -648,10 +649,10 @@ function applySessionDays(session) {
   session.days = days;
   if (days.length === 1) {
     session.day = days[0];
-    session.title = titleOf(days[0]) || session.title;
+    session.title = days[0] === FREE_DAY ? freeTitle(session.exercises) : titleOf(days[0]) || session.title;
   } else {
     session.day = days.join(' + ');
-    session.title = days.map(d => shortDayTitle(titleOf(d) || d)).join(' + ');
+    session.title = days.map(d => shortDayTitle(titleOf(d) || (d === FREE_DAY ? 'Free' : d))).join(' + ');
   }
 }
 
@@ -892,6 +893,14 @@ function daysDoneThisWeek() {
   programData.forEach(d => {
     if (logged[d.day] && logged[d.day].size >= Math.min(QUICK_COUNT, Math.ceil(d.exercises.length / 2))) done.add(d.day);
   });
+  // A free workout counted as a day; or part of the day done freely and the rest of it on the day itself
+  const counted = countedThisWeek();
+  counted.full.forEach(label => done.add(label));
+  Object.entries(counted.part).forEach(([label, exs]) => {
+    if (done.has(label) || !logged[label]) return;
+    const own = getHistory().filter(s => s.id >= weekStart).flatMap(s => s.exercises.filter(e => e.day === label));
+    if (dayCoverage(programData.findIndex(d => d.day === label), [...exs, ...own]).share >= FREE_MATCH) done.add(label);
+  });
   return done;
 }
 
@@ -945,9 +954,9 @@ function nextScheduled() {
   return null;
 }
 
-/* Custom workout: a one-off day after the plan's days, built from scratch and saved to history
+/* Free workout (js/free.js): a one-off day after the plan's days, built from scratch and saved to history
    without touching the plan */
-const CUSTOM_DAY = { day: 'Custom', title: 'Custom workout', exercises: [] };
+const CUSTOM_DAY = { day: 'Custom', exercises: [], get title() { const k = freeKind(); return `Free workout${k ? `: ${FAMILY_NAME[k]}` : ''}`; } };
 
 function isCustomDay(i = currentDayIdx) {
   return i === programData.length;
@@ -974,11 +983,10 @@ function upNextDayIdx() {
   }
   // A plan with its own week rule: core days first, a missed one comes back before anything repeats
   else if (weekRule().own) return nextDayByWeek();
-  // Rotation: the day after the one most recently trained (custom workouts don't move it)
-  const last = getHistory().find(s => programData.some(d => d.day === mainDayLabel(s)));
-  if (!last) return 0;
-  const idx = programData.findIndex(d => d.day === mainDayLabel(last));
-  return (idx + 1) % programData.length;
+  // Rotation: the day after the one most recently trained (a free workout moves it only when counted as a day)
+  const idxOf = s => (s.counts && !s.counts.part && countedDay(s) >= 0 ? countedDay(s) : programData.findIndex(d => d.day === mainDayLabel(s)));
+  const last = getHistory().find(s => idxOf(s) >= 0);
+  return last ? (idxOf(last) + 1) % programData.length : 0;
 }
 
 function initNav() {
@@ -1003,7 +1011,7 @@ function initNav() {
     </button>`;
   }).join('') + `
     <button class="tab-btn custom ${currentDayIdx === customIdx ? 'active' : ''}" onclick="selectDay(${customIdx})">
-      ${dayHasDraft(customIdx) ? '<span class="tab-dot" aria-label="unsaved sets"></span>' : ''}<span>+ Custom</span>
+      ${dayHasDraft(customIdx) ? '<span class="tab-dot" aria-label="unsaved sets"></span>' : ''}<span>+ Free</span>
     </button>`;
 }
 

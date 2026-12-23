@@ -28,6 +28,7 @@ function sessionStats(session) {
 }
 
 function previousSameDay(session) {
+  if (session.day === FREE_DAY) return null; // free workouts have nothing in common to compare
   return getHistory().find(s => s.day === session.day && s.id < session.id) || null;
 }
 
@@ -53,7 +54,7 @@ function historySearchHtml(history, query) {
       <div class="history-card" onclick="openSessionModal(${s.id})">
         <span class="hist-bar ${sessionFam(s)}"></span>
         <div class="history-main">
-          <div class="history-info-title">${escapeHtml(s.day)} · ${escapeHtml(s.title)}</div>
+          <div class="history-info-title">${escapeHtml(sessionName(s))}</div>
           <div class="history-info-date">${new Date(s.id).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</div>
           ${lines}
         </div>
@@ -65,7 +66,7 @@ function historySearchHtml(history, query) {
     ${rows.length ? `<div class="history-group">${rows.join('')}</div>` : '<div class="empty-card"><div class="empty-text">Nothing found. Try part of an exercise name, like “bench” or “curl”.</div></div>'}`;
 }
 
-/* Repeat a workout: its plan day when one has all its exercises, else a one-off workout with the same ones */
+/* Repeat a workout: its plan day when one has all its exercises, else a free workout with the same ones */
 function repeatWorkout(sessionId) {
   const s = getHistory().find(x => x.id === sessionId);
   if (!s || !s.exercises.length) return;
@@ -83,7 +84,7 @@ function repeatWorkout(sessionId) {
   if (dayHasDraft(custom)) {
     selectDay(custom);
     switchView('workout');
-    showToast('Finish or clear your one-off workout first', { type: 'error' });
+    showToast('Finish or clear your free workout first', { type: 'error' });
     return;
   }
   const exercises = s.exercises.map(e => {
@@ -102,7 +103,7 @@ function repeatWorkout(sessionId) {
   localStorage.setItem(`custom_ex_d${custom}`, JSON.stringify(exercises));
   selectDay(custom);
   switchView('workout');
-  showToast(`${exercises.length} exercises ready as a one-off workout`);
+  showToast(`${exercises.length} exercises ready as a free workout`);
 }
 
 function renderCalendarAndHistory() {
@@ -197,7 +198,7 @@ function renderCalendarAndHistory() {
             <div class="history-card" onclick="openSessionModal(${item.id})">
               <span class="hist-bar ${sessionFam(item)}"></span>
               <div class="history-main">
-                <div class="history-info-title">${escapeHtml(item.day)} · ${escapeHtml(item.title)}</div>
+                <div class="history-info-title">${escapeHtml(sessionName(item))}</div>
                 <div class="history-info-date">${meta}</div>
               </div>
               ${st.prs ? `<span class="pr-badge">${st.prs} PR</span>` : ''}
@@ -256,6 +257,7 @@ function sessionDetailHtml(session) {
       ${tile(st.prs, st.prs === 1 ? 'PR' : 'PRs', st.prs ? 'gold' : '')}
     </div>
     ${compare}
+    ${countsRowHtml(session)}
     ${effortRowHtml(session)}
     ${caloriesRowHtml(session)}
     ${cardioDetailHtml(session, 'before')}
@@ -289,7 +291,7 @@ function openSessionsModal(sessions) {
 
   if (sessions.length === 1) {
     const session = sessions[0];
-    document.getElementById('modal-title').innerText = `${session.day} · ${session.title}`;
+    document.getElementById('modal-title').innerText = sessionName(session);
     document.getElementById('modal-date').innerText = `${when(session)} · ${new Date(session.id).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
     document.getElementById('modal-body').innerHTML = sessionDetailHtml(session);
     deleteBtn.hidden = false;
@@ -302,7 +304,7 @@ function openSessionsModal(sessions) {
     document.getElementById('modal-date').innerText = when(sessions[0]);
     document.getElementById('modal-body').innerHTML = sessions.map(session => `
       <div class="session-block-head">
-        <span><span class="day-dot ${sessionFam(session)}"></span>${escapeHtml(session.day)} · ${escapeHtml(session.title)}</span>
+        <span><span class="day-dot ${sessionFam(session)}"></span>${escapeHtml(sessionName(session))}</span>
         <button class="btn btn-error btn-soft btn-inline" onclick="deleteSession(${session.id})">Delete</button>
       </div>
       ${sessionDetailHtml(session)}

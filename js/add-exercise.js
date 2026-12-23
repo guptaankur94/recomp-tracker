@@ -64,6 +64,12 @@ function renderAddExerciseList() {
     return;
   }
 
+  // A free workout: by muscle, the ones the plan still needs first (searching goes through everything)
+  if (!pickCallback && isCustomDay() && !q) {
+    renderAddList(html + freeListHtml(row, matches), picks, query);
+    return;
+  }
+
   // From the plan, grouped by day; the current day's own exercises are already on screen
   const planNames = new Set();
   programData.forEach((d, i) => {
