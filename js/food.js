@@ -6,12 +6,13 @@
    - A day with nothing logged is "not logged", never 0 g, and a day marked "partly" stays out of the averages.
    - No red, no "over": numbers, not verdicts.
    Kept as recomp_food { days: { date: { items: [{ id, q, p, k, f, c }], done } }, own: [foods] }; the values per unit
-   are stored with each item, so changing a food later never rewrites a past day. */
+   are stored with each item, so changing a food counts from the day you're looking at on, and earlier days stay.
+   Your own numbers for a food from the list are kept as edits: { id: { p, k, f, c } }. */
 const FOOD_KEY = 'recomp_food';
 
 function getFood() {
   const f = readJSON(FOOD_KEY, {});
-  return { days: f && f.days && typeof f.days === 'object' && !Array.isArray(f.days) ? f.days : {}, own: f && Array.isArray(f.own) ? f.own : [] };
+  return { days: f && f.days && typeof f.days === 'object' && !Array.isArray(f.days) ? f.days : {}, own: f && Array.isArray(f.own) ? f.own : [], ...(f && f.edits && typeof f.edits === 'object' && !Array.isArray(f.edits) ? { edits: f.edits } : {}) };
 }
 
 function saveFood(food) {
@@ -19,7 +20,10 @@ function saveFood(food) {
 }
 
 function foodById(id, food = getFood()) {
-  return FOODS.get(id) || food.own.find(o => o.id === id) || null;
+  // A food from the list with your own numbers (your whey has 30 g a scoop, not 25)
+  const base = FOODS.get(id);
+  if (base) return food.edits && food.edits[id] ? { ...base, ...food.edits[id] } : base;
+  return food.own.find(o => o.id === id) || null;
 }
 
 function foodDay(dateStr, food = getFood()) {
@@ -296,7 +300,7 @@ function renderFoodSheet() {
       const id = escapeHtml(i.id);
       return `
       <div class="food-item">
-        <div class="food-item-text"><b>${escapeHtml(foodLabel(f))}</b><span>${itemProtein(i)} g protein · ${Math.round(i.k * perUnit(i))} kcal</span></div>
+        <button class="food-item-text" onclick="openFoodEdit('${id}')" aria-label="${escapeHtml(foodLabel(f))}: ${itemProtein(i)} grams of protein. Change its numbers"><b>${escapeHtml(foodLabel(f))}</b><span>${itemProtein(i)} g protein · ${Math.round(i.k * perUnit(i))} kcal ${icon('pencil', 2)}</span></button>
         <div class="food-step">
           <button onclick="stepFood('${id}', -1)" aria-label="Less ${escapeHtml(foodLabel(f))}">${icon('minus', 2.4)}</button>
           <button class="food-q" onclick="typeFood('${id}')" aria-label="${escapeHtml(amountText(f, i.q))}. Type an amount">${f.unit === 'g' ? `${fmtNum(i.q)}<small>g</small>` : f.unit === '10 almonds' ? fmtNum(i.q * 10) : fmtKg(i.q)}</button>
@@ -321,21 +325,22 @@ function searchFoods(text) {
 
 function renderFoodList() {
   const q = foodQuery.trim().toLowerCase();
-  const own = getFood().own;
-  const all = [...own.map(o => ({ ...o, group: 'Yours' })), ...FOODS.values()];
+  const food = getFood();
+  const own = food.own;
+  const all = [...own.map(o => ({ ...o, group: 'Yours' })), ...[...FOODS.keys()].map(id => foodById(id, food))];
   const hit = f => !q || `${f.name} ${f.also || ''}`.toLowerCase().includes(q);
   const groups = ['Yours', ...FOOD_GROUPS].map(g => ({ g, list: all.filter(f => f.group === g && hit(f)) })).filter(x => x.list.length);
   document.getElementById('food-list').innerHTML = `
+    <button class="btn btn-secondary food-new" onclick="openOwnFood()">${icon('plus', 2.4)}${q ? `Add “${escapeHtml(foodQuery.trim())}” as your own` : 'Add your own food'}</button>
     ${groups.map(({ g, list }) => `
       <div class="choice-section">${g}</div>
       <div class="food-group">${list.map(f => `
         <div class="food-row">
-          <button class="food-row-add" onclick="addFood('${escapeHtml(f.id)}')"><span><b>${escapeHtml(f.name)}</b><i>${f.unit === 'g' ? 'per 100 g' : `per ${escapeHtml(f.unit)}`}: ${fmtNum(f.p)} g protein · ${Math.round(f.k)} kcal · ${fmtNum(f.f)} g fat</i></span>${icon('plus', 2.6)}</button>
-          ${g === 'Yours' ? `<button class="food-row-edit" onclick="openOwnFood('${escapeHtml(f.id)}')" aria-label="Edit ${escapeHtml(f.name)}">${icon('pencil', 2)}</button>` : ''}
+          <button class="food-row-add" onclick="addFood('${escapeHtml(f.id)}')"><span><b>${escapeHtml(f.name)}</b><i>${f.unit === 'g' ? 'per 100 g' : `per ${escapeHtml(f.unit)}`}: ${fmtNum(f.p)} g protein · ${Math.round(f.k)} kcal · ${fmtNum(f.f)} g fat${food.edits && food.edits[f.id] ? ' · yours' : ''}</i></span>${icon('plus', 2.6)}</button>
+          <button class="food-row-edit" onclick="openFoodEdit('${escapeHtml(f.id)}')" aria-label="Edit ${escapeHtml(f.name)}">${icon('pencil', 2)}</button>
         </div>`).join('')}
       </div>`).join('')}
-    ${groups.length ? '' : '<div class="empty-list">Not in the list. Add it once and it\'s yours from then on.</div>'}
-    <button class="btn btn-secondary food-new" onclick="openOwnFood()">+ Add your own food</button>`;
+    ${groups.length ? '' : '<div class="empty-list">Not in the list. Add it once and it\'s yours from then on.</div>'}`;
 }
 
 function markFoodDay(v) {
@@ -354,45 +359,109 @@ function copyYesterday() {
   showToast('Copied. Change what was different.', { actionLabel: 'Undo', onAction: undo });
 }
 
-/* Your own foods: from a label, per piece or per 100 g */
+/* Your own foods, and your own numbers for the ones in the list: from a label, per piece or per 100 g */
 let ownEditing = null;
 
+const openFoodEdit = id => openOwnFood(id);
+
 function openOwnFood(id = null) {
-  const f = id ? getFood().own.find(o => o.id === id) : null;
+  const el = x => document.getElementById(x);
+  const listed = !!id && FOODS.has(id);
+  const f = id ? foodById(id) : null;
   ownEditing = f ? f.id : null;
-  document.getElementById('own-title').textContent = f ? 'Edit food' : 'Add your own food';
-  document.getElementById('own-name').value = f ? f.name : foodQuery.trim();
-  document.getElementById('own-per').value = f && f.unit === 'g' ? 'g' : 'one';
-  ['p', 'k', 'f', 'c'].forEach(k => { document.getElementById(`own-${k}`).value = f ? String(f[k]) : ''; });
-  document.getElementById('own-delete').hidden = !f;
+  el('own-title').textContent = !f ? 'Add your own food' : listed ? f.name : 'Edit food';
+  el('own-sub').textContent = !f ? 'From the label. Saved for next time.'
+    : `${listed ? `Your numbers per ${f.unit === 'g' ? '100 g' : f.unit}, from the label. ` : ''}Counts from ${foodDate === localDateStr(new Date()) ? 'today' : 'this day'} on; earlier days stay as logged.`;
+  // A food from the list keeps its name and unit: only the numbers are yours
+  ['own-name-row', 'own-per-row', 'own-q-row'].forEach(x => { el(x).hidden = listed; });
+  el('own-name').value = f ? f.name : foodQuery.trim();
+  el('own-per').value = f && f.unit === 'g' ? 'g' : 'one';
+  ['p', 'k', 'f', 'c'].forEach(k => { el(`own-${k}`).value = f ? String(f[k]) : ''; });
+  el('own-q').value = f && !listed ? fmtKg(f.first) : '';
+  ownPerChanged();
+  el('own-delete').hidden = !f || listed;
+  el('own-reset').hidden = !listed || !(getFood().edits || {})[id];
   openSheet('own-sheet');
 }
 
+function ownPerChanged() {
+  const g = document.getElementById('own-per').value === 'g';
+  document.getElementById('own-q-label').textContent = g ? 'How much you have, g' : 'How many you have';
+  document.getElementById('own-q').placeholder = g ? '100' : '1';
+}
+
+// The food's new numbers on the day you're looking at and any later one; q stays
+function applyFoodFrom(food, f) {
+  Object.keys(food.days).filter(d => d >= foodDate).forEach(d => foodDay(d, food).items.filter(i => i.id === f.id).forEach(i => {
+    // (a food switched between pieces and grams can't be converted: those stay as logged)
+    if (!!i.g === (f.unit === 'g')) ['p', 'k', 'f', 'c'].forEach(k => { i[k] = f[k]; });
+  }));
+}
+
 function saveOwnFood() {
-  const nameEl = document.getElementById('own-name');
-  const name = nameEl.value.trim().slice(0, 60);
+  const field = k => document.getElementById(`own-${k}`);
+  const listed = !!ownEditing && FOODS.has(ownEditing);
+  const nameEl = field('name');
+  const name = listed ? FOODS.get(ownEditing).name : nameEl.value.trim().slice(0, 60);
   if (!name) return fieldError(nameEl, 'Give it a name.');
-  const per = document.getElementById('own-per').value;
+  const per = listed ? (FOODS.get(ownEditing).unit === 'g' ? 'g' : 'one') : field('per').value;
   const vals = {};
   for (const [k, max, label] of [['p', per === 'g' ? 100 : 200, 'protein'], ['k', per === 'g' ? 900 : 3000, 'kcal'], ['f', per === 'g' ? 100 : 300, 'fat'], ['c', per === 'g' ? 100 : 500, 'carbs']]) {
-    const el = document.getElementById(`own-${k}`);
+    const el = field(k);
     const text = el.value.trim().replace(',', '.');
     const v = text ? parseFloat(text) : 0;
     if (k === 'p' && !text) return fieldError(el, 'Protein is the one that matters.');
     if (!(v >= 0 && v <= max)) return fieldError(el, `That ${label} looks off (0–${max}).`);
     vals[k] = Math.round(v * 10) / 10;
   }
-  // Left empty: calories from the parts
-  if (!document.getElementById('own-k').value.trim()) vals.k = Math.round(vals.p * 4 + vals.c * 4 + vals.f * 9);
+  if (per === 'g' && vals.p + vals.f + vals.c > 101) return fieldError(field('p'), 'That adds up to more than 100 g. Are these numbers for 100 g?');
+  const first = parseFloat(field('q').value.trim().replace(',', '.'));
+  if (!listed && field('q').value.trim() && !(first > 0 && first <= (per === 'g' ? 3000 : 60))) return fieldError(field('q'), `Between ${per === 'g' ? '1 and 3000 g' : '0.5 and 60'}.`);
+  // Calories left empty come from the parts. On an edit where only the protein changed, never less than the parts hold
+  const parts = Math.round(vals.p * 4 + vals.c * 4 + vals.f * 9);
+  const old = ownEditing ? foodById(ownEditing) : null;
+  if (!field('k').value.trim()) vals.k = parts;
+  else if (old && vals.p !== old.p && vals.k === old.k) vals.k = Math.max(vals.k, parts);
   const food = getFood();
-  const f = { id: ownEditing || `own-${Date.now()}`, name, unit: per === 'g' ? 'g' : 'portion', first: per === 'g' ? 100 : 1, step: per === 'g' ? 25 : 0.5, ...vals };
-  food.own = [...food.own.filter(o => o.id !== f.id), f];
+  let f;
+  if (listed) {
+    const base = FOODS.get(ownEditing);
+    const edits = { ...(food.edits || {}) };
+    if (['p', 'k', 'f', 'c'].every(k => base[k] === vals[k])) delete edits[ownEditing];
+    else edits[ownEditing] = vals;
+    setFoodEdits(food, edits);
+    f = { ...base, ...vals };
+  } else {
+    f = { id: ownEditing || `own-${Date.now()}`, name, unit: per === 'g' ? 'g' : 'portion', first: first > 0 ? Math.round(first * 100) / 100 : per === 'g' ? 100 : 1, step: per === 'g' ? 25 : 0.5, ...vals };
+    food.own = [...food.own.filter(o => o.id !== f.id), f];
+  }
+  if (ownEditing) applyFoodFrom(food, f);
   saveFood(food);
   closeSheet('own-sheet');
-  if (ownEditing) { haptic('success'); showToast(`${name} updated`); renderFoodSpots(); } else addFood(f.id);
+  if (ownEditing) { haptic('success'); showToast(`${foodLabel(f)}: ${fmtNum(f.p)} g protein per ${f.unit === 'g' ? '100 g' : f.unit}`, { actionLabel: 'Undo', onAction: undoLast }); renderFoodSpots(); } else addFood(f.id);
   foodQuery = '';
   document.getElementById('food-search').value = '';
   renderFoodList();
+}
+
+function setFoodEdits(food, edits) {
+  if (Object.keys(edits).length) food.edits = edits;
+  else delete food.edits;
+}
+
+// Back to the list's own numbers
+function resetFood() {
+  const food = getFood();
+  const edits = { ...(food.edits || {}) };
+  delete edits[ownEditing];
+  setFoodEdits(food, edits);
+  const f = FOODS.get(ownEditing);
+  applyFoodFrom(food, f);
+  saveFood(food);
+  closeSheet('own-sheet');
+  renderFoodSpots();
+  haptic('success');
+  showToast(`${foodLabel(f)}: back to ${fmtNum(f.p)} g protein`, { actionLabel: 'Undo', onAction: undoLast });
 }
 
 function deleteOwnFood() {
@@ -456,6 +525,13 @@ function restoreFood(data) {
     mine.own.push({ id: o.id, name: o.name.slice(0, 60), unit: o.unit === 'g' ? 'g' : 'portion', first: num(o.first) || 1, step: num(o.step) || 1, p: num(o.p), k: num(o.k), f: num(o.f), c: num(o.c) });
     added++;
   });
+  if (data.edits && typeof data.edits === 'object' && !Array.isArray(data.edits)) {
+    Object.entries(data.edits).forEach(([id, e]) => {
+      if (!FOODS.has(id) || !e || (mine.edits && mine.edits[id])) return;
+      mine.edits = { ...(mine.edits || {}), [id]: { p: num(e.p), k: num(e.k), f: num(e.f), c: num(e.c) } };
+      added++;
+    });
+  }
   if (added) saveFood(mine);
   return added > 0;
 }

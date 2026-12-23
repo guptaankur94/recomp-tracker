@@ -316,3 +316,8 @@ body { padding-left: 14px; padding-right: 14px; }
 .live-row .btn { margin-top: 0; }
 .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .modal-head .btn { flex: none; width: auto; padding: 0 16px; }
+
+/* Food: the name of a logged food opens its numbers */
+.food-item button.food-item-text { min-height: 48px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; }
+.food-item-text svg { display: inline-block; width: 13px; height: 13px; margin-left: 2px; vertical-align: -1px; }
+#food-list .food-new { margin: 12px 0 4px; }

@@ -541,20 +541,22 @@
       <div class="sheet-head">
         <div class="sheet-grabber"></div>
         <div class="sheet-title" id="own-title">Add your own food</div>
-        <div class="sheet-sub">From the label. Saved for next time.</div>
+        <div class="sheet-sub" id="own-sub">From the label. Saved for next time.</div>
       </div>
       <div class="form-grid">
-        <label class="full">Name<input type="text" id="own-name" maxlength="60" autocomplete="off" placeholder="e.g. My whey"></label>
-        <label class="full">The numbers are for
-          <select id="own-per"><option value="one">One piece, scoop or portion</option><option value="g">100 g</option></select>
+        <label class="full" id="own-name-row">Name<input type="text" id="own-name" maxlength="60" autocomplete="off" placeholder="e.g. High protein paneer"></label>
+        <label class="full" id="own-per-row">The numbers are for
+          <select id="own-per" onchange="ownPerChanged()"><option value="one">One piece, scoop or portion</option><option value="g">100 g</option></select>
         </label>
         <label>Protein, g<input type="text" inputmode="decimal" id="own-p" autocomplete="off"></label>
         <label>Calories<input type="text" inputmode="decimal" id="own-k" autocomplete="off" placeholder="Optional"></label>
         <label>Fat, g<input type="text" inputmode="decimal" id="own-f" autocomplete="off" placeholder="Optional"></label>
         <label>Carbs, g<input type="text" inputmode="decimal" id="own-c" autocomplete="off" placeholder="Optional"></label>
+        <label class="full" id="own-q-row"><span id="own-q-label">How many you have</span><input type="text" inputmode="decimal" id="own-q" autocomplete="off"></label>
       </div>
       <div class="sheet-actions">
         <button class="btn btn-primary" onclick="saveOwnFood()">Save</button>
+        <button class="btn btn-secondary" id="own-reset" onclick="resetFood()" hidden>Back to the original numbers</button>
         <button class="btn btn-error btn-soft" id="own-delete" onclick="deleteOwnFood()" hidden>Delete</button>
         <button class="btn btn-ghost" onclick="closeSheet('own-sheet')">Cancel</button>
       </div>
@@ -842,7 +844,7 @@
 
   <script>
     // Shown in Settings and compared by the update check; bump with every change
-    const APP_VERSION = '2026.12.23f';
+    const APP_VERSION = '2026.12.23g';
   </script>
   <script src="js/data/default-plan.js"></script>
   <script src="js/data/exercises.js"></script>

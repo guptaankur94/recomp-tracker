@@ -35,10 +35,10 @@ let undoBusy = false;     // our own writes while undoing
   Storage.prototype.removeItem = function (k) { if (this === localStorage) note(String(k)); return real.remove.call(this, k); };
   // "Reset everything" takes the undo list with it
   Storage.prototype.clear = function () { if (this === localStorage) undoOpen = null; return real.clear.call(this); };
-  const begin = () => {
+  const begin = e => {
     if (undoBusy) return;
     closeUndoStep();
-    undoOpen = { t: Date.now(), keys: new Map(), toast: '' };
+    undoOpen = { t: Date.now(), keys: new Map(), toast: '', back: !!(e.target && e.target.closest && e.target.closest('#toast-action')) };
     undoTimer = setTimeout(closeUndoStep, UNDO_CLOSE_MS);
   };
   ['pointerdown', 'pointerup', 'click', 'change', 'keydown'].forEach(t => document.addEventListener(t, begin, true));
@@ -93,10 +93,11 @@ function closeUndoStep() {
   const label = undoLabel(changes, open.toast);
   if (!label) return;
   const u = undoList();
-  // The message's own Undo was tapped: that's this step taken back, not a new one
+  // The message's own Undo was tapped: that's this step taken back, not a new one. (Only then: putting something
+  // back by hand is a change like any other, or the next Undo would take one too many)
   const top = u.done[u.done.length - 1];
   const real = changes.filter(x => !UNDO_PASSENGER.test(x.k) && x.k !== CLOCK_KEY);
-  if (top && real.length && real.every(x => top.c[x.k] && undoApply(x.before, top.c[x.k]) === x.after)) {
+  if (open.back && top && real.length && real.every(x => top.c[x.k] && undoApply(x.before, top.c[x.k]) === x.after)) {
     u.undone.push(u.done.pop());
     return saveUndo(u);
   }

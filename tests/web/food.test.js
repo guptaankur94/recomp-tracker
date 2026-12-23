@@ -97,7 +97,33 @@ const { serve, counter, openApp, launch, sideScroll } = require('./helpers');
   // Changing it later never rewrites the past
   await page.evaluate(() => openOwnFood(getFood().own[0].id)); await page.waitForTimeout(350);
   await page.fill('#own-p', '30'); await page.tap('#own-sheet .btn-primary'); await page.waitForTimeout(350);
-  ok(await page.evaluate(() => foodDay('2026-12-02').items.find(i => i.id.startsWith('own-')).p) === 24, '6 editing it leaves logged days as they were');
+  ok(await page.evaluate(() => foodDay('2026-12-02').items.find(i => i.id.startsWith('own-')).p) === 30, '6 editing it corrects the day you are looking at');
+
+  // 6b. Your own numbers for a food from the list
+  await page.evaluate(() => { closeSheet('own-sheet'); closeSheet('food-sheet'); const f = getFood(); const w = FOODS.get('whey'); const it = q => ({ id: 'whey', q, p: w.p, k: w.k, f: w.f, c: w.c }); window.keepFood = localStorage.getItem('recomp_food'); f.days = { '2026-12-01': { items: [it(1)] }, '2026-12-02': { items: [it(2)] } }; saveFood(f); openFoodSheet(); }); await page.waitForTimeout(500);
+  await page.locator('#food-day .food-item-text').first().click(); await page.waitForTimeout(400);
+  ok(await page.isHidden('#own-name-row') && await page.isHidden('#own-per-row') && /per scoop/.test(await text('#own-sub')) && await page.isHidden('#own-reset'), '6b tap a logged food: its numbers per scoop');
+  await page.fill('#own-p', '30'); await page.click('#own-sheet .btn-primary'); await page.waitForTimeout(700);
+  const whey = d => page.evaluate(d => foodDay(d).items[0], d);
+  ok((await whey('2026-12-02')).p === 30 && (await whey('2026-12-02')).q === 2 && /60 of/.test((await text('#food-sum')).replace(/\s+/g, ' ')), '6b 30 g a scoop: today\'s two scoops are 60 g at once');
+  ok((await whey('2026-12-01')).p === 25 && (await whey('2026-12-02')).k >= 128, '6b yesterday stays as logged; calories never less than the parts');
+  await page.fill('#food-search', 'whey'); const row = page.locator('#food-list .food-row', { hasText: 'Whey protein' });
+  ok(/30 g protein.*yours/.test(await row.textContent()), '6b the list shows your number');
+  ok(await page.evaluate(() => { const j = buildBackupJson(); const was = localStorage.getItem('recomp_food'); localStorage.removeItem('recomp_food'); restoreBackupText(j); const p = foodById('whey').p; localStorage.setItem('recomp_food', was); return p; }) === 30, '6b in the backup');
+  await row.locator('.food-row-edit').click(); await page.waitForTimeout(400);
+  await page.click('#own-reset'); await page.waitForTimeout(700);
+  ok(await page.evaluate(() => foodById('whey').p === 25 && !getFood().edits) && (await whey('2026-12-02')).p === 25, '6b back to the original');
+  await page.click('#toast-action'); await page.waitForTimeout(400);
+  ok((await whey('2026-12-02')).p === 30, '6b and that can be undone');
+  // High protein paneer: one tap from the search, per 100 g, with the amount you have
+  await page.fill('#food-search', 'High protein paneer');
+  ok(/Add “High protein paneer”/.test(await text('#food-list')), '6b not in the list: add it right there');
+  await page.click('#food-list .food-new'); await page.waitForTimeout(400);
+  await page.selectOption('#own-per', 'g'); await page.fill('#own-p', '125'); await page.click('#own-sheet .btn-primary');
+  ok(/looks off/.test(await text('#own-sheet')), '6b 125 g of protein in 100 g is refused');
+  await page.fill('#own-p', '26'); await page.fill('#own-q', '150'); await page.click('#own-sheet .btn-primary'); await page.waitForTimeout(700);
+  ok(await page.evaluate(() => { const o = getFood().own.find(x => x.name === 'High protein paneer'); const i = foodDay('2026-12-02').items.find(x => x.id === o.id); return i.q === 150 && itemProtein(i) === 39; }), '6b saved, and 150 g logged: 39 g protein');
+  await page.evaluate(() => { localStorage.setItem('recomp_food', window.keepFood); closeSheet('food-sheet'); }); await page.waitForTimeout(400);
 
   // 7. Backup and restore, Progress, the AI text
   const json = await page.evaluate(() => buildBackupJson());

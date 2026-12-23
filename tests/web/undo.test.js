@@ -158,6 +158,15 @@ const { serve, counter, openApp, launch, seedHistory, sideScroll } = require('./
   ok(await get('recomp_history') === was && !(await page.isVisible('#edit-sheet.open')), '8 Edit works by touch too; saving without a change changes nothing');
   await page.evaluate(() => closeModal()); await pause(400);
 
+  // 8b. Put back by hand is a change of its own: Undo then takes back just that
+  await page.evaluate(() => { localStorage.removeItem('recomp_undo'); openFoodSheet(); addFood('whey', 1); }); await pause();
+  await page.locator('#food-day [aria-label^="More Whey"]').click(); await pause();
+  await page.locator('#food-day [aria-label^="Less Whey"]').click(); await pause();
+  ok((await steps()).length === 2, '8b more, then less: two changes');
+  await page.evaluate(() => closeSheet('food-sheet')); await pause(400);
+  await undo();
+  ok(await page.evaluate(() => foodDay(localDateStr(new Date())).items.find(i => i.id === 'whey').q) === 1.5, '8b ↶ takes back only the last one');
+
   // 9. Your data comes first
   const size = await page.evaluate(() => { const big = 'x'.repeat(3000); for (let i = 0; i < 80; i++) { const u = undoList(); u.done.push({ t: 1, label: 'x', c: { recomp_notes: [big, big + i] } }); saveUndo(u); } return [undoList().done.length, localStorage.getItem('recomp_undo').length]; });
   ok(size[0] <= 40 && size[1] <= 400000, `9 the list stays small (${size[0]} steps, ${Math.round(size[1] / 1000)} kB)`);
