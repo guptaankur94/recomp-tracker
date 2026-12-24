@@ -28,7 +28,7 @@ body { padding-left: 14px; padding-right: 14px; }
 .dg-track { stroke: color-mix(in srgb, var(--text) 13%, transparent); stroke-width: 3.6; }
 .dg-arc { stroke: var(--progress); stroke-width: 3.6; }
 .dg-arc.ok { stroke: var(--done); }
-.dg-none { stroke: color-mix(in srgb, var(--text) 30%, transparent); stroke-width: 1.6; stroke-dasharray: 2.5 5.83; stroke-linecap: butt; }
+.dg-unlogged { stroke: color-mix(in srgb, var(--text) 30%, transparent); stroke-width: 1.6; stroke-dasharray: 2.5 5.83; stroke-linecap: butt; }
 .dg-empty { fill: color-mix(in srgb, var(--text) 45%, transparent); }
 .dg-core { fill: var(--h); }
 .dg-light .dg-core { fill: color-mix(in srgb, var(--h) 16%, var(--surface)); stroke: var(--h); stroke-width: 1.6; }

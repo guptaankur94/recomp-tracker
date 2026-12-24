@@ -74,7 +74,7 @@ const DIARY_ICONS = {
 function dayGlyph(f, size = 36) {
   const ring = f.logged && f.pct > 0
     ? `<circle class="dg-track" cx="20" cy="20" r="17.4"/><circle class="dg-arc ${f.enough ? 'ok' : ''}" cx="20" cy="20" r="17.4" pathLength="100" stroke-dasharray="${Math.max(4, f.enough && f.pct > 97 ? 100 : f.pct).toFixed(1)} 100" transform="rotate(-90 20 20)"/>`
-    : f.asked || f.isToday ? '<circle class="dg-none" cx="20" cy="20" r="17.4" pathLength="100"/>' : '';
+    : f.asked || f.isToday ? '<circle class="dg-unlogged" cx="20" cy="20" r="17.4" pathLength="100"/>' : '';
   const core = f.size === 'none' ? (f.future ? '' : '<circle class="dg-empty" cx="20" cy="20" r="2"/>')
     : `<circle class="dg-core" cx="20" cy="20" r="12.4"/>${f.size === 'light' ? '<path class="dg-half" d="M7.6 20a12.4 12.4 0 0 0 24.8 0z"/>' : ''}<g class="dg-ico">${DIARY_ICONS[f.size]}</g>`;
   return `<svg class="dg dg-${f.size} ${f.size === 'cardio' ? 'fam-cardio' : f.fam ? famClass(f.fam) : ''}" width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true">${ring}${core}</svg>`;

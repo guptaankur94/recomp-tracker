@@ -43,6 +43,7 @@ const { serve, counter, openApp, launch, sideScroll } = require('./helpers');
   ok(/2\/|2\s*\/\s*\d/.test(await text('#calendar-grid .cal-week')), `3 the week's count beside it (${await text('#calendar-grid .cal-week')})`);
   ok(/full workout, 15 sets, food not logged/.test(await page.getAttribute('#calendar-grid button.cal-date >> nth=0', 'aria-label')), '3 VoiceOver hears the same');
   ok(await sideScroll(page) === 0, '3 it fits');
+  ok(await page.evaluate(() => [...document.querySelectorAll('#calendar-grid .dg-none .dg-track')].every(t => getComputedStyle(t).strokeDasharray === 'none') && document.querySelectorAll('#calendar-grid .dg-none .dg-track').length > 0), '3 food but no workout: a plain ring, not the "not logged" dashes');
 
   // 4. A day: workout and food together; food can be added there, and everything follows
   await page.tap('#calendar-grid button.cal-date >> nth=9'); await page.waitForTimeout(450);
