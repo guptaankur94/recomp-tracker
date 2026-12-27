@@ -48,7 +48,7 @@ function tareOf(name) {
 const withTare = (sets, tare) => (tare ? sets.map(s => ({ ...s, weight: (Number(s.weight) || 0) + tare })) : sets);
 
 function stepFor(ex) {
-  return gearFor(ex).step || 2.5;
+  return ex.home ? 1 : gearFor(ex).step || 2.5;
 }
 
 // To the nearest weight you can load, never below one step

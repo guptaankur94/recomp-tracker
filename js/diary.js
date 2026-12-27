@@ -223,7 +223,7 @@ function dayWorkFood(f, t) {
 
 function daySessionHtml(s) {
   const st = sessionStats(s);
-  const meta = [s.quick ? 'Quick' : '', st.durationSec ? fmtDuration(st.durationSec) : '', st.sets ? `${st.sets} sets` : '', st.volume ? fmtVolume(st.volume) : '', effortLabel(s.effort)].filter(Boolean).join(' · ');
+  const meta = [s.home ? 'At home' : '', s.quick ? 'Quick' : '', st.durationSec ? fmtDuration(st.durationSec) : '', st.sets ? `${st.sets} sets` : '', st.volume ? fmtVolume(st.volume) : '', effortLabel(s.effort)].filter(Boolean).join(' · ');
   const best = e => e.sets.reduce((a, b) => (Number(b.weight) > Number(a.weight) || (Number(b.weight) === Number(a.weight) && Number(b.reps) > Number(a.reps)) ? b : a));
   return `
     <button class="day-block ${s.exercises.length ? famClass(familyOf(s.exercises)) : 'fam-cardio'}" onclick="openSessionModal(${s.id})" aria-label="${escapeHtml(s.title || 'Cardio')}. Open every set">

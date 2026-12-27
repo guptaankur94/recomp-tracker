@@ -44,7 +44,7 @@ const STRENGTH = {
   'Spider Curl': ['C', 0.75, 'hand'], 'Bayesian Cable Curl': ['C', 0.65, 'side'], 'Cross-Body Hammer Curl': ['C', 1.05, 'hand'],
   'Rope Hammer Curl': ['C', 1.6], 'Drag Curl': ['C', 1.4], 'Zottman Curl': ['C', 0.8, 'hand'],
   'Reverse Barbell Curl': ['C', 1.2], 'Reverse EZ-Bar Curl': ['C', 1.2], 'Dumbbell Wrist Curl': ['C', 0.6, 'hand'],
-  'Reverse Wrist Curl': ['C', 0.35, 'hand'],
+  'Reverse Wrist Curl': ['C', 0.35, 'hand'], 'Reverse Dumbbell Curl': ['C', 0.65, 'hand'],
   // Legs
   'Barbell Back Squat': ['S', 1], 'Front Squat': ['S', 0.82], 'Hack Squat': ['S', 1], 'Smith Machine Squat': ['S', 0.95],
   'Pendulum Squat': ['S', 0.9], 'Leg Press': ['S', 2], 'Single-Leg Leg Press': ['S', 0.9], 'Goblet Squat': ['S', 0.35],
@@ -149,7 +149,7 @@ function strengthRefs() {
   history.forEach(s => {
     if (now - s.id > 183 * DAY_MS) return;
     (s.exercises || []).forEach(e => {
-      if (seen.has(e.name)) return;
+      if (seen.has(e.name) || e.home) return; // high reps with a light dumbbell say nothing about the bar
       const st = strengthOf(e.name);
       if (!st || !found[st.ref]) return;
       const e1 = strengthE1rm(withTare(trackedSets(e.sets), tareOf(e.name)), e.effort); // the weaker side's, when logged separately

@@ -22,7 +22,8 @@ function freeTitle(exercises) {
   let all = 0;
   exercises.forEach(e => { const k = setUnits(e.sets); const f = FAMILY[exerciseMuscle(e.name)]; all += k; if (f) n[f] = (n[f] || 0) + k; });
   const top = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
-  return top && n[top] >= all * 0.6 ? `Free workout: ${FAMILY_NAME[top]}` : 'Free workout';
+  const what = exercises.length && exercises.every(e => e.home) ? 'Home workout' : 'Free workout';
+  return top && n[top] >= all * 0.6 ? `${what}: ${FAMILY_NAME[top]}` : what;
 }
 
 // How a saved workout is called on screen
@@ -120,7 +121,7 @@ function dayCoverage(dayIdx, exercises) {
   const plan = {};
   const done = {};
   programData[dayIdx].exercises.forEach(e => { const k = matchKey(e.name); plan[k] = (plan[k] || 0) + planUnits(e); });
-  exercises.forEach(e => { const k = matchKey(e.name); done[k] = (done[k] || 0) + setUnits(e.sets); });
+  exercises.forEach(e => { const k = matchKey(e.for || e.name); done[k] = (done[k] || 0) + gymUnits(e); });
   const muscles = Object.keys(plan).map(m => ({ m, done: Math.min(plan[m], done[m] || 0), plan: plan[m] }));
   const total = muscles.reduce((n, x) => n + x.plan, 0);
   return { share: total ? muscles.reduce((n, x) => n + x.done, 0) / total : 0, muscles };
@@ -234,7 +235,7 @@ function freeCredit(dayIdx) {
   const best = bestDay(exs);
   if (!best || best.d !== dayIdx || best.share < 0.15) return null;
   const pool = {};
-  exs.forEach(e => { const k = matchKey(e.name); pool[k] = (pool[k] || 0) + setUnits(e.sets); });
+  exs.forEach(e => { const k = matchKey(e.name); pool[k] = (pool[k] || 0) + gymUnits(e); });
   const names = new Set(exs.map(e => e.name));
   const plan = programData[dayIdx].exercises;
   const covered = [];

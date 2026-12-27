@@ -380,3 +380,30 @@ ul.ws-list { list-style: disc; }
 .hs-dots i { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text) 13%, transparent); }
 .hs-dots i.on { background: var(--done); }
 .hs-again { margin: 10px 0 12px; }
+
+/* No gym today: train at home */
+.btn.tonal.home-btn { --h-btn: var(--sleep); width: 100%; min-height: 48px; margin: 8px 0 0; }
+.home-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 12px 0 4px; padding: 4px; border-radius: var(--r-md); background: var(--surface-2); }
+.home-seg button { display: grid; place-content: center; justify-items: center; min-height: 52px; padding: 4px 8px; border: 0; border-radius: 11px; background: none; color: var(--text); font-weight: 600; }
+.home-seg small { font-family: var(--font-numbers); font-size: var(--t-caption); font-weight: 400; color: var(--text-2); }
+.home-seg button[aria-pressed="true"], .home-parts button[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.home-link { min-height: 48px; padding: 0 4px; border: 0; background: none; color: var(--accent); font-weight: 600; }
+.home-links { display: flex; justify-content: space-between; margin-top: 6px; }
+.home-swaps { margin: 6px 0 12px; padding: 0 14px; border-radius: var(--r-md); background: var(--surface-2); }
+.home-swaps button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 7px 0; border: 0; background: none; color: var(--text); text-align: left; }
+.home-swaps button + button { border-top: 1px solid var(--separator); }
+.home-guess { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; padding: 10px 14px; border-radius: var(--r-md); background: var(--surface-2); }
+.home-guess b, .home-pct { font-family: var(--font-numbers); font-size: var(--t-large); font-weight: 600; line-height: 1.2; }
+.home-guess span { font-size: var(--t-caption); color: var(--text-2); }
+.home-days { border-radius: var(--r-md); background: var(--surface-2); }
+.home-days button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 4px 14px; border: 0; background: none; color: var(--text); text-align: left; }
+.home-days button + button { border-top: 1px solid var(--separator); }
+.home-days svg { flex: none; width: 16px; height: 16px; color: var(--text-2); }
+.home-parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.home-parts button { min-height: 48px; padding: 4px; border: 0; border-radius: var(--r-md); background: color-mix(in srgb, var(--h) 12%, var(--surface)); color: var(--text); font-size: var(--t-caption); font-weight: 600; }
+.athome-card { display: grid; gap: 6px; margin: 0 0 12px; padding: 14px; border-radius: var(--r-md); background: color-mix(in srgb, var(--done) 11%, var(--surface)); text-align: left; }
+.athome-card > span { font-size: var(--t-caption); color: var(--text-2); }
+.home-bars { display: grid; gap: 6px; margin: 4px 0; }
+.home-bar { display: grid; grid-template-columns: 84px 1fr 48px; align-items: center; gap: 10px; font-size: var(--t-caption); }
+.home-bar .score-bar { margin: 0; }
+.home-bar b { font-family: var(--font-numbers); text-align: right; }

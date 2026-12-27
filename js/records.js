@@ -124,6 +124,7 @@ function showSummary({ session, previous }) {
         : `<strong class="${pct > 0 ? 'up' : ''}">${pct > 0 ? '+' : ''}${pct}% volume</strong> vs your last ${escapeHtml(session.day)} on ${shortDate(previous.id)}`;
     }
   }
+  document.getElementById('summary-home').innerHTML = homeCardHtml(session);
   document.getElementById('summary-week').innerHTML = weekSummaryHtml(session);
   document.getElementById('summary-free').innerHTML = freeQuestionHtml(session);
   document.getElementById('summary-compare').innerHTML = compare;

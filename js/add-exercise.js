@@ -264,8 +264,10 @@ function getAllExercisesForDay(dayIdx) {
       : { ...ex, ...extra, swapped: false, otherName: alt ? alt.name : null });
   };
   const quickCapNow = (quickOn(dayIdx) || {}).cap;
-  const base = dayAt(dayIdx).exercises.map((ex, exIdx) => withSwap(capSets(lightSets(ex), quickCapNow), exIdx, {}));
+  // No gym today: every plan exercise as its home version (js/home.js)
+  const home = homeOn(dayIdx);
+  const base = dayAt(dayIdx).exercises.map((ex, exIdx) => (home ? withSides({ ...homeSwap(lightSets(ex), exIdx, home), swapped: false, otherName: null }) : withSwap(capSets(lightSets(ex), quickCapNow), exIdx, {})));
   const customs = getCustomExercises(dayIdx).map((ex, j) =>
-    withSwap(ex, base.length + j, { isCustom: true, ...(ex.fromDay ? { fromDay: ex.fromDay } : {}) }));
+    withSwap(home ? homeSwap(ex, null, home) : ex, base.length + j, { isCustom: true, ...(ex.fromDay ? { fromDay: ex.fromDay } : {}) }));
   return [...base, ...customs];
 }

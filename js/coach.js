@@ -45,6 +45,7 @@ const MUSCLE_WORDS = [
 ];
 
 function exerciseMuscle(name) {
+  name = homeBase(name);
   const lib = LIBRARY.get(name) || [...LIBRARY.values()].find(e => e.name.toLowerCase() === String(name).toLowerCase());
   if (lib) return lib.muscle;
   const hit = MUSCLE_WORDS.find(([re]) => re.test(name));
@@ -241,7 +242,7 @@ function weightTips(now) {
 
 function coachTips(history = getHistory(), now = Date.now()) {
   const dismissed = coachDismissed();
-  const tips = [...quickTips(history), ...stallTips(history, now), ...swapBackTips(now), ...goalTips(history), ...loadTips(history, now), ...forecastTips(history, now), ...weightTips(now), ...bodyTips(now), ...cardioTips(history, now), ...volumeTips(history, now)];
+  const tips = [...quickTips(history), ...homeTips(history), ...stallTips(history, now), ...swapBackTips(now), ...goalTips(history), ...loadTips(history, now), ...forecastTips(history, now), ...weightTips(now), ...bodyTips(now), ...cardioTips(history, now), ...volumeTips(history, now)];
   return tips.filter(t => !(dismissed[t.id] > now));
 }
 

@@ -57,7 +57,7 @@ function anyUnsavedSets() {
 // Unsaved sets, swaps and set counts are tied to exercise positions, so they reset with a new plan.
 function setActivePlan(plan) {
   removeKeysMatching(/^(active_)?d\d+_e\d+_/);
-  removeKeysMatching(/^active_d\d+_(meta|quick)$/);
+  removeKeysMatching(/^active_d\d+_(meta|quick|home)$/);
   removeKeysMatching(/^custom_ex_d\d+$/);
   removeKeysMatching(/^swap_d\d+_e\d+$/);
   if (plan) {

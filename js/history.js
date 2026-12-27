@@ -29,7 +29,7 @@ function sessionStats(session) {
 
 function previousSameDay(session) {
   if (session.day === FREE_DAY) return null; // free workouts have nothing in common to compare
-  return getHistory().find(s => s.day === session.day && s.id < session.id) || null;
+  return getHistory().find(s => s.day === session.day && s.id < session.id && !s.home === !session.home) || null;
 }
 
 /* Search: by exercise (showing that exercise's sets in each workout), workout name or day */
@@ -87,7 +87,10 @@ function repeatWorkout(sessionId) {
     showToast('Finish or clear your free workout first', { type: 'error' });
     return;
   }
+  // (a home workout comes back as one)
+  if (s.exercises.some(e => e.home)) localStorage.setItem(homeKey(custom), JSON.stringify({ at: Date.now(), eq: Object.values(s.home || {}).map(h => h.eq)[0] || 'body' }));
   const exercises = s.exercises.map(e => {
+    if (e.home && HOME_EX[homeBase(e.name)]) return { ...homeExercise(homeBase(e.name), Object.values(s.home || {}).map(h => h.eq)[0] || 'body'), fit: e.fit || 'good', sets: Math.max(1, Math.round(setUnits(e.sets))) };
     let base = null;
     programData.some(d => d.exercises.some(x => {
       if (x.name === e.name) base = x;
@@ -185,6 +188,7 @@ function renderCalendarAndHistory() {
         ${g.sessions.map(item => {
           const st = sessionStats(item);
           const meta = [
+            item.home ? 'At home' : '',
             item.quick ? 'Quick' : '',
             new Date(item.id).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
             st.durationSec ? fmtDuration(st.durationSec) : '',
@@ -257,6 +261,7 @@ function sessionDetailHtml(session) {
       ${tile(st.prs, st.prs === 1 ? 'PR' : 'PRs', st.prs ? 'gold' : '')}
     </div>
     ${compare}
+    ${homeCardHtml(session)}
     ${countsRowHtml(session)}
     ${effortRowHtml(session)}
     ${caloriesRowHtml(session)}

@@ -112,14 +112,16 @@ async function editExerciseMenu(j) {
   if (pick === 'remove') {
     editDraft.s.exercises.splice(j, 1);
     renderSessionEdit();
-  } else if (pick === 'swap') editPick(ex => { e.name = ex.name; });
+  } else if (pick === 'swap') editPick(ex => { e.name = e.home ? homeBase(ex.name) + HOME_SUFFIX : ex.name; });
 }
 
 function editAddExercise() {
   editPick(ex => {
     const last = getLastPerformance(ex.name, getHistory().filter(h => h.id !== editDraft.id));
     const from = last ? last.sets[0] : null;
-    editDraft.s.exercises.push({ name: ex.name, day: editDraft.s.exercises.length ? editDraft.s.exercises[0].day || editDraft.s.day : editDraft.s.day, sets: [{ set: 1, weight: from ? Number(from.weight) || 0 : 0, reps: from ? Number(from.reps) || 0 : 0, restSec: ex.rest || pref('defaultRest') }] });
+    // Added to a workout done at home: a home exercise too
+    const home = editDraft.s.home && editDraft.s.exercises.length && editDraft.s.exercises.every(x => x.home);
+    editDraft.s.exercises.push({ name: home ? homeBase(ex.name) + HOME_SUFFIX : ex.name, ...(home ? { home: true, fit: 'good' } : {}), day: editDraft.s.exercises.length ? editDraft.s.exercises[0].day || editDraft.s.day : editDraft.s.day, sets: [{ set: 1, weight: from ? Number(from.weight) || 0 : 0, reps: from ? Number(from.reps) || 0 : 0, restSec: ex.rest || pref('defaultRest') }] });
   });
 }
 

@@ -14,7 +14,7 @@ const UNDO_ASK_MS = 10 * 60e3;
 
 // Your data. Everything else (looks, settings, tips, the rest timer) is left alone
 const UNDO_DATA = {
-  recomp_history: 'Saved workouts', recomp_food: 'Food', recomp_sleep: 'Sleep', recomp_activity: 'Steps', recomp_health_sync: 'Apple Health', recomp_bodyweight: 'Weight', recomp_measurements: 'Measurements', recomp_plan: 'Plan',
+  recomp_history: 'Saved workouts', recomp_food: 'Food', recomp_sleep: 'Sleep', recomp_activity: 'Steps', recomp_health_sync: 'Apple Health', recomp_home: 'Home training', recomp_bodyweight: 'Weight', recomp_measurements: 'Measurements', recomp_plan: 'Plan',
   recomp_profile: 'Profile', recomp_warmups: 'Warm-up', recomp_notes: 'Note', recomp_gear: 'Machine settings', recomp_care: 'Joint check',
   recomp_checkins: 'Check-in', recomp_ladder: 'Plan', recomp_light_week: 'Lighter week', recomp_cardio_draft: 'Cardio', recomp_clock: 'Workout'
 };
@@ -311,6 +311,7 @@ async function discardWorkout() {
   closeSheet('finish-sheet');
   if (restTimer) { restTimer.owner = null; stopRestTimer(); }
   days.forEach(clearDayDraft);
+  removeKeysMatching(/^active_d\d+_home$/);
   saveCardioDraft([]);
   saveClock(null);
   if (isCustomDay()) currentDayIdx = upNextDayIdx();

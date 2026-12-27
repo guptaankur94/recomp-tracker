@@ -88,6 +88,7 @@ function clearDayDraft(dayIdx) {
   localStorage.removeItem(`custom_ex_d${dayIdx}`);
   localStorage.removeItem(`active_d${dayIdx}_order`);
   localStorage.removeItem(quickKey(dayIdx));
+  localStorage.removeItem(homeKey(dayIdx));
   if (isCustomDay(dayIdx)) localStorage.removeItem(freeKindKey());
   // Next time the day opens on its first exercise, not the one last tapped
   delete focusChoice[dayIdx];
@@ -149,7 +150,10 @@ function dropSuggestion(exIdx, setNum) {
   const prev = drops.length ? drops[drops.length - 1] : { w: setWeight(exIdx, setNum), r: localStorage.getItem(setKey(currentDayIdx, exIdx, setNum, 'r')) };
   const from = Number(prev.w) || 0;
   // In steps this machine has; one step down when the round number wouldn't be lighter
-  const step = stepFor(getAllExercisesForDay(currentDayIdx)[exIdx]);
+  const ex = getAllExercisesForDay(currentDayIdx)[exIdx];
+  // At home: the next dumbbell down that you own
+  if (ex.home && ex.own.length && from > 0) return { w: homeStepTo(ex.own, from, -1) || from, r: Number(prev.r) || 8, n: drops.length + 1 };
+  const step = stepFor(ex);
   const w = from > 0 ? Math.max(0, Math.round(from * (drops.length ? 0.85 : 0.8) / step) * step) : 0;
   return { w: w < from ? w : Math.max(0, from - step), r: Number(prev.r) || 8, n: drops.length + 1 };
 }
@@ -567,6 +571,7 @@ function lastSetFor(last, setNum) {
 // What to aim for in a set, based on the same set last time. Used for the placeholders and
 // as the values a set takes when ✓ is tapped with empty fields.
 function suggestSet(ex, lastSet, side = null) {
+  if (ex.home) return homeSuggest(ex, lastSet);
   // Never done (or a set you didn't do last time): a starting weight worked out from your other lifts
   if (!lastSet) {
     const rec = recommendSet(ex, side);
@@ -611,6 +616,7 @@ function suggestSet(ex, lastSet, side = null) {
 function progressionTip(ex, lastSet, lastRest, next = suggestSet(ex, lastSet)) {
   const range = repRange(ex);
   if (next && /^(held|lighter)/.test(next.why || '')) return '';
+  if (ex.home) return next && lastSet && next.w > lastSet.weight ? `Try ${fmtKg(next.w)} kg` : next && next.harder ? 'Harder version or slower' : '';
   if (!range || !lastSet || !(lastSet.weight > 0 || gearFor(ex).tare) || lastSet.reps < range[1]) return '';
   const cut = lastRest - 15 >= 30 ? ` or cut rest to ${fmtClock(roundRest(lastRest) - 15)}` : '';
   if (isDumbbellExercise(ex) && !gearFor(ex).step) return `Go heavier, slower${cut}`;
@@ -682,7 +688,7 @@ function collectDaySets(dayIdx) {
     // A custom workout stays custom: its exercises never count toward a plan day or the rotation
     const effort = Number(localStorage.getItem(`active_d${dayIdx}_e${exIdx}_effort`)) || 0;
     const pain = localStorage.getItem(painKey(dayIdx, exIdx));
-    if (performedSets.length) logged.push({ name: ex.name, day: isCustomDay(dayIdx) ? dayData.day : (ex.fromDay || dayData.day), sets: performedSets, ...(effort ? { effort } : {}), ...(pain !== null ? { pain: Number(pain) || 0 } : {}), ...(ladderLight(ex.name, getLastPerformance(ex.name, getHistory())) ? { light: true } : {}) });
+    if (performedSets.length) logged.push({ name: ex.name, day: isCustomDay(dayIdx) ? dayData.day : (ex.fromDay || dayData.day), sets: performedSets, ...(effort ? { effort } : {}), ...(pain !== null ? { pain: Number(pain) || 0 } : {}), ...(ladderLight(ex.name, getLastPerformance(ex.name, getHistory())) ? { light: true } : {}), ...(ex.home ? { home: true, fit: ex.fit || 'good', ...(ex.forName ? { for: ex.forName } : {}) } : {}) });
   });
   return logged;
 }
@@ -691,6 +697,7 @@ function collectDaySets(dayIdx) {
 function saveDayToLog(dayIdx) {
   const loggedExercises = collectDaySets(dayIdx);
   if (!loggedExercises.length) return null;
+  const home = homeOn(dayIdx);
 
   // Date the workout by when logging started, so late sessions and next-morning saves land on the right day.
   const nowMs = Date.now();
@@ -741,6 +748,8 @@ function saveDayToLog(dayIdx) {
   applySessionDays(session);
   markQuick(session, dayIdx, wasQuick && !alreadyFull);
   if (lightWeek()) session.light = true;
+  // Done at home: what the gym day asked for, so its share can be worked out (and again after a correction)
+  if (home) session.home = { ...(session.home || {}), [dayAt(dayIdx).day]: { eq: home.eq, ...(isCustomDay(dayIdx) ? {} : { plan: dayAt(dayIdx).exercises.map(ex => [ex.name, planUnits(lightSets(ex))]) }) } };
   saveHistory(history);
   clearDayDraft(dayIdx);
   return session;
@@ -823,7 +832,7 @@ function finishAndSaveWorkout(opts = {}) {
   openedDone.clear();
   initNav();
   renderWorkout();
-  const previous = getHistory().find(s => s.day === finished.day && s.id < finished.id) || null;
+  const previous = getHistory().find(s => s.day === finished.day && s.id < finished.id && !s.home === !finished.home) || null;
   showSummary({ session: finished, previous });
 }
 
@@ -888,7 +897,7 @@ function daysDoneThisWeek() {
   getHistory().filter(s => s.id >= weekStart).forEach(s => s.exercises.forEach(e => {
     const d = e.day || sessionDayLabels(s)[0];
     const day = programData.find(x => x.day === d);
-    if (day && day.exercises.some(x => x.name === e.name || (x.alt && x.alt.name === e.name))) (logged[d] = logged[d] || new Set()).add(e.name);
+    if (day && day.exercises.some(x => x.name === e.name || x.name === e.for || (x.alt && x.alt.name === e.name))) (logged[d] = logged[d] || new Set()).add(e.name);
   }));
   const done = new Set();
   programData.forEach(d => {

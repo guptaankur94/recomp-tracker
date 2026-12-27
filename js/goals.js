@@ -92,7 +92,7 @@ async function stopProgram() {
 function goalPanelHtml(ex, last, exIdx) {
   const goal = exerciseGoal(ex);
   if (!goal) {
-    return ex.isCustom ? '' : `<button class="goal-empty" onclick="editGoal(${exIdx})">${icon('arrowUp', 2.4)}Set your goal for ${escapeHtml(ex.name)}</button>`;
+    return ex.isCustom || ex.home ? '' : `<button class="goal-empty" onclick="editGoal(${exIdx})">${icon('arrowUp', 2.4)}Set your goal for ${escapeHtml(ex.name)}</button>`;
   }
   const prog = goalProgress(goal, last);
   const status = programStatus(getProgram());

@@ -10,6 +10,13 @@ function padStep(field, exIdx) {
   return field === 'w' ? (ex ? stepFor(ex) : 2.5) : 1;
 }
 
+// One step up or down from a value; at home a weight goes to the next dumbbell you own
+function padNext(field, exIdx, base, dir) {
+  const ex = field === 'w' && getAllExercisesForDay(currentDayIdx)[exIdx];
+  if (ex && ex.home && ex.own.length) return homeStepTo(ex.own, base, dir);
+  return Math.max(0, Math.round((base + dir * padStep(field, exIdx)) * 100) / 100);
+}
+
 function padTarget() {
   return pad ? document.getElementById(pad.id) : null;
 }
@@ -105,17 +112,14 @@ function updatePlates() {
 
 /* The − / + controls. In a set they move the field without re-drawing anything: from what's typed, else the hint.
    Tapping the number itself still opens the number pad for a big change. */
-function stepValue(input, delta) {
-  const base = parseFloat(String(input.value).replace(',', '.')) || parseFloat(input.placeholder) || 0;
-  return String(Math.max(0, Math.round((base + delta) * 100) / 100));
-}
+const stepBase = input => parseFloat(String(input.value).replace(',', '.')) || parseFloat(input.placeholder) || 0;
 
 function stepSet(id, dir) {
   const input = document.getElementById(id);
   const m = id.match(/^active_d\d+_e(\d+)_s\d+_(w|r)$/);
   if (!input || !m) return;
   closePad();
-  input.value = stepValue(input, dir * padStep(m[2], Number(m[1])));
+  input.value = String(padNext(m[2], Number(m[1]), stepBase(input), dir));
   saveVal(id, input.value);
   haptic('light');
 }
@@ -124,7 +128,7 @@ function stepSet(id, dir) {
 function stepField(id, dir) {
   const input = document.getElementById(id);
   const exIdx = setEditing ? setEditing.exIdx : dropFor ? dropFor.exIdx : null;
-  input.value = stepValue(input, dir * (id.endsWith('-w') && exIdx !== null ? padStep('w', exIdx) : 1));
+  input.value = String(padNext(id.endsWith('-w') && exIdx !== null ? 'w' : 'r', exIdx, stepBase(input), dir));
   haptic('light');
 }
 
@@ -153,7 +157,7 @@ function padPress(act) {
   } else if (act === 'minus' || act === 'plus') {
     // From what's typed, else the hint shown in the field
     const base = parseFloat(input.value) || parseFloat(input.placeholder) || 0;
-    const n = Math.max(0, Math.round((base + (act === 'plus' ? 1 : -1) * padStep(pad.field, pad.exIdx)) * 100) / 100);
+    const n = padNext(pad.field, pad.exIdx, base, act === 'plus' ? 1 : -1);
     setPadValue(String(n));
   } else if (act === 'next') {
     const reps = document.getElementById(pad.wu !== null ? `active_d${currentDayIdx}_e${pad.exIdx}_wu${pad.wu}_r` : setKey(currentDayIdx, pad.exIdx, pad.setNum, 'r'));

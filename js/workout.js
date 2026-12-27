@@ -44,7 +44,11 @@ function updateStats() {
   }
 
   const day = dayAt(currentDayIdx);
-  const exs = getAllExercisesForDay(currentDayIdx);
+  // Away from the gym: the card shows what you'd do at home
+  const away = homeAway();
+  const eq = getHome().eq || 'body';
+  const planned = getAllExercisesForDay(currentDayIdx);
+  const exs = away && !isCustomDay() && !homeOn() && !dayHasDraft(currentDayIdx) ? homeNames(day.exercises, eq).map((n, i) => ({ ...homeExercise(n, eq, day.exercises[i]), name: n })) : planned.map(e => ({ ...e, name: exLabel(e) }));
   const sets = exs.reduce((k, e, x) => k + getSetCount(currentDayIdx, x, e.sets), 0);
   const names = exs.map(e => escapeHtml(e.name));
   hero.innerHTML = `
@@ -58,15 +62,16 @@ function updateStats() {
     <section class="card home-card tint ${famClass(familyOf(exs))}" aria-label="Next workout">
       <div class="home-day">
         <span class="ico-tile">${icon('dumbbell', 2.4)}</span>
-        <div><h2 class="section-title">${escapeHtml(day.title)}</h2><div class="muted">${exs.length ? `${exs.length} exercise${exs.length === 1 ? '' : 's'} · ${sets} sets · ~${dayMinutes({ exercises: exs })} min` : 'Add exercises as you go'}</div></div>
+        <div><h2 class="section-title">${escapeHtml(day.title)}</h2><div class="muted">${exs.length ? `${exs.length} exercise${exs.length === 1 ? '' : 's'} · ${sets} sets · ~${exs[0] && exs[0].home ? homeMinutes(exs) : dayMinutes({ exercises: exs })} min` : 'Add exercises as you go'}</div></div>
       </div>
       ${names.length ? `<div class="home-names">${names.slice(0, 3).join(' · ')}${names.length > 3 ? ` · +${names.length - 3}` : ''}</div>` : ''}
-      <button class="btn btn-primary btn-xl btn-block hero-start" onclick="startWorkout()">Start workout</button>
+      <button class="btn btn-primary btn-xl btn-block hero-start" onclick="${away ? 'startAway()' : 'startGym()'}">${away ? 'Start at home' : 'Start workout'}</button>
       <div class="hero-alt">
         <button class="btn tonal" onclick="openQuickSheet()">${icon('bolt', 2.2)}<span>Quick 30 min</span></button>
         <button class="btn tonal free-btn" onclick="openFreeSheet()">${icon('swap', 2.2)}<span>Free workout</span></button>
         <button class="btn tonal fam-cardio" onclick="openCardioSheet()">${icon('run', 2.4)}<span>Cardio</span></button>
       </div>
+      <button class="btn tonal home-btn" onclick="openHomeSheet()">${icon('home', 2.2)}<span>${away ? `Away until ${shortDate(bwDateMs(away))}` : 'No gym today? Train at home'}</span></button>
     </section>
     ${sleepCardHtml()}
     ${dueCardHtml()}
@@ -309,7 +314,7 @@ function askCompleteExercise(exIdx) {
   const best = bestDraftSet(exIdx, count);
   let prs = 0;
   for (let s = 1; s <= count; s++) if (localStorage.getItem(setKey(currentDayIdx, exIdx, s, 'pr'))) prs++;
-  document.getElementById('complete-title').textContent = `Mark ${ex.name} as done?`;
+  document.getElementById('complete-title').textContent = `Mark ${exLabel(ex)} as done?`;
   document.getElementById('complete-sub').textContent = `${count} set${count === 1 ? '' : 's'}${best ? ` · best ${best.w > 0 ? `${fmtNum(best.w)} kg` : 'BW'} × ${best.r}` : ''}${prs ? ` · ${prs} PR` : ''}`;
   document.getElementById('complete-body').innerHTML = `
     <div class="complete-q">Still got something left? One more set is often where progress comes from.</div>
@@ -561,6 +566,7 @@ function renderWorkout() {
     </div>
     ${dayRecoveryHtml(currentDayIdx)}
     ${quickBannerHtml()}
+    ${homeBannerHtml()}
     ${freeCreditHtml(currentDayIdx)}
   `;
 
@@ -612,7 +618,7 @@ function renderWorkout() {
     if (isSkipped(currentDayIdx, exIdx)) {
       html += `
         <div class="card ex-card skipped" id="ex-card-${exIdx}" onclick="unskip(${exIdx})" role="button" aria-label="${escapeHtml(ex.name)}, skipped today. Bring back">
-          <div class="collapsed-text"><div class="ex-name">${escapeHtml(ex.name)}</div><div class="ex-meta">Skipped today · tap to bring back</div></div>
+          <div class="collapsed-text"><div class="ex-name">${escapeHtml(exLabel(ex))}</div><div class="ex-meta">Skipped today · tap to bring back</div></div>
         </div>`;
       return;
     }
@@ -639,7 +645,7 @@ function renderWorkout() {
         <div class="card ex-card collapsed ${justCollapsedEx === exIdx ? 'just-collapsed' : ''}" id="ex-card-${exIdx}" onclick="openDoneMenu(${exIdx})" role="button" aria-label="${escapeHtml(ex.name)}, done. Change something">
           <span class="locked-num">${icon('check', 3)}</span>
           <div class="collapsed-text">
-            <div class="ex-name">${escapeHtml(ex.name)}</div>
+            <div class="ex-name">${escapeHtml(exLabel(ex))}</div>
             <div class="ex-meta">${totalSets} set${totalSets === 1 ? '' : 's'}${best ? ` · best ${best.w > 0 ? `${fmtNum(best.w)} kg` : 'BW'} × ${best.r}` : ''}${localStorage.getItem(exEffortKey(currentDayIdx, exIdx)) ? ` · felt ${exEffortLabel(localStorage.getItem(exEffortKey(currentDayIdx, exIdx))).toLowerCase()}` : ''}</div>
           </div>
           <span class="done-tag">Done</span>
@@ -657,7 +663,7 @@ function renderWorkout() {
         <div class="card ex-card preview ${stateCls}" id="ex-card-${exIdx}" onclick="focusExercise(${exIdx})" role="button" aria-label="${escapeHtml(ex.name)}, ${isNow ? `logging now, ${doneSets} of ${totalSets} sets done` : doneSets ? `in progress, ${doneSets} of ${totalSets} sets done` : 'not started'}. Open"${isNow ? ' aria-current="step"' : ''}>
           <span class="preview-num ${doneSets ? 'started' : ''}">${doneSets ? `${doneSets}/${totalSets}` : place}</span>
           <div class="collapsed-text">
-            <div class="ex-name">${ssTag}${escapeHtml(ex.name)}${ex.swapped ? '<span class="ex-tag">Alt</span>' : ''}</div>
+            <div class="ex-name">${ssTag}${escapeHtml(exLabel(ex))}${ex.swapped ? '<span class="ex-tag">Alt</span>' : ''}</div>
             <div class="ex-meta">${isNow ? '<span class="now-tag">Logging now</span> · ' : ''}${pair ? `Superset with ${escapeHtml(allExercises[pair.partner].name)} · ` : ''}${escapeHtml(sidePlan(ex) ? setsText(ex) : `${totalSets} × ${ex.repTarget}`)}${goal ? ` · <span class="preview-goal">goal ${goalLabel(goal)}</span>` : lastTop ? ` · last ${lastTop.weight > 0 ? fmtSetLine(lastTop) : `BW × ${lastTop.reps}`}` : ''}</div>
           </div>
           <span class="chevron">${icon('chevron')}</span>
@@ -685,7 +691,7 @@ function renderWorkout() {
       <div ${isNow ? 'aria-current="step" ' : ''}class="card ex-card ${stateCls} ${allDone ? 'done' : ''} ${finishingEx.has(exStateKey(exIdx)) ? 'finishing' : ''} ${pair ? `ss ss-${pair.role}` : ''}" id="ex-card-${exIdx}">
         ${pair && pair.role === 1 ? `<div class="ss-banner">${icon('swap', 2.2)}Superset ${supersetLetter(currentDayIdx, exIdx)}: one set of each, then rest</div>` : ''}
         <div class="ex-header">
-          <div class="ex-name">${ssTag}${escapeHtml(ex.name)}${ex.isCustom ? `<span class="ex-tag">${ex.fromDay && ex.fromDay !== data.day ? `From ${escapeHtml(ex.fromDay.replace('Day ', 'D'))}` : 'Extra'}</span>` : ''}${ex.swapped ? '<span class="ex-tag">Alt</span>' : ''}</div>
+          <div class="ex-name">${ssTag}${escapeHtml(exLabel(ex))}${ex.isCustom && !(ex.home && isCustomDay()) ? `<span class="ex-tag">${ex.fromDay && ex.fromDay !== data.day ? `From ${escapeHtml(ex.fromDay.replace('Day ', 'D'))}` : 'Extra'}</span>` : ''}${ex.swapped ? '<span class="ex-tag">Alt</span>' : ''}</div>
           <span class="ex-progress ${allDone ? 'all-done' : ''}">${doneSets}/${totalSets}</span>
           ${allDone ? `<button class="btn btn-ghost btn-square icon-btn plain" onclick="collapseExercise(${exIdx})" aria-label="Fold exercise">${icon('chevronUp')}</button>` : ''}
           <button class="btn btn-ghost btn-square icon-btn plain ${showInfo ? 'on' : ''}" onclick="toggleExInfo(${exIdx})" aria-label="Exercise details" aria-expanded="${showInfo}">${icon('infoCircle', 1.8)}</button>
@@ -704,6 +710,7 @@ function renderWorkout() {
         ${warmupPanelHtml(ex, exIdx, warmups, suggestion1, localStorage.getItem(setKey(currentDayIdx, exIdx, 1, 'done')) === 'true')}
         ${showInfo ? `
           <div class="ex-info">
+            ${ex.forName ? `<div class="ex-info-row"><span class="ex-info-label">For</span><span>${escapeHtml(ex.forName)}${ex.fit === 'part' ? ', in part' : ''}</span></div>` : ''}
             ${ex.cue ? `<div class="ex-info-row"><span class="ex-info-label">Cue</span><span>${escapeHtml(ex.cue)}</span></div>` : ''}
             ${last ? `<div class="ex-info-row"><span class="ex-info-label">Last</span><span>${shortDate(last.session.id)} · best ${fmtSetLine(lastBest)}</span></div>` : ''}
             ${ex.otherName && !ex.swapped && !tipSeen('swap') ? coachTip('swap', 'Machine taken?', `Swap to ${escapeHtml(ex.otherName)}. It has its own targets and history, and you can swap back any time.`) : ''}

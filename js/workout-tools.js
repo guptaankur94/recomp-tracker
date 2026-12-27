@@ -248,17 +248,18 @@ async function openExerciseMenu(exIdx) {
   const choices = [
     { label: exerciseNote(ex.name) ? 'Edit note' : 'Add a note', value: 'note' },
     ...(pair ? [{ label: 'Remove superset', value: 'superset' }] : canPair ? [{ label: `Superset with ${exs[exIdx + 1].name}`, value: 'superset' }] : []),
-    { label: 'Machine settings (seat, steps)', value: 'gear' },
-    ...(!ex.isCustom && !isCustomDay() && !pair && !ex.swapped ? [{ label: exs[exIdx].sides ? 'Log both sides together' : 'One side at a time', value: 'sides' }] : []),
+    ...(ex.home ? (ex.forName ? [{ label: 'Change exercise', value: 'home' }] : []) : [{ label: 'Machine settings (seat, steps)', value: 'gear' }]),
+    ...(!ex.isCustom && !isCustomDay() && !pair && !ex.swapped && !ex.home ? [{ label: exs[exIdx].sides ? 'Log both sides together' : 'One side at a time', value: 'sides' }] : []),
     { label: 'Move…', value: 'move' },
     { label: 'Do it later today', value: 'later' },
     { label: 'Skip today', value: 'skip' },
     { label: 'Edit warm-up', value: 'warmup' },
     { label: 'This hurts…', value: 'hurts', destructive: true }
   ];
-  const choice = await actionSheet(ex.name, 'Changes here are for today, except notes, machine settings and supersets, which stay.', choices);
+  const choice = await actionSheet(exLabel(ex), 'Changes here are for today, except notes, machine settings and supersets, which stay.', choices);
   if (choice === 'note') editNote(exIdx);
   if (choice === 'superset') toggleSuperset(exIdx);
+  if (choice === 'home') changeHomeExercise(exIdx);
   if (choice === 'gear') openGearSheet(exIdx);
   if (choice === 'sides') toggleSides(exIdx);
   if (choice === 'hurts') openHurts(exIdx);

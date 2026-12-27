@@ -25,8 +25,8 @@ const LIBRARY_ROWS = [
   ['Barbell Bent-Over Row', 'Back', 'Barbell', 1, 'Single-Arm Dumbbell Row', '6–10', 150, 'Hinge to 45°, bar to the lower ribs'],
   ['Single-Arm Dumbbell Row', 'Back', 'Dumbbell', 0, 'Seated Cable Row', '8–12 / arm', 90, 'Pull to the hip, pause at the top'],
   ['Chest-Supported Dumbbell Row', 'Back', 'Dumbbell', 0, 'Seated Cable Row', '10–12', 90, 'Chest on an incline bench, squeeze the shoulder blades'],
-  ['Inverted Row', 'Back', 'Bodyweight', 0, 'Towel Door Row', '6–12', 90, 'Under a sturdy table or bar, body straight'],
-  ['Towel Door Row', 'Back', 'Bodyweight', 0, 'Inverted Row', '10–15', 60, 'Towel around a door handle, lean back and row'],
+  ['Inverted Row', 'Back', 'Bodyweight', 0, 'Towel Door Row', '6–12', 90, 'Under a bar or a heavy four-legged table (never glass, folding or on wheels), body straight'],
+  ['Towel Door Row', 'Back', 'Bodyweight', 0, 'Inverted Row', '10–15', 60, 'Only a solid, locked door that opens away from you. Towel around both handles, pull hard once to test it, then lean back and row'],
   ['Face Pull', 'Back', 'Cable', 0, 'Rear Delt Dumbbell Fly', '12–15', 60, 'Rope to the forehead, elbows high'],
   ['Rear Delt Dumbbell Fly', 'Shoulders', 'Dumbbell', 0, 'Face Pull', '12–15', 60, 'Hinged over, lead with the elbows'],
 
@@ -206,7 +206,22 @@ const LIBRARY_MORE = [
   ['Mountain Climbers', 'Core', 'Bodyweight', 0, 'Plank', '20–40 / side', 45, 'Hips low, knees drive to the chest'],
   ['Cable Woodchop', 'Core', 'Cable', 0, 'Pallof Press', '10–12 / side', 45, 'Turn from the hips, arms stay long'],
   ['Machine Crunch', 'Core', 'Machine', 0, 'Cable Crunch', '10–15', 60, 'Curl the spine, no pulling with the arms'],
-  ['Suitcase Carry', 'Core', 'Dumbbell', 0, "Farmer's Carry", '30–45s walk', 60, 'One heavy dumbbell, stay perfectly upright']
+  ['Suitcase Carry', 'Core', 'Dumbbell', 0, "Farmer's Carry", '30–45s walk', 60, 'One heavy dumbbell, stay perfectly upright'],
+
+  // For home (js/home.js)
+  ['Sliding Towel Fly', 'Chest', 'Bodyweight', 0, 'Push-ups', '6–15', 90, 'On your knees, a towel under each hand on a smooth floor. Slide out only as far as you control'],
+  ['Prone T-Raise', 'Shoulders', 'Bodyweight', 0, 'Rear Delt Dumbbell Fly', '12–25', 60, 'Face down, arms out to the sides, thumbs up. Lift and hold a second'],
+  ['Water-Bottle Lateral Raise', 'Shoulders', 'Bodyweight', 0, 'Dumbbell Lateral Raise', '15–30', 60, 'A full bottle in each hand, up to shoulder height, slow on the way down'],
+  ['Backpack Row', 'Back', 'Bodyweight', 0, 'Single-Arm Dumbbell Row', '8–20 / arm', 90, 'Books or water in a strong bag, free hand on something solid. Flat back, elbow to the hip'],
+  ['Backpack Curl', 'Biceps', 'Bodyweight', 0, 'Dumbbell Curl', '10–25', 60, 'Hold the top handle with both hands, elbows still, 3 seconds down'],
+  ['Towel Curl', 'Biceps', 'Bodyweight', 0, 'Dumbbell Curl', '10–20 / arm', 60, 'Towel under one foot, curl it while the leg pushes back'],
+  ['Reverse Dumbbell Curl', 'Forearms', 'Dumbbell', 0, 'Reverse Barbell Curl', '12–25', 60, 'Palms down, wrists straight, elbows at your sides'],
+  ['Bodyweight Triceps Extension', 'Triceps', 'Bodyweight', 0, 'Diamond Push-ups', '8–20', 90, 'Hands on a desk edge against a wall. Bend only the elbows, head below the hands, then press back'],
+  ['Split Squat', 'Legs', 'Bodyweight', 0, 'Bulgarian Split Squat', '8–20 / leg', 90, 'Long step, hand on a wall. Straight down to a depth that feels fine, push through the front heel'],
+  ['Bag Leg Extension', 'Legs', 'Bodyweight', 0, 'Leg Extension', '10–25 / leg', 60, 'Sit high, a light bag hung from the ankle. Straighten the knee, hold 2 seconds'],
+  ['Straight-Leg Raise', 'Legs', 'Bodyweight', 0, 'Leg Extension', '12–25 / leg', 45, 'On your back, thigh tight, lift the straight leg to the height of the other knee'],
+  ['Sliding Leg Curl', 'Hamstrings', 'Bodyweight', 0, 'Lying Leg Curl', '6–15', 90, 'Hips up, heels in socks on a smooth floor. Slide out slowly, pull back in'],
+  ['Single-Leg Hip Thrust', 'Glutes', 'Bodyweight', 0, 'Hip Thrust', '10–25 / leg', 90, 'Shoulders on a sofa against a wall, one foot down. Squeeze 2 seconds at the top']
 ];
 
 LIBRARY_ROWS.push(...LIBRARY_MORE);

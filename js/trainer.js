@@ -55,19 +55,22 @@ function trimmedKcal() {
 }
 
 /* ---- Away for a while ---- */
-// The longest gap between workouts since a session (to now), in days
-function daysAway(sinceId, history = getHistory()) {
-  const times = [Date.now(), ...history.filter(s => s.id >= sinceId && s.exercises.length).map(s => s.id)].sort((a, b) => a - b);
+// The longest gap between workouts since a session (to now), in days; gym: counting only workouts with gym exercises
+function daysAway(sinceId, history = getHistory(), gym = false) {
+  const times = [Date.now(), ...history.filter(s => s.id >= sinceId && s.exercises.some(e => !gym || !e.home)).map(s => s.id)].sort((a, b) => a - b);
   let most = 0;
   for (let i = 1; i < times.length; i++) most = Math.max(most, (times[i] - times[i - 1]) / DAY_MS);
   return most;
 }
 
-// 1 normally; about 10% lighter after more than a week off, 20% after more than two
+// 1 normally; about 10% lighter after more than a week off, 20% after more than two. Two weeks of only home training
+// keep the muscle but not the feel for a heavy bar: 10% lighter, and up again as soon as it's easy
 function backFactor(last) {
   if (!last) return { f: 1 };
   const days = Math.floor(daysAway(last.session.id));
-  return days >= 15 ? { f: 0.8, days } : days >= 8 ? { f: 0.9, days } : { f: 1 };
+  if (days >= 8) return { f: days >= 15 ? 0.8 : 0.9, days };
+  const gym = Math.floor(daysAway(last.session.id, getHistory(), true));
+  return gym >= 15 ? { f: 0.9, days: gym, gym: true } : { f: 1 };
 }
 
 function welcomeBack(history = getHistory()) {
@@ -94,7 +97,7 @@ function hadLightWeek(now = Date.now()) {
 // More than a week without training in the last 4 weeks: lower lifts are the break, not tiredness
 function recentBreak(history = getHistory(), now = Date.now()) {
   const from = history.filter(s => s.exercises.length && now - s.id <= 35 * DAY_MS).pop();
-  return !!from && daysAway(from.id, history) >= 8;
+  return !!from && (daysAway(from.id, history) >= 8 || daysAway(from.id, history, true) >= 15);
 }
 
 // Half the sets (rounded up) this week, on the plan's own exercises; the plan itself keeps its numbers

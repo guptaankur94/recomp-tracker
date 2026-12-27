@@ -85,7 +85,7 @@ function sessionPlanDay(s) {
   const i = programData.findIndex(d => d.day === mainDayLabel(s));
   if (i < 0) return -1;
   const names = new Set(programData[i].exercises.flatMap(e => [e.name, e.alt && e.alt.name]));
-  return s.exercises.some(e => names.has(e.name)) ? i : -1;
+  return s.exercises.some(e => names.has(e.name) || names.has(e.for)) ? i : -1;
 }
 
 /* The next day when the plan has its own week rule: core days not done this week, the one trained longest ago
@@ -286,7 +286,7 @@ function weekSummaryHtml(session) {
   return `
     <div class="week-line">
       <b>${session.quick ? 'You turned up when you didn\'t feel like it. That\'s the hard part.' : state}</b>
-      <span>${session.quick ? `${state} ` : ''}Next: ${escapeHtml(next.title)}${session.quick ? ', the full version' : ''}.</span>
+      <span>${session.quick ? `${state} ` : ''}Next: ${escapeHtml(next.title)}${session.quick ? ', the full version' : session.home && !homeAway() ? ', at the gym if you can' : ''}.</span>
     </div>`;
 }
 

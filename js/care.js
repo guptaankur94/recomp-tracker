@@ -243,6 +243,7 @@ function suggestFor(ex, last, exIdx, s, dayIdx = currentDayIdx) {
   }
   if (!sug) sug = suggestSet(ex, prev, side);
   if (!sug || sug.today) return sug;
+  if (ex.home) return homeCare(ex, sug, prev, last, exIdx, dayIdx);
   // A first try that loads the joint you look after: about 30% under the estimate. Going up is quick; flaring it isn't.
   if (sug.rec && !sug.rec.empty && !sug.rec.own && !sug.rec.planned && careLoads(ex)) {
     const w = toStep(sug.w * 0.7, ex);
@@ -255,7 +256,7 @@ function suggestFor(ex, last, exIdx, s, dayIdx = currentDayIdx) {
   if (factor < 1 && prev.weight > 0 && !gearFor(ex).assist) {
     const step = stepFor(ex);
     const from = Math.min(sug.w, prev.weight);
-    sug = { w: Math.max(0, Math.min(from - (from > step ? step : 0), Math.round(from * factor / step) * step)), r: Math.min(sug.r, prev.reps), why: back.f === factor && back.f < 1 ? `lighter after ${back.days} days off` : lightWeek() ? 'lighter week' : 'lighter once, then build' };
+    sug = { w: Math.max(0, Math.min(from - (from > step ? step : 0), Math.round(from * factor / step) * step)), r: Math.min(sug.r, prev.reps), why: back.f === factor && back.f < 1 ? `lighter after ${back.days} days ${back.gym ? 'away from the gym' : 'off'}` : lightWeek() ? 'lighter week' : 'lighter once, then build' };
   }
   const pain = painLast(ex, last);
   const assist = gearFor(ex).assist;
