@@ -267,7 +267,8 @@ function renderDaySheet() {
     <button class="day-block ${f.slept && f.slept < SLEEP_GOOD ? 'fam-gap' : 'fam-sleep'}" onclick="openSleep('${diaryDate}')" aria-label="Sleep: ${f.slept ? `${fmtSleep(f.slept)}. Change` : 'not logged. Add'}">
       <span class="day-block-head"><b>Sleep</b><span class="day-act">${f.slept ? 'Change' : 'Add sleep'}${icon('chevron', 2.4)}</span></span>
       <span class="day-block-meta">${f.slept ? `${fmtSleep(f.slept)}${data.sleep.nights[diaryDate].hand ? '' : ', from your Watch'}` : 'The night before this day.'}</span>
-    </button>`;
+    </button>
+    ${dayActivityHtml(diaryDate)}`;
 }
 
 // After a workout or food changes, whatever shows the diary is drawn again

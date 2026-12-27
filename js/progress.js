@@ -311,6 +311,7 @@ function renderProgress() {
   renderCoach();
   renderRecovery();
   renderFoodProgress();
+  renderActivityProgress();
   renderCardioProgress();
   renderBodyweight();
   renderBody();
@@ -321,7 +322,7 @@ function renderProgress() {
 }
 
 /* Jump chips: one per section on screen, so a long Progress page is one tap from anywhere */
-const PROGRESS_SECTIONS = [['coach-card', 'Coach'], ['lifts-card', 'Lifts'], ['ex-card', 'Exercise'], ['bw-card', 'Weight'], ['recovery-card', 'Muscles'], ['food-progress-card', 'Food'], ['cardio-progress-card', 'Cardio'], ['body-card', 'Body']];
+const PROGRESS_SECTIONS = [['coach-card', 'Coach'], ['lifts-card', 'Lifts'], ['ex-card', 'Exercise'], ['bw-card', 'Weight'], ['recovery-card', 'Muscles'], ['food-progress-card', 'Food'], ['activity-card', 'Steps'], ['cardio-progress-card', 'Cardio'], ['body-card', 'Body']];
 
 function renderJumpChips() {
   const box = document.getElementById('progress-jump');

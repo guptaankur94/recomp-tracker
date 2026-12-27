@@ -83,6 +83,7 @@ function renderSettings() {
     <div class="group-label">Logging</div>
     <div class="group">
       ${settingsRow({ iconName: icon('clock', 2.2), color: '#0a84ff', title: 'Reminders', sub: remindersSub(), onclick: 'openReminders()' })}
+      ${settingsRow({ iconName: icon('swap', 2.2), color: '#0a84ff', title: 'Apple Health and Watch', sub: healthUsed() ? 'Bring in sleep, steps, calories and weight' : 'Set up once: sleep, steps, calories, weight', onclick: 'openWatchSetup()' })}
       ${settingsRow({ iconName: icon('undo', 2.2), color: '#0a84ff', title: 'Recent changes', sub: 'Undo or redo what you logged or changed', onclick: 'openUndoSheet()' })}
     </div>
 
@@ -110,7 +111,7 @@ function renderSettings() {
     <div class="group">
       ${settingsRow({ iconName: ROW_ICONS.backup, color: '#199e70', title: 'Back up now', sub: backupSub, warn: overdue, onclick: 'exportData()' })}
       ${settingsRow({ iconName: ROW_ICONS.more, color: '#636366', title: 'More backup options', sub: 'Copy as text, import or restore', onclick: "openSheet('backup-sheet')" })}
-      ${switchRow({ iconName: ROW_ICONS.backup, color: '#199e70', title: 'Weekly backup reminder', sub: 'On the home card when a week has passed', on: pref('backupWeekly'), onclick: "togglePref('backupWeekly')" })}
+      ${switchRow({ iconName: ROW_ICONS.backup, color: '#199e70', title: 'Weekly backup reminder', sub: 'On the Workout tab when a week has passed', on: pref('backupWeekly'), onclick: "togglePref('backupWeekly')" })}
     </div>
 
     <div class="group-label">Danger zone</div>

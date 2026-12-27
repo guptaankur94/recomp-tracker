@@ -184,7 +184,7 @@ function remindersIcs(from = new Date()) {
     { id: 'tape', title: 'Measure waist, arm and chest', start: next([0]), time: am, rule: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=SU' },
     { id: 'photo', title: 'Take a progress photo', start: next([0]), time: plus(am, 5), rule: 'FREQ=WEEKLY;INTERVAL=4;BYDAY=SU' },
     // The watch brings two weeks at a time: once a week is enough
-    watchUsed() ? { id: 'sleep', title: 'Bring in sleep from the Watch', start: next([0]), time: am, rule: 'FREQ=WEEKLY;BYDAY=SU' } : { id: 'sleep', title: 'Log last night\'s sleep', start: next([0, 1, 2, 3, 4, 5, 6]), time: am, rule: 'FREQ=DAILY' }
+    healthUsed() ? { id: 'sleep', title: 'Bring in sleep and steps from Health', start: next([0]), time: am, rule: 'FREQ=WEEKLY;BYDAY=SU' } : { id: 'sleep', title: 'Log last night\'s sleep', start: next([0, 1, 2, 3, 4, 5, 6]), time: am, rule: 'FREQ=DAILY' }
   ].filter(e => !off[e.id]);
   const stamp = `${from.toISOString().slice(0, 19).replace(/[-:]/g, '')}Z`;
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Recomp//Reminders//EN', 'CALSCALE:GREGORIAN',

@@ -125,6 +125,11 @@
       <div id="food-progress"></div>
     </div>
 
+    <div class="card" id="activity-card" hidden>
+      <div class="section-title">Steps</div>
+      <div id="activity-body"></div>
+    </div>
+
     <div class="card" id="cardio-progress-card" hidden>
       <div class="section-title">Cardio</div>
       <div class="section-meta lead">Hard minutes count double, easy ones half. The aim is 150 a week.</div>
@@ -617,7 +622,7 @@
     </div>
   </div>
 
-  <!-- Sleep: one night, and the shortcut that brings it from the watch -->
+  <!-- Sleep: one night, and the shortcut that brings in Apple Health -->
   <div class="sheet-overlay" id="sleep-sheet">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sleep-title">
       <div class="sheet-head">
@@ -633,7 +638,7 @@
     <div class="sheet tall" role="dialog" aria-modal="true" aria-labelledby="watch-title">
       <div class="sheet-head">
         <div class="sheet-grabber"></div>
-        <div class="sheet-title" id="watch-title">Sleep from your Watch</div>
+        <div class="sheet-title" id="watch-title">Apple Health and Watch</div>
       </div>
       <div id="watch-body"></div>
       <div class="sheet-actions"><button class="btn btn-ghost" onclick="closeSheet('watch-sheet')">Close</button></div>
@@ -646,7 +651,7 @@
       <div class="sheet-head">
         <div class="sheet-grabber"></div>
         <div class="sheet-title" id="remind-title">Reminders</div>
-        <div class="sheet-sub">Home lists what's due, one tap to log it.</div>
+        <div class="sheet-sub">The Workout tab lists what's due, one tap to log it.</div>
       </div>
       <div id="remind-body"></div>
       <div class="sheet-actions"><button class="btn btn-ghost" onclick="closeSheet('remind-sheet')">Close</button></div>
@@ -867,7 +872,7 @@
 
   <script>
     // Shown in Settings and compared by the update check; bump with every change
-    const APP_VERSION = '2026.12.27';
+    const APP_VERSION = '2026.12.27b';
   </script>
   <script src="js/data/default-plan.js"></script>
   <script src="js/data/exercises.js"></script>
@@ -892,6 +897,7 @@
   <script src="js/care.js"></script>
   <script src="js/food.js"></script>
   <script src="js/sleep.js"></script>
+  <script src="js/health.js"></script>
   <script src="js/trainer.js"></script>
   <script src="js/drag.js"></script>
   <script src="js/warmup-editor.js"></script>

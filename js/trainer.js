@@ -372,6 +372,9 @@ function checkinFacts(history = getHistory(), now = Date.now()) {
   const a = foodAverage(14);
   const t = foodTargets();
   facts.food = a.n < 4 ? { label: 'Protein', value: a.n ? `Only ${a.n} day${a.n === 1 ? '' : 's'} logged` : 'Not logged', state: 'none', n: a.n, note: 'Four logged days in two weeks are enough to read.' } : { label: 'Protein', value: `${Math.round(a.p)} g a day`, state: a.p >= t.good ? 'good' : a.p >= t.floor ? 'ok' : 'off', n: a.n, avg: a.p, note: `${a.n} days logged, target ${t.protein} g` };
+  // Steps, when they come in: how much you move, never a pass or fail
+  const st = activityAverage('s', 14);
+  if (st.n >= 7) facts.steps = { label: 'Steps', value: `${(Math.round(st.avg / 100) * 100).toLocaleString('en-US')} a day`, state: 'none', avg: st.avg, note: '' };
   // Joint
   const care = getCare();
   if (care) {
@@ -401,7 +404,7 @@ function checkinAdvice(facts, sleep, history = getHistory(), now = Date.now(), l
     const next = programData[upNextDayIdx()];
     return { key: 'show', title: 'Just get the next one in', body: `Decide now when: "After work on …, I go straight to the gym." ${escapeHtml(next.title)} is next, and 30 minutes counts.`, why: `Neither of the last ${f.weeks.of === 2 ? 'two weeks' : 'weeks'} reached ${weekRule().min} workouts. The plan is fine; it only works when it happens.` };
   }
-  if (f.food.state === 'none') return { key: 'log', title: 'Log food on 3 days a week', body: 'Only protein matters. The tiles on Home take a few seconds.', why: `${f.food.value}. Without it, nobody can tell whether food or training needs the change.` };
+  if (f.food.state === 'none') return { key: 'log', title: 'Log food on 3 days a week', body: 'Only protein matters. The tiles on the Workout tab take a few seconds.', why: `${f.food.value}. Without it, nobody can tell whether food or training needs the change.` };
   if (f.food.avg < t.good) {
     const gap = Math.round(t.good - f.food.avg);
     const idea = gapIdea(gap);
@@ -412,7 +415,7 @@ function checkinAdvice(facts, sleep, history = getHistory(), now = Date.now(), l
   if (targets && f.weight.state !== 'none' && !kcalChangedLately(now)) {
     const goalType = (getProfile() || {}).goalType || 'recomp';
     const setKcal = (kcal, title, why) => ({
-      key: 'kcal', title, why, body: `${kcal > targets.calories ? 'Add it from rice, roti or fruit around training.' : 'Take it from oil, rice or snacks, never from protein.'} New target: ${kcal.toLocaleString('en-US')} kcal.`,
+      key: 'kcal', title, why, body: `${kcal > targets.calories ? 'Add it from rice, roti or fruit around training.' : 'Take it from oil, rice or snacks, never from protein.'} New target: ${kcal.toLocaleString('en-US')} kcal.${kcal < targets.calories && f.steps ? ` Rather eat the same? About 3,000 more steps a day does much the same (you do ${f.steps.value.replace(' a day', '')} now).` : ''}`,
       action: { label: `Use ${kcal.toLocaleString('en-US')} kcal`, run: () => setKcalTarget(kcal) }
     });
     const round = n => Math.round(n / 50) * 50;

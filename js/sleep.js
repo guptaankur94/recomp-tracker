@@ -1,14 +1,11 @@
 /* Sleep: the third piece beside training and protein, as hours a night. A night belongs to the day you wake up.
-   One tap on Home, or straight from an Apple Watch: a web app can't read Apple Health, but a shortcut on the phone can.
-   It copies the sleep samples (value, start, end) and the app does the sums here. The clipboard, because a link opened
-   by a shortcut lands in Safari, whose storage is separate from the home-screen app's.
+   One tap on the Workout tab, or from an Apple Watch through the shortcut in js/health.js. parseSleep does the sums.
    Kept as recomp_sleep { nights: { date: { m: minutes, hand?: 1, w?: the watch's minutes } } }. No scores, no streaks:
    chasing a perfect number makes some people sleep worse. A blank night is "not logged", never 0. */
 const SLEEP_KEY = 'recomp_sleep';
 const SLEEP_GOOD = 420;
 const SLEEP_MIN = 60;
 const SLEEP_MAX = 16 * 60;
-const SHORTCUT_NAME = 'Recomp Sleep';
 
 function getSleep() {
   const s = readJSON(SLEEP_KEY, {});
@@ -94,12 +91,10 @@ function sleepPicksHtml(date) {
     <button aria-pressed="${!!now && now >= from && now < to}" onclick="setSleep('${date}', ${m})" aria-label="${label === '≤4' ? '4 or less' : label === '8+' ? '8 or more' : label} hours">${moonSvg(m, 22)}<b>${label}</b></button>`).join('')}</div>`;
 }
 
-function watchButtonsHtml(sleep = getSleep()) {
-  if (!watchUsed(sleep)) return `<button class="btn tonal sleep-setup" onclick="openWatchSetup()">Fill it in from my Apple Watch</button>`;
-  return `<div class="sleep-watch"><a class="btn tonal" href="${shortcutUrl()}">1. Get from Watch</a><button class="btn tonal" onclick="pasteSleep()">2. Paste</button></div>`;
+function watchButtonsHtml() {
+  if (!healthUsed()) return `<button class="btn tonal sleep-setup" onclick="openWatchSetup()">Fill it in from my Apple Watch</button>`;
+  return `<div class="sleep-watch"><a class="btn tonal" href="${shortcutUrl()}">1. Get from Watch</a><button class="btn tonal" onclick="pasteHealth()">2. Paste</button></div>`;
 }
-
-const shortcutUrl = () => `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT_NAME)}`;
 
 /* Home: one tap in the morning, then one line for the rest of the day */
 function sleepCardHtml() {
@@ -158,45 +153,12 @@ function renderSleepSheet() {
       </div>
     </div>
     ${n && n.hand && n.w && n.w !== n.m ? `<button class="btn btn-secondary btn-block sleep-use" onclick="useWatchSleep('${sleepDate}')">Use the Watch's ${fmtSleep(n.w)}</button>` : ''}
-    ${watchButtonsHtml(sleep)}
+    ${watchButtonsHtml()}
     <div class="sheet-actions">
       <button class="btn btn-primary" onclick="closeSheet('sleep-sheet')">Done</button>
-      ${watchUsed(sleep) ? '<button class="btn btn-ghost" onclick="openWatchSetup()">Watch set-up</button>' : ''}
+      ${healthUsed() ? '<button class="btn btn-ghost" onclick="openWatchSetup()">Watch set-up</button>' : ''}
       ${min ? `<button class="btn btn-ghost" onclick="clearSleep('${sleepDate}')">Clear this night</button>` : ''}
     </div>`;
-}
-
-/* From the watch: set-up once */
-function openWatchSetup() {
-  const step = (n, title, text) => `<li class="ws-step"><span class="ws-n">${n}</span><div><b>${title}</b><span>${text}</span></div></li>`;
-  document.getElementById('watch-body').innerHTML = `
-    <div class="section-meta lead">Health doesn't let web apps in, but a shortcut on your iPhone can hand over the hours. You make it once, in about five minutes.</div>
-    <a class="btn btn-primary btn-block" href="shortcuts://create-shortcut">Open a new shortcut</a>
-    <ol class="ws-steps">
-      ${step(1, 'Name it', `Tap the name at the top, then Rename: <b>${SHORTCUT_NAME}</b>. Exactly that, so the app can start it.`)}
-      ${step(2, 'Add "Find Health Samples"', 'Type: <b>Sleep</b>. Then Add Filter: <b>Start Date</b> is in the last <b>14 days</b>. If you see Group By, leave it on None.')}
-      ${step(3, 'Add "Repeat with Each"', 'It takes the Health Samples by itself.')}
-      ${step(4, 'Add "Text", inside the repeat', 'If it lands below End Repeat, drag it up. Put <b>Repeat Item</b> in it three times, each on its own line. Tap the first and choose <b>Value</b>, the second <b>Start Date</b>, the third <b>End Date</b>.')}
-      ${step(5, 'Add "Combine Text", after End Repeat', 'It joins the Repeat Results with New Lines.')}
-      ${step(6, 'Add "Copy to Clipboard"', 'It copies the Combined Text. Tap ▶ to try it, and allow it to read Sleep.')}
-      ${step(7, 'Come back and paste', 'Tap Paste below, then the small Paste bubble your iPhone shows.')}
-    </ol>
-    <button class="btn btn-primary btn-block" onclick="pasteSleep()">Paste</button>
-    <label class="gear-field">Nothing happens? Hold here and paste<textarea id="watch-paste" rows="2" oninput="importSleep(this.value)" autocomplete="off"></textarea></label>
-    <div class="section-meta">After that it's two taps in the morning: Get from Watch, then Paste. It brings two weeks each time, so a missed morning fills itself in. Only the phone sees it: nothing is uploaded.</div>`;
-  haptic('light');
-  openSheet('watch-sheet');
-}
-
-async function pasteSleep() {
-  let text = '';
-  try {
-    text = await navigator.clipboard.readText();
-  } catch (e) {
-    showToast('Couldn\'t paste. Tap Paste again, then the bubble', { type: 'error' });
-    return;
-  }
-  importSleep(text);
 }
 
 /* Dates as Shortcuts writes them: ISO, "27 Dec 2026 at 11:42 PM", "Dec 27, 2026 at 23:42", "27/12/2026, 23:42" */
@@ -264,45 +226,6 @@ function parseSleep(raw, now = Date.now()) {
     if (nights[d] < SLEEP_MIN || nights[d] > SLEEP_MAX) delete nights[d];
   });
   return { nights, dates: found.length, stretches: spans.length };
-}
-
-function importSleep(raw) {
-  const { nights, dates, stretches } = parseSleep(raw);
-  const list = Object.keys(nights).sort();
-  if (!list.length) {
-    haptic('error');
-    showToast(!dates ? 'No sleep in what was copied. Run the shortcut first' : !stretches ? 'Dates found, but no sleep from the Watch. Check step 4: Value comes first' : 'Only short stretches of sleep in there, no whole night', { type: 'error', duration: 5000 });
-    return false;
-  }
-  const today = localDateStr(new Date());
-  const sleep = getSleep();
-  let changed = 0;
-  let kept = 0;
-  list.forEach((d, i) => {
-    const old = sleep.nights[d];
-    const m = nights[d];
-    // The oldest night can be cut off where the two weeks begin: never on its word alone
-    if (i === 0 && (daysSince(d) >= 13 || (old && old.w > m))) return;
-    if (old && old.hand) {
-      if (old.w !== m) { old.w = m; changed++; }
-      if (old.m !== m) kept++;
-      return;
-    }
-    if (old && old.m === m && old.w === m) return;
-    sleep.nights[d] = { m, w: m };
-    changed++;
-  });
-  const last = nights[today];
-  undoStep(() => {
-    if (changed) saveSleep(sleep);
-    const line = last ? `Last night: ${fmtSleep(last)}` : 'Last night isn\'t in Health yet';
-    const more = changed ? `${changed} night${changed === 1 ? '' : 's'} from your Watch. ${line}` : `Nothing new. ${line}`;
-    showToast(kept ? `${more}. Kept ${kept} you typed` : more, changed ? { actionLabel: 'Undo', onAction: undoLast } : { type: 'info' });
-  });
-  haptic('success');
-  closeSheet('watch-sheet');
-  renderSleepSpots();
-  return true;
 }
 
 // From a backup: nights missing here
