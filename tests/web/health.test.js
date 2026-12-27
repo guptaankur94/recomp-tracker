@@ -49,13 +49,27 @@ const { serve, counter, openApp, launch, sideScroll, seedHistory } = require('./
   ok(s.n === 13 && s.d['2026-12-15'].s === 7200 && !s.d['2026-12-03'], '3 nights and days in; the oldest, maybe half a day, left out');
   ok(s.bw.length === 3 && s.bw.find(e => e.dateStr === '2026-12-12').kg === 79.6 && s.bw.find(e => e.dateStr === '2026-12-14').kg === 80.2, '3 weights fill empty days, yours stay, 24.5 kg is left out');
   ok(/13 nights, 13 days of steps, 1 weight.*Last night: 7 h 15 min.*Left out 1 odd weight/.test(await text('#toast')), `3 and it says so (${await text('#toast')})`);
+  // Did it work? The answer stays on screen: every kind, its latest day, two weeks of dots
+  ok(await page.isVisible('#watch-sheet .sheet') && /Updated just now/.test(await text('.hs-head')) && /Everything you use is coming in/.test(await text('.hs-head')), '3 after a paste: updated just now');
+  ok(/Last night: 7 h 15 min/.test(await text('#hs-z')) && /Yesterday: 7,200 steps/.test(await text('#hs-s')) && /Yesterday: about 412 kcal/.test(await text('#hs-k')) && /80\.2 kg/.test(await text('#hs-w')), '3 each kind with its latest whole day');
+  ok(await page.locator('#hs-s .hs-dots i.on').count() === 13 && await page.locator('#hs-w .hs-dots i.on').count() === 3 && await sideScroll(page) === 0, '3 the days that are in, as dots');
   await page.click('#toast-action'); await pause();
+  ok(!(await page.$('.hs-head')) && await page.evaluate(() => !getHealthSync()), '3 undone: the status goes too');
   s = await state();
   ok(!s.n && !Object.keys(s.d).length && s.bw.length === 2, '3 one Undo takes all of it back');
   await page.evaluate(t => importHealth(t), all); await pause(300);
   await page.evaluate(t => importHealth(t), all.replace('Steps; 7,300 count', 'Steps; 7,900 count')); await pause(300);
   s = await state();
   ok(s.d['2026-12-16'].s === 7900 && /1 day of steps/.test(await text('#toast')), '3 again later: today\'s steps grow, nothing doubles');
+  // Something missing is said, with the way to fix it; nothing new still counts as updated
+  await page.clock.setSystemTime(new Date('2026-12-16T11:30:00'));
+  await page.evaluate(t => importHealth(t), all.split('\n').filter(l => !/^Steps|^Weight/.test(l)).join('\n')); await pause(300);
+  ok(/Nothing new/.test(await text('#toast')) && /Updated just now/.test(await text('.hs-head')) && /Steps didn't come in/.test(await text('.hs-head')) && /Nothing came in/.test(await text('#hs-s')) && /log it here/.test(await text('#hs-w')) && /Privacy & Security/.test(await text('#watch-body')), '3 steps blocked: said in words, with where to allow them; no weight is fine');
+  await page.evaluate(t => importHealth(t), all); await pause(300);
+  await page.evaluate(() => { closeSheet('watch-sheet'); switchView('settings'); }); await pause(500);
+  ok(/Apple Health and Watch\s*Updated just now/.test(await text('#view-settings')), '3 Settings says when');
+  const dueAt = d => page.evaluate(d => { const h = getHealthSync(); localStorage.setItem('recomp_health_sync', JSON.stringify({ ...h, at: Date.now() - d * 864e5 })); const l = dueLogs().some(x => /from Health/.test(x.title)); localStorage.setItem('recomp_health_sync', JSON.stringify(h)); return l; }, d);
+  ok(!(await dueAt(6)) && await dueAt(10), '3 after ten days the Workout tab reminds you, before a gap opens');
 
   // 4. Where it shows
   await page.evaluate(() => switchView('progress')); await pause(600);

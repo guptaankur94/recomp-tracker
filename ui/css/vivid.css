@@ -361,3 +361,22 @@ ul.ws-list { list-style: disc; }
 #shortcut-text { width: 100%; margin-top: 6px; padding: 12px 14px; background: var(--surface-3); font-size: var(--t-caption); }
 .day-moved { box-shadow: none; background: var(--surface-2); }
 .ws-hand .section-meta { font-size: var(--t-caption); }
+
+/* Apple Health: what has come in */
+.hs-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; padding: 12px 14px; border-radius: var(--r-md); background: color-mix(in srgb, var(--done) 13%, var(--surface)); }
+.hs-head.part { background: color-mix(in srgb, var(--progress) 13%, var(--surface)); }
+.hs-head > div { display: grid; }
+.hs-head span { font-size: var(--t-caption); color: var(--text-2); }
+.hs-head .hs-mark { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--done); color: var(--color-base-200); font-size: var(--t-body); font-weight: 700; }
+.hs-head.part .hs-mark { background: var(--progress); }
+.hs-mark svg { width: 20px; height: 20px; }
+.hs-rows { margin-bottom: 10px; padding: 0 14px; border-radius: var(--r-md); background: var(--surface-2); }
+.hs-row { padding: 10px 0; }
+.hs-row + .hs-row { border-top: 1px solid var(--separator); }
+.hs-line { display: flex; align-items: baseline; justify-content: space-between; }
+.hs-n, .hs-text { font-size: var(--t-caption); color: var(--text-2); }
+.hs-row.gap .hs-text { color: var(--progress); }
+.hs-dots { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; margin-top: 7px; }
+.hs-dots i { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text) 13%, transparent); }
+.hs-dots i.on { background: var(--done); }
+.hs-again { margin: 10px 0 12px; }

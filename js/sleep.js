@@ -156,7 +156,7 @@ function renderSleepSheet() {
     ${watchButtonsHtml()}
     <div class="sheet-actions">
       <button class="btn btn-primary" onclick="closeSheet('sleep-sheet')">Done</button>
-      ${healthUsed() ? '<button class="btn btn-ghost" onclick="openWatchSetup()">Watch set-up</button>' : ''}
+      ${healthUsed() ? '<button class="btn btn-ghost" onclick="openWatchSetup()">Apple Health and Watch</button>' : ''}
       ${min ? `<button class="btn btn-ghost" onclick="clearSleep('${sleepDate}')">Clear this night</button>` : ''}
     </div>`;
 }

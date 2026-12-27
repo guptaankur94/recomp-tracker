@@ -44,6 +44,10 @@ function dueLogs() {
     // Today (and a first time) has the protein card just below; here it's yesterday's gap, or having stopped
     if (last && missed >= 1) out.push({ id: 'food', title: missed === 1 ? 'Yesterday\'s food' : `Food: ${missed} days missing`, sub: missed === 1 ? 'Still blank. Roughly is fine' : `Last logged ${agoWords(missed + 1)}. Start with yesterday`, label: 'Add', run: `openFoodSheet('${yesterday}')` });
   }
+  // The shortcut looks back two weeks: after ten days, before a gap opens
+  const sync = getHealthSync();
+  const synced = sync ? daysSince(localDateStr(new Date(sync.at))) : 0;
+  if (!off.sleep && synced >= 10) out.push({ id: 'sleep', title: 'Sleep and steps from Health', sub: `Last updated ${agoWords(synced)}`, label: 'Update', run: 'openWatchSetup()' });
   const tape = getMeasurements().pop();
   const taped = tape ? daysSince(tape.dateStr) : null;
   if (!off.tape && (taped === null || taped >= 14)) out.push({ id: 'tape', title: 'Waist, arm and chest', sub: taped === null ? 'Not measured yet' : `Last measured ${agoWords(taped)}`, label: 'Measure', run: 'openMeasureSheet()' });

@@ -58,12 +58,14 @@ const { serve, counter, openApp, launch, sideScroll, seedHistory } = require('./
   await page.click('#toast-action'); await pause();
   ok(Object.keys(await nights()).length === 1, '3 one Undo takes the whole paste back');
   await page.evaluate(t => { importHealth(t); }, copied); await pause();
+  await page.evaluate(() => closeSheet('watch-sheet')); await pause(400);
   await page.locator('.sleep-use').click(); await pause();
   n = await nights();
   ok(n['2026-12-16'].m === 360 && !n['2026-12-16'].hand, '3 or use the watch\'s');
   ok(await page.getAttribute('.sleep-watch a', 'href') === 'shortcuts://run-shortcut?name=Recomp%20Health', '3 from then on: Get from Watch, Paste');
   await page.evaluate(t => importHealth(t), copied); await pause(300);
   ok(/Nothing new/.test(await text('#toast')), '3 the same again changes nothing');
+  await page.evaluate(() => closeSheet('watch-sheet')); await pause(400);
   await page.evaluate(() => closeSheet('sleep-sheet')); await pause(400);
 
   // (the two buttons side by side, level)

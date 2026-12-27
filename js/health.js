@@ -5,6 +5,7 @@
    Steps and calories are kept as recomp_activity { days: { date: { s: steps, k: active kcal } } }. Calories are a rough
    guess of the watch's (typically 15–25% off), so they are shown and never change what you should eat. */
 const ACTIVITY_KEY = 'recomp_activity';
+const HEALTH_SYNC_KEY = 'recomp_health_sync'; // the last paste: { at, got: { z, s, k, w } } = days it held of each kind
 const SHORTCUT_NAME = 'Recomp Health';
 
 const SHORTCUT_TEXT = `Create a shortcut named "${SHORTCUT_NAME}". It reads my Apple Health data, turns it into plain text and copies the text to the clipboard.
@@ -25,7 +26,9 @@ function saveActivity(a) {
   localStorage.setItem(ACTIVITY_KEY, JSON.stringify(a));
 }
 
-const healthUsed = () => watchUsed() || Object.keys(getActivity().days).length > 0;
+const getHealthSync = () => { const h = readJSON(HEALTH_SYNC_KEY, null); return h && h.at > 0 && h.got ? h : null; };
+
+const healthUsed = () => !!getHealthSync() || watchUsed() || Object.keys(getActivity().days).length > 0;
 
 // Whole days before today, over a number of days, skipping some first: { n, avg } of 's' or 'k'
 function activityAverage(what, days = 7, skip = 0, a = getActivity()) {
@@ -150,7 +153,12 @@ function importHealth(raw) {
   const odd = fresh.length - fits.length;
   const s = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const parts = [nights && s(nights, 'night'), moved.s && `${s(moved.s, 'day')} of steps`, moved.k && !moved.s && `${s(moved.k, 'day')} of calories`, fits.length && s(fits.length, 'weight')].filter(Boolean);
+  const count = x => dayList.filter(d => got.days[d][x]).length;
+  const sync = JSON.stringify({ at: Date.now(), got: { z: list.length, s: count('s'), k: count('k'), w: weighed.length } });
+  // Nothing new still says "updated now", but isn't a change to undo
+  if (!parts.length) localStorage.setItem(HEALTH_SYNC_KEY, sync);
   undoStep(() => {
+    if (parts.length) localStorage.setItem(HEALTH_SYNC_KEY, sync);
     if (nights) saveSleep(sleep);
     if (moved.s || moved.k) saveActivity(activity);
     if (fits.length) saveBodyweight([...bw, ...fits.map(d => ({ dateStr: d, kg: got.weights[d] }))]);
@@ -158,10 +166,11 @@ function importHealth(raw) {
     showToast([parts.length ? `From Health: ${parts.join(', ')}` : 'Nothing new', ...note].join('. '), parts.length ? { actionLabel: 'Undo', onAction: undoLast, duration: 7000 } : { type: 'info' });
   });
   haptic('success');
-  closeSheet('watch-sheet');
   renderSleepSpots();
   if (currentView === 'progress') renderProgress();
   if (currentView === 'settings') renderSettings();
+  // The answer to "did it work?": what came in, right there
+  openHealthSheet();
   return true;
 }
 
@@ -174,6 +183,55 @@ async function pasteHealth() {
     return;
   }
   importHealth(text);
+}
+
+/* What has come in: one line a kind, with the last two weeks as dots */
+function healthStatusHtml() {
+  const sync = getHealthSync();
+  const today = localDateStr(new Date());
+  const days = Array.from({ length: 14 }, (_, i) => shiftDate(today, i - 13));
+  const sleep = getSleep().nights;
+  const act = getActivity().days;
+  const bw = Object.fromEntries(getBodyweight().map(e => [e.dateStr, e.kg]));
+  const n = v => v.toLocaleString('en-US');
+  const kinds = [
+    ['z', 'Sleep', d => sleep[d] && sleep[d].m, v => fmtSleep(v), 'Last night'],
+    ['s', 'Steps', d => act[d] && act[d].s, v => `${n(v)} steps`, 'Today so far'],
+    ['k', 'Active calories', d => act[d] && act[d].k, v => `about ${n(v)} kcal`, 'Today so far'],
+    ['w', 'Weight', d => bw[d], v => `${fmtNum(v)} kg`, 'Today']
+  ].map(([k, label, at, words, now]) => {
+    const have = days.filter(d => at(d));
+    // Steps and calories: yesterday is the last whole day, and the one to compare with Health
+    const d = (k === 's' || k === 'k') && have.length > 1 && have[have.length - 1] === today ? have[have.length - 2] : have[have.length - 1];
+    const when = !d ? '' : d === today ? now : d === shiftDate(today, -1) ? 'Yesterday' : new Date(bwDateMs(d)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    const ok = sync ? sync.got[k] > 0 : have.length > 0;
+    const none = k === 'w' ? 'None in Health. That\'s fine: log it here' : 'Nothing came in';
+    return { k, label, ok, days: days.map(x => !!at(x)), n: have.length, text: ok && d ? `${when}: ${words(at(d))}` : ok ? 'Came in' : none };
+  });
+  const missing = kinds.filter(x => !x.ok && x.k !== 'w');
+  const whole = missing.length ? `${missing.map(x => x.label).join(' and ')} didn't come in` : 'Everything you use is coming in';
+  const at = sync ? undoWhen(sync.at) : '';
+  return `
+    <div class="hs-head ${missing.length ? 'part' : ''}" role="status">
+      <span class="hs-mark" aria-hidden="true">${missing.length ? '!' : icon('check', 3)}</span>
+      <div><b>${sync ? `Updated ${at}` : 'Your data is in'}</b><span>${whole}</span></div>
+    </div>
+    <div class="hs-rows">${kinds.map(x => `
+      <div class="hs-row ${x.ok ? 'ok' : x.k === 'w' ? '' : 'gap'}" id="hs-${x.k}">
+        <div class="hs-line"><b>${x.label}</b><span class="hs-n">${x.n} of 14 days</span></div>
+        <div class="hs-text">${x.text}</div>
+        <div class="hs-dots" aria-hidden="true">${x.days.map(on => `<i class="${on ? 'on' : ''}"></i>`).join('')}</div>
+      </div>`).join('')}
+    </div>
+    ${missing.length ? '<div class="section-meta">To let it through: iPhone Settings → Privacy &amp; Security → Health → Shortcuts, switch it on, then get and paste again.</div>' : ''}
+    ${kinds[1].ok ? '<div class="section-meta">To be sure, compare that day\'s steps with your Health app. Close is right. About double: see "If something is off" below.</div>' : ''}
+    <div class="sleep-watch hs-again"><a class="btn tonal" href="${shortcutUrl()}">1. Get from Watch</a><button class="btn tonal" onclick="pasteHealth()">2. Paste</button></div>`;
+}
+
+function openHealthSheet() {
+  renderHealthSheet();
+  openSheet('watch-sheet');
+  document.querySelector('#watch-sheet .sheet').scrollTop = 0;
 }
 
 /* Set-up, once */
@@ -189,10 +247,15 @@ async function copyShortcutText() {
 }
 
 function openWatchSetup() {
+  haptic('light');
+  openHealthSheet();
+}
+
+function renderHealthSheet() {
   const step = (n, title, text, extra = '') => `<li class="ws-step"><span class="ws-n">${n}</span><div><b>${title}</b><span>${text}</span>${extra}</div></li>`;
   const line = (type, how, what) => `<li><b>${type}</b>: ${how}. In the Text: ${what}.</li>`;
   document.getElementById('watch-body').innerHTML = `
-    ${healthUsed() ? `<div class="sleep-watch ws-now"><a class="btn tonal" href="${shortcutUrl()}">1. Get from Watch</a><button class="btn tonal" onclick="pasteHealth()">2. Paste</button></div>` : ''}
+    ${healthUsed() ? `${healthStatusHtml()}<details class="ws-hand" id="ws-again"><summary>Set-up steps</summary>` : ''}
     <div class="section-meta lead">Shortcuts is an Apple app already on your iPhone. A shortcut is a small list of steps it does for you. This one reads your sleep, steps, active calories and weight from Health and copies them, so you can paste them here.</div>
     <ol class="ws-steps">
       ${step(1, 'Copy the description', 'It tells your iPhone what to build.', '<button class="btn btn-primary" onclick="copyShortcutText()">Copy the description</button>')}
@@ -202,6 +265,7 @@ function openWatchSetup() {
       ${step(5, 'Tap ▶ and allow Health', 'Turn on Sleep, Steps, Active Energy and Weight. You see this once.')}
       ${step(6, 'Come back here and paste', 'Tap Paste, then the small Paste bubble your iPhone shows.', '<button class="btn tonal" onclick="pasteHealth()">Paste</button>')}
     </ol>
+    ${healthUsed() ? '</details>' : ''}
     <details class="ws-hand"><summary>Build it by hand instead</summary>
       <div class="section-meta">Do this once for each kind of data:</div>
       <ol class="ws-list">
@@ -228,8 +292,6 @@ function openWatchSetup() {
       <label class="gear-field">The description<textarea id="shortcut-text" rows="6" readonly>${escapeHtml(SHORTCUT_TEXT)}</textarea></label>
     </details>
     <div class="section-meta">Each paste brings two weeks, so once a week is enough. What you typed yourself stays. Everything stays on this phone.</div>`;
-  haptic('light');
-  openSheet('watch-sheet');
 }
 
 /* Progress: how much you move outside the gym */
