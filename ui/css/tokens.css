@@ -5,7 +5,7 @@
 
 /* The app's design tokens. Surfaces, the accent and the states come from the daisyUI theme; the kinds are set here.
    Every colour has one job. Accent: what to tap and what's live. States: done (green), in progress or not enough
-   (yellow). Kinds: push, pull, legs, cardio. Gold: goals and records. Always with an icon, a word or a number too.
+   (yellow). Kinds: push, pull, legs, cardio. Gold: goals and records. Moon blue: sleep. Always with an icon, a word or a number too.
    Four text sizes: title 28, section 20, body 16, caption 13; the clock numerals are the only larger thing. */
 :root {
   --bg: var(--color-base-200);
@@ -59,14 +59,15 @@
   --tab-bar-bottom: env(safe-area-inset-bottom);
 }
 
-:root, [data-theme="vivid-dark"] { --push: #74B0FF; --pull: #C6AEFC; --legs: #F58BCB; --cardio: #F8A968; --gold: #E5C062; }
-[data-theme="vivid-light"] { --push: #1D5CB8; --pull: #6A3DB3; --legs: #A32C78; --cardio: #8F430C; --gold: #705200; }
+:root, [data-theme="vivid-dark"] { --push: #74B0FF; --pull: #C6AEFC; --legs: #F58BCB; --cardio: #F8A968; --sleep: #9DB4FF; --gold: #E5C062; }
+[data-theme="vivid-light"] { --push: #1D5CB8; --pull: #6A3DB3; --legs: #A32C78; --cardio: #8F430C; --sleep: #4350B5; --gold: #705200; }
 
 /* --h is the colour of whatever this is about */
 .fam-push { --h: var(--push); }
 .fam-pull { --h: var(--pull); }
 .fam-legs { --h: var(--legs); }
 .fam-cardio { --h: var(--cardio); }
+.fam-sleep { --h: var(--sleep); }
 .fam-gold { --h: var(--gold); }
 .fam-body { --h: var(--accent); }
 .fam-food { --h: var(--done); }

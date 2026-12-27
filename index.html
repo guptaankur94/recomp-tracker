@@ -617,6 +617,29 @@
     </div>
   </div>
 
+  <!-- Sleep: one night, and the shortcut that brings it from the watch -->
+  <div class="sheet-overlay" id="sleep-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sleep-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="sleep-title">Sleep</div>
+        <div class="sheet-sub" id="sleep-sub"></div>
+      </div>
+      <div id="sleep-body"></div>
+    </div>
+  </div>
+
+  <div class="sheet-overlay" id="watch-sheet">
+    <div class="sheet tall" role="dialog" aria-modal="true" aria-labelledby="watch-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="watch-title">Sleep from your Watch</div>
+      </div>
+      <div id="watch-body"></div>
+      <div class="sheet-actions"><button class="btn btn-ghost" onclick="closeSheet('watch-sheet')">Close</button></div>
+    </div>
+  </div>
+
   <!-- What to log and when -->
   <div class="sheet-overlay" id="remind-sheet">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="remind-title">
@@ -844,7 +867,7 @@
 
   <script>
     // Shown in Settings and compared by the update check; bump with every change
-    const APP_VERSION = '2026.12.24';
+    const APP_VERSION = '2026.12.27';
   </script>
   <script src="js/data/default-plan.js"></script>
   <script src="js/data/exercises.js"></script>
@@ -868,6 +891,7 @@
   <script src="js/sides.js"></script>
   <script src="js/care.js"></script>
   <script src="js/food.js"></script>
+  <script src="js/sleep.js"></script>
   <script src="js/trainer.js"></script>
   <script src="js/drag.js"></script>
   <script src="js/warmup-editor.js"></script>

@@ -16,6 +16,7 @@ function buildBackupJson() {
     gear: getGear(),
     care: getCare(),
     food: getFood(),
+    sleep: getSleep(),
     checkins: getCheckins(),
     ladder: getLadder()
   }, null, 2);
@@ -224,6 +225,7 @@ function restoreBackupText(text) {
   }
 
   if (data && restoreFood(data.food)) extras.push('food');
+  if (data && restoreSleep(data.sleep)) extras.push('sleep');
 
   // Check-ins, and where each stuck lift is on the ladder
   if (data && Array.isArray(data.checkins) && data.checkins.length && !getCheckins().length) {

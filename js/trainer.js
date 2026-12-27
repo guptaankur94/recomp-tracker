@@ -383,10 +383,12 @@ function checkinFacts(history = getHistory(), now = Date.now()) {
   return facts;
 }
 
-/* One change, by priority. sleep: 0 good, 1 so-so, 2 bad. look: what you saw in the photos (leaner, same, softer) */
+/* One change, by priority. sleep: 0 good, 1 so-so, 2 bad (from the logged nights when
+   there are at least 7 in two weeks, and yours to change). look: what you saw in the photos (leaner, same, softer) */
 function checkinAdvice(facts, sleep, history = getHistory(), now = Date.now(), look = null) {
   const f = facts;
   const t = foodTargets();
+  const slept = sleepLately(14, now);
   if (f.joint && f.joint.bad >= 2) {
     return { key: 'joint', title: `Give your ${careName()} two calm weeks`, body: 'Hold the weights that load it, shorten the movement, and skip the extra set. If it isn\'t clearly better by the next check-in, see a physio.', why: `It was sore or hurt ${f.joint.bad} times in two weeks.` };
   }
@@ -394,7 +396,7 @@ function checkinAdvice(facts, sleep, history = getHistory(), now = Date.now(), l
   if (tired && !lightWeek() && !hadLightWeek(now)) {
     return { key: 'light', title: 'Take one lighter week', body: 'Half the sets and a little less weight for 7 days. Then push again.', why: `${f.lifts.down} lifts are lower than before${sleep === 2 ? ', and you\'ve slept badly' : ''}. That's tiredness, not lost muscle.`, action: { label: 'Start a lighter week', blocked: programData.some((_, d) => dayHasDraft(d)) ? 'Finish today\'s workout first' : '', run: () => withUndo([LIGHT_KEY], startLightWeek) } };
   }
-  if (sleep === 2) return { key: 'sleep', title: 'Sleep is the change this time', body: 'Pick a time to put the phone away and keep it for two weeks. Nothing in the plan does as much for fat loss and strength.', why: 'You said you\'ve slept badly.' };
+  if (sleep === 2) return { key: 'sleep', title: 'Sleep is the change this time', body: 'Pick a time to put the phone away and keep it for two weeks. Nothing in the plan does as much for fat loss and strength.', why: slept.n >= 7 && slept.state === 2 ? `You averaged ${fmtSleep(slept.avg)} over ${slept.n} nights. Enough starts at 7 hours.` : 'You said you\'ve slept badly.' };
   if (f.weeks.state === 'off' && f.weeks.of) {
     const next = programData[upNextDayIdx()];
     return { key: 'show', title: 'Just get the next one in', body: `Decide now when: "After work on …, I go straight to the gym." ${escapeHtml(next.title)} is next, and 30 minutes counts.`, why: `Neither of the last ${f.weeks.of === 2 ? 'two weeks' : 'weeks'} reached ${weekRule().min} workouts. The plan is fine; it only works when it happens.` };
@@ -457,8 +459,10 @@ function checkinCardHtml() {
 
 function openCheckin() {
   checkin = { facts: checkinFacts(), sleep: null, advice: null, look: null, photos: null };
+  const slept = sleepLately();
+  if (slept.n >= 7) checkin.sleep = slept.state;
   haptic('light');
-  renderCheckin();
+  weighCheckin();
   openSheet('checkin-sheet');
   checkinPhotos();
 }
@@ -519,6 +523,7 @@ function checkinPhotosHtml() {
 function renderCheckin() {
   const { facts, sleep, advice } = checkin;
   const verdict = checkinVerdict(facts);
+  const slept = sleepLately();
   const status = programStatus(getProgram());
   document.getElementById('checkin-title').textContent = advice ? verdict.label : 'Your check-in';
   document.getElementById('checkin-title').className = `sheet-title ck-${advice ? verdict.key : ''}`;
@@ -532,7 +537,7 @@ function renderCheckin() {
       </div>`).join('')}
     </div>
     ${checkinPhotosHtml()}
-    <div class="fin-label" id="sleep-label">How have you slept?</div>
+    <div class="fin-label" id="sleep-label">How have you slept?${slept.n >= 7 ? ` <span class="muted">${fmtSleep(slept.avg)} a night, ${slept.n} nights</span>` : ''}</div>
     <div class="care-btns" role="group" aria-labelledby="sleep-label">${['Well', 'So-so', 'Badly'].map((l, v) => `<button aria-pressed="${sleep === v}" onclick="pickSleep(${v})">${l}</button>`).join('')}</div>
     ${advice ? `
       <div class="ck-advice">

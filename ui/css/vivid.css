@@ -103,14 +103,14 @@ body { padding-left: 14px; padding-right: 14px; }
 .calendar-card { padding: 6px 10px 12px; }
 .cal-header { margin: 0; }
 .cal-month { font-size: var(--t-title); }
-.month-score { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0 10px; }
-.score { padding: 10px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--h) 10%, var(--surface)); }
+.month-score { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 2px 0 10px; }
+.score { padding: 9px 9px; border-radius: var(--r-md); background: color-mix(in srgb, var(--h) 10%, var(--surface)); }
 .score-head { font-size: var(--t-caption); color: var(--h); font-weight: 600; }
 .score-num { display: flex; align-items: baseline; gap: 6px; font-size: var(--t-caption); color: var(--text-2); white-space: nowrap; }
 .score-num b { font-size: var(--t-large); line-height: 1.25; color: var(--text); }
 .score-bar { display: block; height: 6px; margin: 4px 0 6px; border-radius: 3px; background: color-mix(in srgb, var(--text) 13%, transparent); overflow: hidden; }
 .score-bar i { display: block; height: 100%; border-radius: 3px; background: var(--h); }
-.score-foot { display: flex; justify-content: space-between; gap: 8px; font-size: var(--t-caption); color: var(--text-2); white-space: nowrap; }
+.score-foot { display: grid; gap: 1px; font-size: var(--t-caption); color: var(--text-2); white-space: nowrap; }
 .score-foot .gap { color: var(--progress); }
 .score-foot .ok { color: var(--done); }
 .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 34px; gap: 2px 0; }
@@ -321,3 +321,29 @@ body { padding-left: 14px; padding-right: 14px; }
 .food-item button.food-item-text { min-height: 48px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; }
 .food-item-text svg { display: inline-block; width: 13px; height: 13px; margin-left: 2px; vertical-align: -1px; }
 #food-list .food-new { margin: 12px 0 4px; }
+
+/* Sleep: the moon, one tap in the morning, and the night's details */
+.moon { display: inline-block; flex: none; }
+.moon-dark { fill: color-mix(in srgb, var(--text) 16%, transparent); }
+.moon-lit { fill: var(--sleep); }
+.moon.short .moon-lit { fill: var(--progress); }
+.day-no { display: inline-flex; align-items: center; gap: 3px; }
+.sleep-card { padding: 10px 14px 14px; }
+.sleep-line { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 14px; border: 0; color: var(--text); text-align: left; }
+.sleep-picks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.sleep-picks button { display: grid; justify-items: center; gap: 4px; min-height: 64px; padding: 9px 0; border: 0; border-radius: var(--r-md); background: var(--surface-3); color: var(--text); }
+.sleep-picks b { font-family: var(--font-numbers); font-size: var(--t-body); }
+.sleep-picks button[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.sleep-setup { width: 100%; margin-top: 8px; }
+.sleep-watch { display: grid; grid-template-columns: 1.5fr 1fr; gap: 8px; margin-top: 8px; }
+.sleep-watch .btn { margin: 0; }
+.sleep-fine { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 4px; color: var(--text-2); }
+.sleep-val { min-width: 104px; font-family: var(--font-numbers); font-weight: 600; color: var(--text); text-align: center; }
+.sleep-use { margin-top: 8px; }
+.ws-steps { display: grid; gap: 14px; margin: 16px 0; padding: 0; list-style: none; }
+.ws-step { display: flex; gap: 12px; }
+.ws-step > div { display: grid; gap: 2px; }
+.ws-step > div > span { font-size: var(--t-caption); color: var(--text-2); }
+.ws-step > div > span b { color: var(--text); }
+.ws-n { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--surface-3); font-family: var(--font-numbers); font-weight: 600; }
+#watch-paste { width: 100%; margin-top: 6px; padding: 12px 14px; background: var(--surface-3); }

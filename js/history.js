@@ -131,7 +131,7 @@ function renderCalendarAndHistory() {
       const dStr = `${monthPrefix}${String(d).padStart(2, '0')}`;
       const f = dayFacts(dStr, data);
       calHtml += f.future ? `<div class="cal-date future"><span>${d}</span></div>` : `
-      <button class="cal-date ${f.size !== 'none' ? 'active-logged' : ''} ${f.isToday ? 'today' : ''}" onclick="openDay('${dStr}')" aria-label="${d}: ${dayWords(f, data.t)}"><span>${d}</span>${dayGlyph(f, 36)}</button>`;
+      <button class="cal-date ${f.size !== 'none' ? 'active-logged' : ''} ${f.isToday ? 'today' : ''}" onclick="openDay('${dStr}')" aria-label="${d}: ${dayWords(f, data.t)}"><span class="day-no">${d}${f.slept ? moonSvg(f.slept, 13) : ''}</span>${dayGlyph(f, 36)}</button>`;
     }
     if (cell % 7 === 6) {
       const monday = new Date(year, month, 1 - lead + cell - 6);

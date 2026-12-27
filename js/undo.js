@@ -14,7 +14,7 @@ const UNDO_ASK_MS = 10 * 60e3;
 
 // Your data. Everything else (looks, settings, tips, the rest timer) is left alone
 const UNDO_DATA = {
-  recomp_history: 'Saved workouts', recomp_food: 'Food', recomp_bodyweight: 'Weight', recomp_measurements: 'Measurements', recomp_plan: 'Plan',
+  recomp_history: 'Saved workouts', recomp_food: 'Food', recomp_sleep: 'Sleep', recomp_bodyweight: 'Weight', recomp_measurements: 'Measurements', recomp_plan: 'Plan',
   recomp_profile: 'Profile', recomp_warmups: 'Warm-up', recomp_notes: 'Note', recomp_gear: 'Machine settings', recomp_care: 'Joint check',
   recomp_checkins: 'Check-in', recomp_ladder: 'Plan', recomp_light_week: 'Lighter week', recomp_cardio_draft: 'Cardio', recomp_clock: 'Workout'
 };
@@ -104,6 +104,14 @@ function closeUndoStep() {
   u.done.push({ t: open.t, label, c: Object.fromEntries(changes.map(x => [x.k, undoDiff(x.before, x.after)])) });
   u.undone = [];
   saveUndo(u);
+}
+
+// A change that comes later than its tap (a paste the phone asks about first): recorded as its own step
+function undoStep(change) {
+  closeUndoStep();
+  undoOpen = { t: Date.now(), keys: new Map(), toast: '', back: false };
+  change();
+  closeUndoStep();
 }
 
 // The message shown with a change is its best name

@@ -7,6 +7,7 @@ const LAST_PHOTO_KEY = 'recomp_last_photo';
 
 const REMINDERS = [
   { id: 'food', title: 'Protein', every: 'Every day', why: 'Decides whether food or training needs the change' },
+  { id: 'sleep', title: 'Sleep', every: 'Every morning', why: 'Short nights cost muscle and strength' },
   { id: 'weight', title: 'Weight', every: 'Every 3 days', days: 3, why: 'Two or three mornings a week show the trend' },
   { id: 'tape', title: 'Waist, arm and chest', every: 'Every 2 weeks', days: 14, why: 'Fat or muscle: the scale can\'t tell, the tape can' },
   { id: 'photo', title: 'Progress photo', every: 'Every 4 weeks', days: 28, why: 'Then and now, side by side in your check-in' }
@@ -53,6 +54,7 @@ function dueLogs() {
 }
 
 const DUE_ICONS = {
+  sleep: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/>',
   weight: '<path d="M5 5h14v14H5zM9 10a3.6 3.6 0 0 1 6 0l-3 2z"/>',
   food: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 1-4 5-3 9h3"/>',
   tape: '<path d="M3 9h18v7H3zM7 9v3M11 9v4M15 9v3M19 9v4"/>',
@@ -78,6 +80,8 @@ function dueCardHtml() {
 function renderDueCard() {
   const card = document.getElementById('due-card');
   if (card) card.outerHTML = dueCardHtml();
+  const sleep = document.getElementById('sleep-card');
+  if (sleep) sleep.outerHTML = sleepCardHtml();
 }
 
 // Hidden until 4 in the morning
@@ -147,7 +151,7 @@ function setReminderTime(which, value) {
 function remindersSub() {
   const { off } = getReminders();
   const on = REMINDERS.filter(r => !off[r.id]);
-  return on.length === REMINDERS.length ? 'Protein, weight, tape and photos' : on.length ? on.map(r => r.title).join(', ') : 'Off';
+  return on.length === REMINDERS.length ? 'Protein, sleep, weight, tape and photos' : on.length ? on.map(r => r.title).join(', ') : 'Off';
 }
 
 function renderReminders() {
@@ -159,7 +163,7 @@ function renderReminders() {
     <div class="group-label">When the app is closed</div>
     <div class="section-meta lead">Your iPhone's calendar can alert you. This makes a file with the reminders switched on above.</div>
     <div class="form-grid">
-      <label>Morning: weight, tape, photo<input type="time" value="${am}" onchange="setReminderTime('am', this.value)"></label>
+      <label>Morning: sleep, weight, tape<input type="time" value="${am}" onchange="setReminderTime('am', this.value)"></label>
       <label>Evening: protein<input type="time" value="${pm}" onchange="setReminderTime('pm', this.value)"></label>
     </div>
     <button class="btn btn-primary" onclick="exportReminders()" ${REMINDERS.every(r => off[r.id]) ? 'disabled' : ''}>Make the calendar file</button>
@@ -178,7 +182,9 @@ function remindersIcs(from = new Date()) {
     { id: 'food', title: 'Log today\'s protein', start: next([0, 1, 2, 3, 4, 5, 6]), time: pm, rule: 'FREQ=DAILY' },
     { id: 'weight', title: 'Weigh in', start: next([1, 4]), time: am, rule: 'FREQ=WEEKLY;BYDAY=MO,TH' },
     { id: 'tape', title: 'Measure waist, arm and chest', start: next([0]), time: am, rule: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=SU' },
-    { id: 'photo', title: 'Take a progress photo', start: next([0]), time: plus(am, 5), rule: 'FREQ=WEEKLY;INTERVAL=4;BYDAY=SU' }
+    { id: 'photo', title: 'Take a progress photo', start: next([0]), time: plus(am, 5), rule: 'FREQ=WEEKLY;INTERVAL=4;BYDAY=SU' },
+    // The watch brings two weeks at a time: once a week is enough
+    watchUsed() ? { id: 'sleep', title: 'Bring in sleep from the Watch', start: next([0]), time: am, rule: 'FREQ=WEEKLY;BYDAY=SU' } : { id: 'sleep', title: 'Log last night\'s sleep', start: next([0, 1, 2, 3, 4, 5, 6]), time: am, rule: 'FREQ=DAILY' }
   ].filter(e => !off[e.id]);
   const stamp = `${from.toISOString().slice(0, 19).replace(/[-:]/g, '')}Z`;
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Recomp//Reminders//EN', 'CALSCALE:GREGORIAN',

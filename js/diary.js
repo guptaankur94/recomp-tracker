@@ -3,6 +3,7 @@
      one, an outlined disc with a runner = cardio only, nothing = no workout. Its colour is the kind: push, pull, legs.
    - The ring around it is protein: how far it closes is how much of the target you ate; green once it's enough.
      Dashes = nothing logged (never the same as eating nothing).
+   - The small moon beside the date is sleep: full from 7 hours, thinner and yellow below. No moon = not logged.
    The same picture is used for the week on Home, the month in History and a day's details.
    Gaps are shown plainly, with the next thing to do beside them. No streaks: one missed day never wipes anything. */
 const FAMILY = { Chest: 'push', Shoulders: 'push', Triceps: 'push', Back: 'pull', Biceps: 'pull', Forearms: 'pull', Legs: 'legs', Hamstrings: 'legs', Glutes: 'legs', Calves: 'legs' };
@@ -41,7 +42,7 @@ function diaryData() {
   const food = getFood();
   const foodDates = Object.keys(food.days).filter(d => foodDay(d, food).items.length).sort();
   const lifted = history.filter(s => s.exercises.length).map(sessionDateStr).sort();
-  return { history, byDate, food, t: foodTargets(), today: localDateStr(new Date()), firstFood: foodDates[0] || null, firstLift: lifted[0] || null };
+  return { history, byDate, food, sleep: getSleep(), t: foodTargets(), today: localDateStr(new Date()), firstFood: foodDates[0] || null, firstLift: lifted[0] || null };
 }
 
 /* { date, sessions, size: full|light|cardio|none, fam, sets, sec, prs, min, p, pct, logged, enough, part, asked } */
@@ -60,6 +61,7 @@ function dayFacts(date, data = diaryData()) {
     day, p, logged, part: day.done === 'part', pct: target ? Math.min(100, p / target * 100) : 0,
     enough: logged && !!target && p >= (data.t.good || target),
     // Before the first food you ever logged there was nothing to log
+    slept: sleptMin(date, data.sleep),
     asked: !!data.firstFood && date >= data.firstFood && date <= data.today,
     future: date > data.today, isToday: date === data.today
   };
@@ -84,7 +86,7 @@ function dayGlyph(f, size = 36) {
 function dayWords(f, t) {
   const train = f.size === 'full' ? `full workout, ${f.sets} sets` : f.size === 'light' ? `light workout, ${f.sets} set${f.sets === 1 ? '' : 's'}` : f.size === 'cardio' ? `${f.min} minutes of cardio` : f.isToday ? 'no workout yet' : 'no workout';
   const food = f.logged ? `${Math.round(f.p)}${t.protein ? ` of ${t.protein}` : ''} grams of protein` : 'food not logged';
-  return `${train}, ${food}`;
+  return `${train}, ${food}${f.slept ? `, slept ${fmtSleep(f.slept)}` : ''}`;
 }
 
 /* The month in two numbers: workouts against the plan so far, and days with enough protein among the days logged.
@@ -94,11 +96,12 @@ function monthScore(year, month, data = diaryData()) {
   const from = `${year}-${pad(month + 1)}-01`;
   const end = `${year}-${pad(month + 1)}-${pad(new Date(year, month + 1, 0).getDate())}`;
   const last = end < data.today ? end : data.today;
-  const s = { workouts: 0, light: 0, due: 0, missed: 0, logged: 0, enough: 0, unlogged: 0, avg: 0, days: 0 };
+  const s = { workouts: 0, light: 0, due: 0, missed: 0, logged: 0, enough: 0, unlogged: 0, avg: 0, days: 0, nights: 0, rested: 0, sleep: 0 };
   let readable = 0;
   for (let d = from; d <= last; d = shiftDate(d, 1)) {
     const f = dayFacts(d, data);
     const trained = f.size === 'full' || f.size === 'light';
+    if (f.slept) { s.nights++; s.sleep += f.slept; if (f.slept >= SLEEP_GOOD) s.rested++; }
     if (trained) s.workouts++;
     if (f.size === 'light') s.light++;
     if (data.firstLift && d >= data.firstLift && (!f.isToday || trained)) s.days++;
@@ -110,6 +113,7 @@ function monthScore(year, month, data = diaryData()) {
   }
   s.due = Math.round(s.days * Math.min(7, weekRule().target) / 7);
   s.missed = Math.max(0, s.due - s.workouts);
+  s.sleep = s.nights ? s.sleep / s.nights : 0;
   s.avg = readable ? Math.round(s.avg / readable) : 0;
   return s;
 }
@@ -122,15 +126,21 @@ function monthScoreHtml(year, month, data) {
   return `
     <div class="score fam-push">
       <div class="score-head">Workouts</div>
-      <div class="score-num"><b>${s.workouts}</b>${s.due ? `<span>of ${s.due} by now</span>` : ''}</div>
+      <div class="score-num"><b>${s.workouts}</b>${s.due ? `<span>of ${s.due}</span>` : ''}</div>
       <div class="score-bar"><i style="width:${pct(s.workouts, s.due || s.workouts)}%"></i></div>
       <div class="score-foot">${s.missed ? `<b class="gap">${s.missed} missed</b>` : s.workouts ? '<b class="ok">On plan</b>' : 'None yet'}${s.light ? `<span>${s.light} light</span>` : ''}</div>
     </div>
     <div class="score fam-food">
-      <div class="score-head">Enough protein</div>
-      <div class="score-num"><b>${s.enough}</b>${s.logged ? `<span>of ${days(s.logged)}</span>` : '<span>days</span>'}</div>
+      <div class="score-head">Protein</div>
+      <div class="score-num"><b>${s.enough}</b>${s.logged ? `<span>of ${s.logged}</span>` : '<span>days</span>'}</div>
       <div class="score-bar"><i style="width:${pct(s.enough, s.logged)}%"></i></div>
-      <div class="score-foot">${s.logged > s.enough ? `<b class="gap">${days(s.logged - s.enough)} short</b>` : s.logged ? '<b class="ok">Every logged day</b>' : 'Not logged yet'}${s.avg && t.protein ? `<span>avg ${s.avg} g</span>` : s.unlogged ? `<span>${s.unlogged} not logged</span>` : ''}</div>
+      <div class="score-foot">${s.logged > s.enough ? `<b class="gap">${days(s.logged - s.enough)} short</b>` : s.logged ? '<b class="ok">Every day</b>' : 'Not logged'}${s.avg && t.protein ? `<span>avg ${s.avg} g</span>` : s.unlogged ? `<span>${s.unlogged} blank</span>` : ''}</div>
+    </div>
+    <div class="score fam-sleep">
+      <div class="score-head">Sleep</div>
+      <div class="score-num"><b>${s.nights ? sleepHours(s.sleep) : '–'}</b><span>h</span></div>
+      <div class="score-bar"><i style="width:${pct(s.rested, s.nights)}%"></i></div>
+      <div class="score-foot">${s.nights > s.rested ? `<b class="gap">${s.nights - s.rested} under 7 h</b>` : s.nights ? '<b class="ok">All 7 h +</b>' : 'Not logged'}${s.nights ? `<span>${s.nights} night${s.nights === 1 ? '' : 's'}</span>` : ''}</div>
     </div>`;
 }
 
@@ -157,7 +167,8 @@ function diaryKeyHtml(data) {
   const enough = data.t.good || data.t.protein;
   return `
     <div class="key-row">${item(g({ size: 'full', fam: 'push' }), 'Full')}${item(g({ size: 'light', fam: 'push' }), 'Light')}${item(g({ size: 'cardio' }), 'Cardio')}${Object.keys(FAMILY_NAME).map(f => item(`<i class="${famClass(f)}"></i>`, FAMILY_NAME[f])).join('')}</div>
-    <div class="key-row">${item(g({ logged: true, enough: true, pct: 100 }), enough ? `${enough} g or more` : 'Enough protein')}${item(g({ logged: true, pct: 45 }), 'Less')}${item(g({ asked: true }), 'Not logged')}</div>`;
+    <div class="key-row">${item(g({ logged: true, enough: true, pct: 100 }), enough ? `${enough} g or more` : 'Enough protein')}${item(g({ logged: true, pct: 45 }), 'Less')}${item(g({ asked: true }), 'Not logged')}</div>
+    <div class="key-row">${item(moonSvg(SLEEP_GOOD, 18), 'Slept 7 h or more')}${item(moonSvg(350, 18), 'Less')}</div>`;
 }
 
 /* This week on Home: the same pictures, Monday to Sunday */
@@ -167,7 +178,7 @@ function weekStripHtml(data = diaryData()) {
     const d = shiftDate(start, i);
     const f = dayFacts(d, data);
     const name = new Date(bwDateMs(d)).toLocaleDateString('en-US', { weekday: 'long' });
-    return `<button class="week-day ${f.isToday ? 'today' : ''} ${f.future ? 'future' : ''}" ${f.future ? 'disabled' : `onclick="openDay('${d}')"`} aria-label="${name}${f.future ? '' : `: ${dayWords(f, data.t)}`}"><span>${l}</span>${dayGlyph(f, 38)}</button>`;
+    return `<button class="week-day ${f.isToday ? 'today' : ''} ${f.future ? 'future' : ''}" ${f.future ? 'disabled' : `onclick="openDay('${d}')"`} aria-label="${name}${f.future ? '' : `: ${dayWords(f, data.t)}`}"><span class="day-no">${l}${f.slept ? moonSvg(f.slept, 13) : ''}</span>${dayGlyph(f, 38)}</button>`;
   }).join('')}</div>`;
 }
 
@@ -189,8 +200,16 @@ function shiftDay(n) {
   renderDaySheet();
 }
 
-// The two together, in one plain line
+// The three together, in one plain line. Sleep that isn't logged isn't mentioned
 function dayVerdict(f, t) {
+  const v = dayWorkFood(f, t);
+  if (!f.slept) return v;
+  const built = f.enough && (f.size === 'full' || f.size === 'light');
+  if (f.slept >= SLEEP_GOOD) return built ? 'Slept, trained and fed. That\'s how it\'s built.' : v;
+  return built ? `Trained and ate enough, but slept ${fmtSleep(f.slept)}. The building happens at night.` : `${v} And ${fmtSleep(f.slept)} of sleep, short of 7.`;
+}
+
+function dayWorkFood(f, t) {
   const trained = f.size === 'full' || f.size === 'light';
   const gap = t.protein ? Math.round((t.good || t.protein) - f.p) : 0;
   if (f.isToday && !trained && !f.logged) return 'Nothing yet. One workout or one good meal starts it.';
@@ -231,6 +250,7 @@ function renderDaySheet() {
       <div class="day-top-text">
         <div class="day-top-line ${f.size === 'cardio' ? 'fam-cardio' : f.fam ? famClass(f.fam) : ''}"><b>${train}</b>${f.fam ? `<span class="tag">${FAMILY_NAME[f.fam]}</span>` : ''}</div>
         <div class="day-top-line"><b>${f.logged ? `${Math.round(f.p)} g protein` : 'Food not logged'}</b>${f.logged && t.protein ? `<span class="tag ${f.enough ? 'fam-food' : 'fam-gap'}">${Math.round(f.p / t.protein * 100)}%</span>` : ''}</div>
+        <div class="day-top-line"><b>${f.slept ? `Slept ${fmtSleep(f.slept)}` : 'Sleep not logged'}</b>${f.slept ? moonSvg(f.slept, 18) : ''}</div>
       </div>
     </div>
     <div class="day-verdict">${dayVerdict(f, t)}</div>
@@ -243,6 +263,10 @@ function renderDaySheet() {
         <span class="day-block-meta">${Math.round(tot.p)}${t.protein ? ` of ${t.protein}` : ''} g protein · ${kcalLine(tot, t)}</span>
         ${f.day.items.map(i => { const x = foodById(i.id, data.food) || { name: i.id, unit: '' }; return `<span class="day-line"><span>${escapeHtml(foodLabel(x))} <em>${escapeHtml(amountText(x, i.q))}</em></span><b>${itemProtein(i)} g</b></span>`; }).join('')}`
       : `<span class="day-block-meta">${f.isToday ? 'Nothing logged yet.' : 'Remember what you had? Add it, even roughly.'}</span>`}
+    </button>
+    <button class="day-block ${f.slept && f.slept < SLEEP_GOOD ? 'fam-gap' : 'fam-sleep'}" onclick="openSleep('${diaryDate}')" aria-label="Sleep: ${f.slept ? `${fmtSleep(f.slept)}. Change` : 'not logged. Add'}">
+      <span class="day-block-head"><b>Sleep</b><span class="day-act">${f.slept ? 'Change' : 'Add sleep'}${icon('chevron', 2.4)}</span></span>
+      <span class="day-block-meta">${f.slept ? `${fmtSleep(f.slept)}${data.sleep.nights[diaryDate].hand ? '' : ', from your Watch'}` : 'The night before this day.'}</span>
     </button>`;
 }
 

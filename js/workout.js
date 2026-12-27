@@ -68,6 +68,7 @@ function updateStats() {
         <button class="btn tonal fam-cardio" onclick="openCardioSheet()">${icon('run', 2.4)}<span>Cardio</span></button>
       </div>
     </section>
+    ${sleepCardHtml()}
     ${dueCardHtml()}
     ${foodCardHtml()}
     ${homeTilesHtml(history, latest, weightLbl, trendClass, bw)}

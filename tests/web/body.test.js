@@ -116,12 +116,12 @@ const { serve, counter, openApp, launch, sideScroll } = require('./helpers');
 
   // 6. Settings: each one on or off, and the calendar file
   await page.evaluate(() => { switchView('settings'); openReminders(); }); await page.waitForTimeout(500);
-  ok(await page.locator('#remind-body [role="switch"]').count() === 4 && await sideScroll(page) === 0, '6 four switches');
-  await page.tap('#remind-body [role="switch"] >> nth=2'); await page.waitForTimeout(150);
+  ok(await page.locator('#remind-body [role="switch"]').count() === 5 && await sideScroll(page) === 0, '6 five switches');
+  await page.tap('#remind-body [role="switch"] >> nth=3'); await page.waitForTimeout(150);
   ok(!/tape/.test(await due()), '6 off means never listed');
   const ics = await page.evaluate(() => { setReminderTime('am', '06:30'); return remindersIcs(new Date(2026, 11, 17, 12)); });
   const events = ics.split('BEGIN:VEVENT').slice(1);
-  ok(events.length === 3 && events.every(e => /BEGIN:VALARM[\s\S]*TRIGGER:PT0M[\s\S]*END:VALARM/.test(e)) && ics.split('\r\n').every(l => l.length <= 75), '6 the calendar file: one repeating event with an alert for each that is on');
+  ok(events.length === 4 && events.every(e => /BEGIN:VALARM[\s\S]*TRIGGER:PT0M[\s\S]*END:VALARM/.test(e)) && ics.split('\r\n').every(l => l.length <= 75), '6 the calendar file: one repeating event with an alert for each that is on');
   ok(/DTSTART:20261221T063000[\s\S]*BYDAY=MO,TH/.test(events[1]) && /DTSTART:20261218T210000[\s\S]*FREQ=DAILY/.test(events[0]) && /DTSTART:20261220T063500[\s\S]*INTERVAL=4;BYDAY=SU/.test(events[2]), '6 at your times, starting on the right days');
   ok(!/Test|80|84/.test(ics.replace(/\d{8}T\d{6}Z?/g, '')), '6 nothing personal in it');
   ok(page.errors.length === 0, 'no errors or native pop-ups ' + page.errors.join(' | '));
