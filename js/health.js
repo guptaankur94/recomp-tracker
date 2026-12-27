@@ -198,8 +198,9 @@ function openWatchSetup() {
       ${step(1, 'Copy the description', 'It tells your iPhone what to build.', '<button class="btn btn-primary" onclick="copyShortcutText()">Copy the description</button>')}
       ${step(2, 'Open Shortcuts and paste it', 'A box asks what the shortcut should do. Hold it, tap Paste, and send. No box? Your iPhone builds shortcuts by hand: see below.', '<a class="btn tonal" href="shortcuts://create-shortcut">Open Shortcuts</a>')}
       ${step(3, 'Check the name', `It must be exactly <b>${SHORTCUT_NAME}</b>. If not, tap the name and rename it.`)}
-      ${step(4, 'Tap ▶ and allow Health', 'Turn on Sleep, Steps, Active Energy and Weight. You see this once.')}
-      ${step(5, 'Come back here and paste', 'Tap Paste, then the small Paste bubble your iPhone shows.', '<button class="btn tonal" onclick="pasteHealth()">Paste</button>')}
+      ${step(4, 'Switch on one iPhone setting', 'iPhone Settings → Apps → Shortcuts → Advanced → <b>Allow Sharing Large Amounts of Data</b>. Two weeks is a few hundred readings, and iPhone blocks that at first.')}
+      ${step(5, 'Tap ▶ and allow Health', 'Turn on Sleep, Steps, Active Energy and Weight. You see this once.')}
+      ${step(6, 'Come back here and paste', 'Tap Paste, then the small Paste bubble your iPhone shows.', '<button class="btn tonal" onclick="pasteHealth()">Paste</button>')}
     </ol>
     <details class="ws-hand"><summary>Build it by hand instead</summary>
       <div class="section-meta">Do this once for each kind of data:</div>
@@ -219,6 +220,7 @@ function openWatchSetup() {
     <details class="ws-hand"><summary>If something is off</summary>
       <ul class="ws-list">
         <li><b>Steps about double?</b> iPhone and Watch both count. In the shortcut's Steps search, add a filter: <b>Source</b> is your Apple Watch.</li>
+        <li><b>"Trying to share Health items, which is not allowed"?</b> That's the setting in step 4.</li>
         <li><b>Something missing?</b> Open Shortcuts, tap ⋯ on ${SHORTCUT_NAME}, then the ⓘ, and check that Health may be read.</li>
         <li><b>Wrong lines?</b> In Shortcuts, describe the change, for example "put each reading on its own line".</li>
       </ul>

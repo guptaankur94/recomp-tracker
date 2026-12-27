@@ -45,7 +45,7 @@ const { serve, counter, openApp, launch, sideScroll, seedHistory } = require('./
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.click('#sleep-card'); await pause(450);
   await page.click('.sleep-setup'); await pause(500);
-  ok(await page.getAttribute('#watch-body .ws-steps a', 'href') === 'shortcuts://create-shortcut' && await page.locator('.ws-step').count() === 5, '3 set-up: opens a new shortcut, five steps');
+  ok(await page.getAttribute('#watch-body .ws-steps a', 'href') === 'shortcuts://create-shortcut' && await page.locator('.ws-step').count() === 6, '3 set-up: opens a new shortcut, six steps');
   await page.evaluate(t => navigator.clipboard.writeText(t), 'shopping list');
   await page.locator('#watch-body .ws-steps button', { hasText: 'Paste' }).click(); await pause();
   ok(/Nothing from Health in what was copied/.test(await text('#toast')) && await page.isVisible('#watch-body'), '3 something else on the clipboard: says so, changes nothing');
