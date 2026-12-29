@@ -39,14 +39,26 @@ const { serve, counter, openApp, launch, sideScroll } = require('./helpers');
   // 3. The calendar: pictures, week totals, only past days open, no month ahead
   ok(await page.locator('#calendar-grid .dg-full').count() === 2 && await page.locator('#calendar-grid .dg-light').count() === 2 && await page.locator('#calendar-grid .dg-cardio').count() === 1, '3 each kind of day has its own picture');
   ok(await page.locator('#calendar-grid .dg-arc.ok').count() === 2 && await page.locator('#calendar-grid .dg-arc:not(.ok)').count() === 2, '3 the ring: green when enough, yellow when not');
-  ok(await page.locator('#calendar-grid button.cal-date').count() === 16 && await page.isDisabled('#cal-next'), '3 days to come and months to come do not open');
+  ok(await page.locator('#calendar-grid button.cal-date:not(.other)').count() === 16 && await page.isDisabled('#cal-next'), '3 days to come and months to come do not open');
   ok(/2\/|2\s*\/\s*\d/.test(await text('#calendar-grid .cal-week')), `3 the week's count beside it (${await text('#calendar-grid .cal-week')})`);
-  ok(/full workout, 15 sets, food not logged/.test(await page.getAttribute('#calendar-grid button.cal-date >> nth=0', 'aria-label')), '3 VoiceOver hears the same');
+  ok(/full workout, 15 sets, food not logged/.test(await page.getAttribute('#calendar-grid button.cal-date:not(.other) >> nth=0', 'aria-label')), '3 VoiceOver hears the same');
   ok(await sideScroll(page) === 0, '3 it fits');
   ok(await page.evaluate(() => [...document.querySelectorAll('#calendar-grid .dg-none .dg-track')].every(t => getComputedStyle(t).strokeDasharray === 'none') && document.querySelectorAll('#calendar-grid .dg-none .dg-track').length > 0), '3 food but no workout: a plain ring, not the "not logged" dashes');
 
+  // 3b. Whole weeks: the days of the months around it too, with their pictures, but not in the month's numbers
+  const cells = await page.evaluate(() => [...document.querySelectorAll('#calendar-grid .cal-date')].map(c => c.querySelector('span').textContent.trim()));
+  ok(cells.length === 35 && cells[0] === 'Nov 30' && cells[1] === '1' && cells.slice(-4).join() === '31,Jan 1,2,3', `3b December: from ${cells[0]} to ${cells.slice(-1)}, no holes`);
+  await page.click('[aria-label="Previous month"]'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => { const o = [...document.querySelectorAll('#calendar-grid .cal-date.other')]; return o.map(c => c.querySelector('span').textContent.trim()).join() === 'Oct 26,27,28,29,30,31,Dec 1,2,3,4,5,6' && !!o[6].querySelector('.dg-full') && !!o[8].querySelector('.dg-light'); }), '3b November ends with December\'s first days and their workouts');
+  ok(await page.evaluate(() => monthScore(2026, 10).workouts) === 0 && /^0/.test((await text('#month-score .score-num')).trim()), '3b they don\'t count for November');
+  await page.click('#calendar-grid button.other >> nth=6'); await page.waitForTimeout(450);
+  ok(/December 1/.test(await text('#day-sub')), '3b and open like any day');
+  await page.evaluate(() => closeSheet('day-sheet')); await page.waitForTimeout(400);
+  ok(await sideScroll(page) === 0, '3b it fits');
+  await page.click('#cal-next'); await page.waitForTimeout(300);
+
   // 4. A day: workout and food together; food can be added there, and everything follows
-  await page.tap('#calendar-grid button.cal-date >> nth=9'); await page.waitForTimeout(450);
+  await page.tap('#calendar-grid button.cal-date:not(.other) >> nth=9'); await page.waitForTimeout(450);
   ok(/Light workout/.test(await text('#day-body')) && /62 g protein/.test(await text('#day-body')) && /short of enough protein/.test(await text('.day-verdict')), '4 the 10th: a light workout and too little protein, in words');
   await page.tap('#day-body .day-block.fam-gap'); await page.waitForTimeout(450);
   await page.evaluate(() => addFood('whey', 3)); await page.waitForTimeout(300);

@@ -407,3 +407,9 @@ ul.ws-list { list-style: disc; }
 .home-bar { display: grid; grid-template-columns: 84px 1fr 48px; align-items: center; gap: 10px; font-size: var(--t-caption); }
 .home-bar .score-bar { margin: 0; }
 .home-bar b { font-family: var(--font-numbers); text-align: right; }
+
+/* Days of the month before and after, so every week is whole */
+.cal-date.other { font-weight: 400; color: var(--text-2); }
+.cal-date.other .dg, .cal-date.other .moon { opacity: 0.5; }
+.cal-date.other.today .dg, .cal-date.other.today .moon { opacity: 1; }
+.cal-date .day-no { white-space: nowrap; }

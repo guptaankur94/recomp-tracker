@@ -79,8 +79,8 @@ const { serve, counter, openApp, launch, sideScroll, seedHistory } = require('./
   ok(s.nights === 7 && s.rested === 4 && /3 under 7 h/.test(await text('#month-score')) && /7 nights/.test(await text('#month-score')), `4 the month: ${s.rested} of ${s.nights} nights enough, in words`);
   ok(await page.locator('#calendar-grid .moon').count() === 7 && await page.locator('#calendar-grid .moon.short').count() === 3, '4 a moon only on logged nights, yellow when short');
   ok(await page.evaluate(() => [...document.querySelectorAll('.score')].every(c => [...c.querySelectorAll('b, span, .score-head')].every(x => x.getBoundingClientRect().right <= c.getBoundingClientRect().right))) && await sideScroll(page) === 0, '4 three tiles fit');
-  await page.click('#calendar-grid button.cal-date >> nth=13'); await pause(450);
-  ok(/slept 6 h\. The building happens at night/.test(await text('.day-verdict')) && /slept 6 h/.test(await page.getAttribute('#calendar-grid button.cal-date >> nth=13', 'aria-label')), '4 the day in words, and for VoiceOver');
+  await page.click('#calendar-grid button.cal-date:not(.other) >> nth=13'); await pause(450);
+  ok(/slept 6 h\. The building happens at night/.test(await text('.day-verdict')) && /slept 6 h/.test(await page.getAttribute('#calendar-grid button.cal-date:not(.other) >> nth=13', 'aria-label')), '4 the day in words, and for VoiceOver');
   await page.click('[aria-label="Day before"]'); await page.click('[aria-label="Day before"]'); await page.click('[aria-label="Day before"]'); await page.click('[aria-label="Day before"]'); await page.click('[aria-label="Day before"]'); await pause(200);
   await page.click('#day-body [aria-label^="Sleep"]'); await pause(450);
   await page.click('#sleep-body .sleep-picks button >> nth=4'); await pause();

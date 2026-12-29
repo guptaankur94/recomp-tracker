@@ -122,20 +122,22 @@ function renderCalendarAndHistory() {
   document.getElementById('month-score').innerHTML = monthScoreHtml(year, month, data);
   document.getElementById('cal-next').disabled = calendarMonthOffset >= 0;
 
-  // Monday first; the last column is the week against the plan. Days of the next and last month stay empty
+  // Monday first; the last column is the week against the plan
   let calHtml = ['M', 'T', 'W', 'T', 'F', 'S', 'S', 'Week'].map(d => `<div class="cal-day-head">${d}</div>`).join('');
   const lead = (new Date(year, month, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
   for (let cell = 0; cell < lead + daysInMonth || cell % 7; cell++) {
     const d = cell - lead + 1;
-    if (d < 1 || d > daysInMonth) calHtml += '<div></div>';
-    else {
-      const dStr = `${monthPrefix}${String(d).padStart(2, '0')}`;
-      const f = dayFacts(dStr, data);
-      calHtml += f.future ? `<div class="cal-date future"><span>${d}</span></div>` : `
-      <button class="cal-date ${f.size !== 'none' ? 'active-logged' : ''} ${f.isToday ? 'today' : ''}" onclick="openDay('${dStr}')" aria-label="${d}: ${dayWords(f, data.t)}"><span class="day-no">${d}${f.slept ? moonSvg(f.slept, 13) : ''}</span>${dayGlyph(f, 36)}</button>`;
-    }
+    // The days around the month finish its first and last week, a little quieter. The month's numbers leave them out
+    const at = new Date(year, month, d);
+    const dStr = localDateStr(at);
+    const other = d < 1 || d > daysInMonth;
+    const n = at.getDate();
+    const label = other && (cell === 0 || n === 1) ? `${at.toLocaleString('en-US', { month: 'short' })} ${n}` : n;
+    const spoken = other ? `${at.toLocaleString('en-US', { month: 'long' })} ${n}` : n;
+    const f = dayFacts(dStr, data);
+    calHtml += f.future ? `<div class="cal-date future ${other ? 'other' : ''}"><span>${label}</span></div>` : `
+      <button class="cal-date ${f.size !== 'none' ? 'active-logged' : ''} ${f.isToday ? 'today' : ''} ${other ? 'other' : ''}" onclick="openDay('${dStr}')" aria-label="${spoken}: ${dayWords(f, data.t)}"><span class="day-no">${label}${f.slept ? moonSvg(f.slept, 13) : ''}</span>${dayGlyph(f, 36)}</button>`;
     if (cell % 7 === 6) {
       const monday = new Date(year, month, 1 - lead + cell - 6);
       const { n } = weekCount(monday.getTime(), history);
