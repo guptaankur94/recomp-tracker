@@ -59,14 +59,21 @@
   --tab-bar-bottom: env(safe-area-inset-bottom);
 }
 
-:root, [data-theme="vivid-dark"] { --push: #74B0FF; --pull: #C6AEFC; --legs: #F58BCB; --cardio: #F8A968; --sleep: #9DB4FF; --gold: #E5C062; }
-[data-theme="vivid-light"] { --push: #1D5CB8; --pull: #6A3DB3; --legs: #A32C78; --cardio: #8F430C; --sleep: #4350B5; --gold: #705200; }
+:root, [data-theme="vivid-dark"] { --push: #74B0FF; --pull: #C6AEFC; --legs: #F58BCB; --cardio: #F8A968; --sleep: #9DB4FF; --s1: #5FD4E6; --s2: #F39A5B; --s3: #B79BFA; --s4: #7FDB8F; --s5: #F284B6; --s6: #D2BC94; --gold: #E5C062; }
+[data-theme="vivid-light"] { --push: #1D5CB8; --pull: #6A3DB3; --legs: #A32C78; --cardio: #8F430C; --sleep: #4350B5; --s1: #0B6A7C; --s2: #A04A0C; --s3: #6A3DB3; --s4: #1D6B35; --s5: #A32C78; --s6: #6B5A3A; --gold: #705200; }
 
 /* --h is the colour of whatever this is about */
 .fam-push { --h: var(--push); }
 .fam-pull { --h: var(--pull); }
 .fam-legs { --h: var(--legs); }
 .fam-cardio { --h: var(--cardio); }
+/* Supplements: names for telling them apart, nothing more. No yellow or red: those mean something here */
+.supp-1 { --h: var(--s1); }
+.supp-2 { --h: var(--s2); }
+.supp-3 { --h: var(--s3); }
+.supp-4 { --h: var(--s4); }
+.supp-5 { --h: var(--s5); }
+.supp-6 { --h: var(--s6); }
 .fam-sleep { --h: var(--sleep); }
 .fam-gold { --h: var(--gold); }
 .fam-body { --h: var(--accent); }

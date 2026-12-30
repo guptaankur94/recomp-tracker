@@ -119,6 +119,9 @@ function renderCalendarAndHistory() {
   const thisMonth = calendarMonthOffset === 0;
   const { target, min } = weekRule();
   document.getElementById('calendar-month-title').textContent = `${shown.toLocaleString('en-US', { month: 'long' })} ${year}`;
+  const supps = suppMode() ? getSupps() : null;
+  document.getElementById('cal-mode').innerHTML = calModeHtml();
+  document.getElementById('month-score').hidden = !!supps;
   document.getElementById('month-score').innerHTML = monthScoreHtml(year, month, data);
   document.getElementById('cal-next').disabled = calendarMonthOffset >= 0;
 
@@ -136,10 +139,19 @@ function renderCalendarAndHistory() {
     const label = other && (cell === 0 || n === 1) ? `${at.toLocaleString('en-US', { month: 'short' })} ${n}` : n;
     const spoken = other ? `${at.toLocaleString('en-US', { month: 'long' })} ${n}` : n;
     const f = dayFacts(dStr, data);
-    calHtml += f.future ? `<div class="cal-date future ${other ? 'other' : ''}"><span>${label}</span></div>` : `
+    if (supps && !f.future) {
+      const day = suppDay(dStr, supps);
+      calHtml += `
+      <button class="cal-date ${f.isToday ? 'today' : ''} ${other ? 'other' : ''}" onclick="openSuppDay('${dStr}')" aria-label="${spoken}: ${escapeHtml(suppWords(day))}"><span class="day-no">${label}</span>${suppCalGlyph(day, supps)}</button>`;
+    } else calHtml += f.future ? `<div class="cal-date future ${other ? 'other' : ''}"><span>${label}</span></div>` : `
       <button class="cal-date ${f.size !== 'none' ? 'active-logged' : ''} ${f.isToday ? 'today' : ''} ${other ? 'other' : ''}" onclick="openDay('${dStr}')" aria-label="${spoken}: ${dayWords(f, data.t)}"><span class="day-no">${label}${f.slept ? moonSvg(f.slept, 13) : ''}</span>${dayGlyph(f, 36)}</button>`;
     if (cell % 7 === 6) {
       const monday = new Date(year, month, 1 - lead + cell - 6);
+      if (supps) {
+        const full = suppWeek(monday, supps);
+        calHtml += full === null ? '<div></div>' : `<div class="cal-week" aria-label="${full} of 7 days that week ${suppFilter ? 'taken' : 'with everything taken'}"><b>${full}</b>/7</div>`;
+        continue;
+      }
       const { n } = weekCount(monday.getTime(), history);
       const began = data.firstLift && data.firstLift < localDateStr(new Date(monday.getTime() + 7 * 864e5));
       const now2 = startOfWeek(now).getTime();
@@ -148,8 +160,8 @@ function renderCalendarAndHistory() {
     }
   }
   document.getElementById('calendar-grid').innerHTML = calHtml;
-  document.getElementById('cal-legend').innerHTML = diaryKeyHtml(data);
-  document.getElementById('diary-today').innerHTML = thisMonth ? diaryTodayHtml(data) : '';
+  document.getElementById('cal-legend').innerHTML = supps ? suppKeyHtml(supps) : diaryKeyHtml(data);
+  document.getElementById('diary-today').innerHTML = !thisMonth ? '' : supps ? suppTodayHtml(supps) : diaryTodayHtml(data);
 
   // Session list, grouped by week (Monday to Sunday), newest first
   const container = document.getElementById('history-list-container');

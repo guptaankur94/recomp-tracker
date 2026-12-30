@@ -62,6 +62,7 @@
         <div class="cal-month" id="calendar-month-title">Calendar</div>
         <button class="btn btn-ghost btn-square icon-btn" id="cal-next" onclick="shiftCalendarMonth(1)" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
+      <div id="cal-mode"></div>
       <div class="month-score" id="month-score"></div>
       <div class="calendar-grid" id="calendar-grid"></div>
       <div class="cal-legend" id="cal-legend"></div>
@@ -670,6 +671,17 @@
     </div>
   </div>
 
+  <!-- Supplements: one day, the list, one of them -->
+  <div class="sheet-overlay" id="supp-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="supp-title">
+      <div class="sheet-head">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-title" id="supp-title">Supplements</div>
+      </div>
+      <div id="supp-body"></div>
+    </div>
+  </div>
+
   <!-- No gym today: the day's home version, a body part, or away for a while -->
   <div class="sheet-overlay" id="home-sheet">
     <div class="sheet tall" role="dialog" aria-modal="true" aria-labelledby="home-title">
@@ -884,7 +896,7 @@
 
   <script>
     // Shown in Settings and compared by the update check; bump with every change
-    const APP_VERSION = '2026.12.29';
+    const APP_VERSION = '2026.12.30';
   </script>
   <script src="js/data/default-plan.js"></script>
   <script src="js/data/exercises.js"></script>
@@ -910,6 +922,7 @@
   <script src="js/food.js"></script>
   <script src="js/sleep.js"></script>
   <script src="js/health.js"></script>
+  <script src="js/supps.js"></script>
   <script src="js/trainer.js"></script>
   <script src="js/drag.js"></script>
   <script src="js/warmup-editor.js"></script>

@@ -268,6 +268,7 @@ function renderDaySheet() {
       <span class="day-block-head"><b>Sleep</b><span class="day-act">${f.slept ? 'Change' : 'Add sleep'}${icon('chevron', 2.4)}</span></span>
       <span class="day-block-meta">${f.slept ? `${fmtSleep(f.slept)}${data.sleep.nights[diaryDate].hand ? '' : ', from your Watch'}` : 'The night before this day.'}</span>
     </button>
+    ${daySuppHtml(diaryDate)}
     ${dayActivityHtml(diaryDate)}`;
 }
 

@@ -76,6 +76,7 @@ function updateStats() {
     ${sleepCardHtml()}
     ${dueCardHtml()}
     ${foodCardHtml()}
+    ${suppCardHtml()}
     ${homeTilesHtml(history, latest, weightLbl, trendClass, bw)}
     ${profileLink}
     ${backupBannerHtml()}`;

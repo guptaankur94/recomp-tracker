@@ -83,6 +83,7 @@ function renderSettings() {
     <div class="group-label">Logging</div>
     <div class="group">
       ${settingsRow({ iconName: icon('clock', 2.2), color: '#0a84ff', title: 'Reminders', sub: remindersSub(), onclick: 'openReminders()' })}
+      ${settingsRow({ iconName: icon('check', 2.4), color: '#0a84ff', title: 'Supplements', sub: getSupps().hide ? 'Off' : suppActive(getSupps()).map(x => escapeHtml(x.name)).join(', ') || 'Make your list', onclick: getSupps().hide ? 'hideSupps(false)' : 'openSuppList()' })}
       ${settingsRow({ iconName: icon('swap', 2.2), color: '#0a84ff', title: 'Apple Health and Watch', sub: getHealthSync() ? `Updated ${undoWhen(getHealthSync().at)}` : healthUsed() ? 'Bring in sleep, steps, calories and weight' : 'Set up once: sleep, steps, calories, weight', onclick: 'openWatchSetup()' })}
       ${settingsRow({ iconName: icon('undo', 2.2), color: '#0a84ff', title: 'Recent changes', sub: 'Undo or redo what you logged or changed', onclick: 'openUndoSheet()' })}
     </div>
